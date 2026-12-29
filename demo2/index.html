@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>شارع من مكتبة الأصول — بلال</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1117; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #hud { position: fixed; inset: 0; pointer-events: none;
+         font-family: "Segoe UI", Tahoma, sans-serif; color: #e6edf3; text-shadow: 0 1px 3px #000; }
+  #hud .box { position: absolute; background: rgba(13,17,23,.62); border: 1px solid rgba(230,237,243,.15);
+              border-radius: 10px; padding: 8px 12px; line-height: 1.6; font-size: 14px; }
+  #stats { top: 12px; right: 12px; min-width: 200px; }
+  #stats b { color: #7ee787; font-variant-numeric: tabular-nums; }
+  #help { bottom: 12px; right: 12px; font-size: 13px; max-width: 330px; }
+  #assets { top: 12px; left: 12px; font-size: 12px; max-width: 290px; line-height: 1.5; }
+  #assets .ok { color: #7ee787; } #assets .bad { color: #ff7b72; }
+  .k { display: inline-block; min-width: 20px; padding: 0 5px; border-radius: 4px;
+       background: #30363d; color: #fff; font-weight: 700; text-align: center; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+             background: #0d1117; color: #e6edf3; font: 18px "Segoe UI", Tahoma, sans-serif; }
+  #err { position: fixed; inset: 0; background: #300; color: #fff; font: 15px monospace;
+         padding: 20px; white-space: pre-wrap; display: none; overflow: auto; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="loading">بيحمّل الموديلات من مكتبة الأصول…</div>
+
+<div id="hud">
+  <div class="box" id="stats">
+    <div>السرعة: <b id="spd">0</b> كم/س</div>
+    <div>زاوية الدرفت: <b id="slip">0</b>°</div>
+    <div>FPS: <b id="fps">0</b></div>
+    <div>مرسوم: <b id="drawn">0</b> موديل</div>
+  </div>
+  <div class="box" id="assets">الأصول: <span id="assetList">…</span></div>
+  <div class="box" id="help">
+    <span class="k">W</span> بنزين · <span class="k">S</span> فرامل ·
+    <span class="k">A</span><span class="k">D</span> دركسيون · <span class="k">مسافة</span> هندبريك<br>
+    <span class="k">C</span> كاميرا العربية / الراجل · <span class="k">R</span> رجّع العربية
+  </div>
+</div>
+<div id="err"></div>
+
+<script src="../js/01-camera-follow.js"></script>
+<script src="../js/02-character-locomotion.js"></script>
+<script src="../js/03-tyre-model.js"></script>
+<script src="../js/04-collision-grid.js"></script>
+<script src="../js/05-distance-gate.js"></script>
+<script src="gltf-min.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  function fail(msg) {
+    var e = document.getElementById('err');
+    e.style.display = 'block';
+    e.textContent = 'حصل خطأ:\n' + msg;
+    document.body.setAttribute('data-error', String(msg));
+    document.getElementById('loading').style.display = 'none';
+  }
+
+  var canvas = document.getElementById('c');
+  var gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  if (!gl) { fail('المتصفح مش بيدعم WebGL1'); return; }
+
+  gl.enable(gl.DEPTH_TEST);
+  // مواد المكتبة doubleSided، فمابنقفلش الوشوش الخلفية
+  gl.disable(gl.CULL_FACE);
+  gl.clearColor(0.55, 0.68, 0.82, 1);
+
+  // =====================================================================
+  // رندر بسيط للمكعبات (الأرض والخطوط) — نفس أسلوب ديمو الرمادي
+  // =====================================================================
+  var CUBE_VS = [
+    'attribute vec3 aPos; attribute vec3 aNormal;',
+    'uniform mat4 uMVP; uniform mat4 uModel;',
+    'varying vec3 vN;',
+    'void main(){ vN = mat3(uModel) * aNormal; gl_Position = uMVP * vec4(aPos,1.0); }'
+  ].join('\n');
+  var CUBE_FS = [
+    'precision mediump float; varying vec3 vN; uniform vec3 uColor;',
+    'void main(){ vec3 n = normalize(vN); vec3 s = normalize(vec3(0.45,0.85,0.30));',
+    '  vec3 f = normalize(vec3(-0.55,0.35,-0.45));',
+    '  float d = max(dot(n,s),0.0); float g = max(dot(n,f),0.0);',
+    '  gl_FragColor = vec4(uColor*(0.46+0.58*d+0.20*g),1.0); }'
+  ].join('\n');
+
+  function sh(type, src) {
+    var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  var cubeProg = gl.createProgram();
+  gl.attachShader(cubeProg, sh(gl.VERTEX_SHADER, CUBE_VS));
+  gl.attachShader(cubeProg, sh(gl.FRAGMENT_SHADER, CUBE_FS));
+  gl.linkProgram(cubeProg);
+  var ca = {
+    pos: gl.getAttribLocation(cubeProg, 'aPos'),
+    nrm: gl.getAttribLocation(cubeProg, 'aNormal'),
+    uMVP: gl.getUniformLocation(cubeProg, 'uMVP'),
+    uModel: gl.getUniformLocation(cubeProg, 'uModel'),
+    uColor: gl.getUniformLocation(cubeProg, 'uColor')
+  };
+
+  var cubeVerts = [];
+  var faces = [
+    { n: [0, 0, 1], v: [[-.5, -.5, .5], [.5, -.5, .5], [.5, .5, .5], [-.5, .5, .5]] },
+    { n: [0, 0, -1], v: [[.5, -.5, -.5], [-.5, -.5, -.5], [-.5, .5, -.5], [.5, .5, -.5]] },
+    { n: [1, 0, 0], v: [[.5, -.5, .5], [.5, -.5, -.5], [.5, .5, -.5], [.5, .5, .5]] },
+    { n: [-1, 0, 0], v: [[-.5, -.5, -.5], [-.5, -.5, .5], [-.5, .5, .5], [-.5, .5, -.5]] },
+    { n: [0, 1, 0], v: [[-.5, .5, .5], [.5, .5, .5], [.5, .5, -.5], [-.5, .5, -.5]] },
+    { n: [0, -1, 0], v: [[-.5, -.5, -.5], [.5, -.5, -.5], [.5, -.5, .5], [-.5, -.5, .5]] }
+  ];
+  for (var fi = 0; fi < faces.length; fi++) {
+    var f = faces[fi], v = f.v, ord = [0, 1, 2, 0, 2, 3];
+    for (var oi = 0; oi < 6; oi++) {
+      var p = v[ord[oi]];
+      cubeVerts.push(p[0], p[1], p[2], f.n[0], f.n[1], f.n[2]);
+    }
+  }
+  var cubeVbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, cubeVbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cubeVerts), gl.STATIC_DRAW);
+
+  function m4() { return new Float32Array(16); }
+  function m4mul(out, a, b) {
+    for (var col = 0; col < 4; col++) for (var row = 0; row < 4; row++) {
+      out[col * 4 + row] = a[row] * b[col * 4] + a[4 + row] * b[col * 4 + 1] +
+        a[8 + row] * b[col * 4 + 2] + a[12 + row] * b[col * 4 + 3];
+    }
+    return out;
+  }
+  function m4perspective(out, fovy, aspect, near, far) {
+    var f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    out.fill(0);
+    out[0] = f / aspect; out[5] = f; out[10] = (far + near) * nf; out[11] = -1;
+    out[14] = 2 * far * near * nf;
+    return out;
+  }
+  function m4lookAt(out, ex, ey, ez, cx, cy, cz, ux, uy, uz) {
+    var zx = ex - cx, zy = ey - cy, zz = ez - cz;
+    var zl = Math.sqrt(zx * zx + zy * zy + zz * zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+    var xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx;
+    var xl = Math.sqrt(xx * xx + xy * xy + xz * xz) || 1; xx /= xl; xy /= xl; xz /= xl;
+    var yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+    out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+    out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+    out[12] = -(xx * ex + xy * ey + xz * ez);
+    out[13] = -(yx * ex + yy * ey + yz * ez);
+    out[14] = -(zx * ex + zy * ey + zz * ez);
+    out[15] = 1;
+    return out;
+  }
+  function m4compose(out, tx, ty, tz, sx, sy, sz) {
+    out.fill(0);
+    out[0] = sx; out[5] = sy; out[10] = sz; out[12] = tx; out[13] = ty; out[14] = tz; out[15] = 1;
+    return out;
+  }
+
+  var proj = m4(), view = m4(), viewProj = m4(), model = m4(), mvp = m4();
+  var drawCount = 0;
+
+  function drawBox(x, y, z, sx, sy, sz, color) {
+    m4compose(model, x, y, z, sx, sy, sz);
+    m4mul(mvp, viewProj, model);
+    gl.useProgram(cubeProg);
+    gl.uniformMatrix4fv(ca.uMVP, false, mvp);
+    gl.uniformMatrix4fv(ca.uModel, false, model);
+    gl.uniform3fv(ca.uColor, color);
+    gl.bindBuffer(gl.ARRAY_BUFFER, cubeVbo);
+    gl.enableVertexAttribArray(ca.pos);
+    gl.vertexAttribPointer(ca.pos, 3, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(ca.nrm);
+    gl.vertexAttribPointer(ca.nrm, 3, gl.FLOAT, false, 24, 12);
+    gl.drawArrays(gl.TRIANGLES, 0, 36);
+  }
+
+  // =====================================================================
+  // تحميل الأصول
+  // =====================================================================
+  var A = '../assets/models/';
+  var FILES = {
+    road: A + 'street/city-kit-roads/road-straight.glb',
+    crossing: A + 'street/city-kit-roads/road-crossing.glb',
+    bldA: A + 'buildings/city-kit-suburban/building-type-a.glb',
+    bldB: A + 'buildings/city-kit-suburban/building-type-c.glb',
+    bldC: A + 'buildings/city-kit-commercial/building-b.glb',
+    bldD: A + 'buildings/city-kit-industrial/building-a.glb',
+    car: A + 'cars/car-kit/sedan.glb',
+    taxi: A + 'cars/car-kit/taxi.glb',
+    ped: A + 'pedestrians/kenney-mini-characters/character-male-a.glb',
+    palm: A + 'nature/nature-kit/tree_palmDetailedTall.glb',
+    tree: A + 'nature/nature-kit/tree_default.glb',
+    ac: A + 'props/poly-pizza/ac-unit.glb',
+    dumpster: A + 'street/city-kit-roads/dumpster.glb'
+  };
+
+  var loader = new GLTF(gl);
+  var models = {};
+  var loadedList = [], failedList = [];
+
+  function loadAll() {
+    var names = Object.keys(FILES);
+    var pending = names.length;
+    return new Promise(function (resolve) {
+      names.forEach(function (name) {
+        loader.load(FILES[name]).then(function (m) {
+          models[name] = m;
+          loadedList.push(name);
+        }).catch(function (e) {
+          failedList.push(name + ': ' + (e && e.stack ? String(e.stack).split('\n').slice(0,3).join(' @ ') : e));
+        }).then(function () {
+          if (--pending === 0) resolve();
+        });
+      });
+    });
+  }
+
+  // =====================================================================
+  // العالم
+  // =====================================================================
+  var SCALE_CITY = 8;      // كيت المباني والشوارع في كينِي
+  var SCALE_BLD = 6;       // مباني أقرب للشارع شوية
+  var SCALE_CAR = 1.8;     // كيت العربيات
+  var SCALE_PED = 2.3;     // الكاركترات المصغّرة
+
+  var grid = new SpatialGrid(9);
+  var cam = new CameraFollow({ distCar: 12, heightCar: 5.2, fovMin: 60, fovMax: 72 });
+  var gate = new DistanceGate({ near: 90, far: 130, updateEvery: 4 });
+  var car = new CarPhysics('sedan', 0, -6, 0, { assist: 0.85 });
+  var ped = new CharacterLocomotion({});
+  ped.x = -7; ped.z = 4; ped.heading = 0;
+
+  var buildings = [];   // {x,z,w,d,h,model}
+  var props = [];       // {x,z,scale,model,yaw}
+  var trafficCars = []; // عربيات واقفة على جنب
+
+  function buildWorld() {
+    // 8 بلوكات على كل جنب من الشارع
+    var rows = [
+      { x: -8.5, z: -30, m: 'bldA' }, { x: -8.5, z: -18, m: 'bldB' },
+      { x: -8.5, z: -6, m: 'bldC' }, { x: -8.5, z: 6, m: 'bldA' },
+      { x: -8.5, z: 18, m: 'bldD' }, { x: -8.5, z: 30, m: 'bldB' },
+      { x: 8.5, z: -30, m: 'bldC' }, { x: 8.5, z: -18, m: 'bldA' },
+      { x: 8.5, z: -6, m: 'bldB' }, { x: 8.5, z: 6, m: 'bldD' },
+      { x: 8.5, z: 18, m: 'bldC' }, { x: 8.5, z: 30, m: 'bldA' }
+    ];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var w = 7, d = 7, h = 6 + (i % 3) * 2;
+      buildings.push({ x: r.x, z: r.z, w: w, d: d, h: h, model: r.m, yaw: r.x < 0 ? Math.PI / 2 : -Math.PI / 2 });
+      grid.insertBox({ minX: r.x - w / 2, minZ: r.z - d / 2, maxX: r.x + w / 2, maxZ: r.z + d / 2, tag: 'building' });
+    }
+
+    // نخل وشجر على الرصيف
+    var greens = [
+      [-9, -24, 'palm'], [9, -24, 'palm'], [-9, 0, 'tree'], [9, 0, 'palm'],
+      [-9, 24, 'palm'], [9, 24, 'tree'], [-9, 12, 'tree'], [9, -12, 'palm']
+    ];
+    for (var g = 0; g < greens.length; g++) {
+      props.push({ x: greens[g][0], z: greens[g][1], model: greens[g][2], scale: SCALE_CITY, yaw: g * 0.7 });
+    }
+    // حاجات على الرصيف
+    props.push({ x: 8, z: 8, model: 'dumpster', scale: SCALE_CITY, yaw: 0.3 });
+    props.push({ x: -8, z: -14, model: 'ac', scale: 3, yaw: 0.2 });
+
+    // عربيات واقفة
+    trafficCars.push({ x: 6.5, z: -16, yaw: 0, model: 'taxi' });
+    trafficCars.push({ x: -6.5, z: 20, yaw: Math.PI, model: 'car' });
+  }
+
+  // =====================================================================
+  // تحكم
+  // =====================================================================
+  var keys = {};
+  window.addEventListener('keydown', function (e) {
+    var k = e.key.toLowerCase();
+    keys[k] = true;
+    if (k === 'c') cam.setMode(cam.mode === 'car' ? 'foot' : 'car');
+    if (k === 'r') car.reset(0, -6, 0);
+    if (k === ' ' || k.indexOf('arrow') === 0) e.preventDefault();
+  });
+  window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
+  window.addEventListener('blur', function () { keys = {}; });
+
+  function readInput() {
+    return {
+      throttle: (keys['w'] || keys['arrowup']) ? 1 : 0,
+      brake: (keys['s'] || keys['arrowdown']) ? 1 : 0,
+      steer: ((keys['a'] || keys['arrowleft']) ? 1 : 0) + ((keys['d'] || keys['arrowright']) ? -1 : 0),
+      handbrake: !!keys[' ']
+    };
+  }
+
+  // =====================================================================
+  // الحلقة
+  // =====================================================================
+  var frame = 0, lastT = 0, fpsAcc = 0, fpsCount = 0, fps = 0;
+  var hudSpd = document.getElementById('spd');
+  var hudSlip = document.getElementById('slip');
+  var hudFps = document.getElementById('fps');
+  var hudDrawn = document.getElementById('drawn');
+
+  function update(dt) {
+    frame++;
+    car.update(dt, readInput());
+    collideCircleWithGrid(grid, car, 1.15, 0.12);
+
+    // الراجل بيمشي في دايرة صغيرة على الرصيف
+    var t = frame * 0.004;
+    var targetX = -7 + Math.sin(t) * 3;
+    var targetZ = 6 + Math.cos(t) * 22;
+    var dx = targetX - ped.x, dz = targetZ - ped.z;
+    var dist = Math.sqrt(dx * dx + dz * dz) || 1;
+    ped.update(dt, { dirX: (dx / dist) * 0.46, dirZ: (dz / dist) * 0.46, run: false });
+    var hit = collideCircleWithGrid(grid, { x: ped.x, z: ped.z, vLong: 0, vLat: 0, psi: 0, r: 0 }, 0.45, 0);
+    if (hit) { ped.x = hit.pushX; ped.z = hit.pushZ; }
+  }
+
+  function render() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+
+    var camOut;
+    if (cam.mode === 'car') {
+      camOut = cam.update(1 / 60, {
+        x: car.x, z: car.z, heading: car.psi,
+        vx: Math.sin(car.psi) * car.vLong + Math.cos(car.psi) * car.vLat,
+        vz: Math.cos(car.psi) * car.vLong - Math.sin(car.psi) * car.vLat,
+        speed: car.speed(), yawRate: car.r
+      });
+    } else {
+      var ps = ped.state();
+      camOut = cam.update(1 / 60, { x: ps.x, z: ps.z, heading: ps.heading, vx: ps.vx, vz: ps.vz, speed: ps.speed });
+    }
+
+    m4perspective(proj, camOut.fov * Math.PI / 180, w / h, 0.3, 400);
+    m4lookAt(view, camOut.x, camOut.y, camOut.z, camOut.lookX, camOut.lookY, camOut.lookZ,
+      Math.sin(camOut.roll), Math.cos(camOut.roll), 0);
+    m4mul(viewProj, proj, view);
+
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    drawCount = 0;
+
+    var camFwdX = Math.sin(cam.yaw), camFwdZ = Math.cos(cam.yaw);
+    gate.update(cam.x, cam.z, camFwdX, camFwdZ, frame);
+
+    // أرض
+    drawBox(0, -0.3, 0, 260, 0.6, 260, [0.36, 0.38, 0.34]);
+    // الشارع نفسه: بلاطات 8 متر × 8
+    if (models.road) {
+      for (var i = -5; i <= 5; i++) {
+        loader.draw(models.road, viewProj, { offset: [0, 0.02, i * 8], yaw: 0, scale: SCALE_CITY });
+        drawCount++;
+      }
+    }
+
+    // مباني
+    for (var b = 0; b < buildings.length; b++) {
+      var bd = buildings[b];
+      if (!gate.shouldDraw(bd.x, bd.z)) continue;
+      var m = models[bd.model];
+      if (!m) continue;
+      loader.draw(m, viewProj, { offset: [bd.x, 0, bd.z], yaw: bd.yaw, scale: SCALE_BLD });
+      drawCount++;
+    }
+
+    // شجر وحاجات
+    for (var p = 0; p < props.length; p++) {
+      var pr = props[p];
+      if (!gate.shouldDraw(pr.x, pr.z)) continue;
+      var pm = models[pr.model];
+      if (!pm) continue;
+      loader.draw(pm, viewProj, { offset: [pr.x, 0, pr.z], yaw: pr.yaw, scale: pr.scale });
+      drawCount++;
+    }
+
+    // عربيات واقفة
+    for (var c = 0; c < trafficCars.length; c++) {
+      var tc = trafficCars[c];
+      var cm = models[tc.model];
+      if (!cm) continue;
+      loader.draw(cm, viewProj, { offset: [tc.x, 0, tc.z], yaw: tc.yaw, scale: SCALE_CAR });
+      drawCount++;
+    }
+
+        // عربية اللاعب
+    if (models.car) {
+      loader.draw(models.car, viewProj, { offset: [car.x, 0, car.z], yaw: car.psi + Math.PI, scale: SCALE_CAR });
+      drawCount++;
+    }
+
+    // الراجل
+    if (models.ped) {
+      var st = ped.state();
+      loader.draw(models.ped, viewProj, {
+        offset: [st.x, 0, st.z],
+        yaw: st.heading + Math.PI,
+        scale: SCALE_PED,
+        anim: 'walk',
+        time: st.phase * 1.0
+      });
+      drawCount++;
+    }
+  }
+
+  var last = 0;
+  function loop(now) {
+    var dt = (now - last) / 1000;
+    last = now;
+    if (!isFinite(dt) || dt <= 0) dt = 1 / 60;
+    if (dt > 0.1) dt = 0.1;
+
+    try {
+      update(dt);
+      render();
+    } catch (err) {
+      fail(err && err.stack ? err.stack : String(err));
+      return;
+    }
+
+    fpsAcc += dt; fpsCount++;
+    if (fpsAcc > 0.5) { fps = Math.round(fpsCount / fpsAcc); fpsAcc = 0; fpsCount = 0; }
+    hudSpd.textContent = Math.round(car.speed() * 3.6);
+    hudSlip.textContent = Math.round(car.slipDeg());
+    hudFps.textContent = fps;
+    hudDrawn.textContent = drawCount;
+
+    requestAnimationFrame(loop);
+  }
+
+  // ابدأ
+  loadAll().then(function () {
+    document.getElementById('loading').style.display = 'none';
+
+    var list = document.getElementById('assetList');
+    list.innerHTML = '<span class="ok">' + loadedList.length + ' موديل اتحمّل</span>' +
+      (failedList.length ? '<br><span class="bad">' + failedList.join('<br>') + '</span>' : '');
+
+    if (failedList.length) document.body.setAttribute('data-failed', failedList.join(' | '));
+
+    buildWorld();
+    document.body.setAttribute('data-ready', '1');
+    requestAnimationFrame(loop);
+  }).catch(function (e) { fail(e && e.stack ? e.stack : String(e)); });
+
+  // واجهة للتشخيص
+  window.DEMO2 = {
+    car: car, cam: cam, ped: ped, models: models, buildings: buildings,
+    loaded: function () { return loadedList.slice(); },
+    failed: function () { return failedList.slice(); },
+    state: function () {
+      return {
+        kmh: car.speed() * 3.6, slip: car.slipDeg(), x: car.x, z: car.z,
+        drawn: drawCount, loaded: loadedList.length, failed: failedList.length,
+        pedSpeed: ped.speed, pedPhase: ped.phase, fps: fps, frame: frame
+      };
+    },
+    setInput: function (o) {
+      keys = {};
+      if (o) { if (o.throttle) keys['w'] = true; if (o.brake) keys['s'] = true; if (o.left) keys['a'] = true; if (o.right) keys['d'] = true; if (o.handbrake) keys[' '] = true; }
+    }
+  };
+})();
+</script>
+</body>
+</html>
