@@ -185,7 +185,9 @@
   // =====================================================================
   var A = '../assets/models/';
   var FILES = {
-    road: A + 'street/city-kit-roads/road-straight.glb',
+    road: A + 'buildings/retro-urban-kit/road-asphalt-straight.glb',
+    pavement: A + 'buildings/retro-urban-kit/road-asphalt-pavement.glb',
+    mosque: A + 'landmarks/mosque.glb',
     crossing: A + 'street/city-kit-roads/road-crossing.glb',
     bldA: A + 'buildings/city-kit-suburban/building-type-a.glb',
     bldB: A + 'buildings/city-kit-suburban/building-type-c.glb',
@@ -241,37 +243,36 @@
   var trafficCars = []; // عربيات واقفة على جنب
 
   function buildWorld() {
-    // 8 بلوكات على كل جنب من الشارع
+    // صفين مباني على جنبي الشارع، متقابلين
     var rows = [
-      { x: -8.5, z: -30, m: 'bldA' }, { x: -8.5, z: -18, m: 'bldB' },
-      { x: -8.5, z: -6, m: 'bldC' }, { x: -8.5, z: 6, m: 'bldA' },
-      { x: -8.5, z: 18, m: 'bldD' }, { x: -8.5, z: 30, m: 'bldB' },
-      { x: 8.5, z: -30, m: 'bldC' }, { x: 8.5, z: -18, m: 'bldA' },
-      { x: 8.5, z: -6, m: 'bldB' }, { x: 8.5, z: 6, m: 'bldD' },
-      { x: 8.5, z: 18, m: 'bldC' }, { x: 8.5, z: 30, m: 'bldA' }
+      { x: -16, z: -32, m: 'bldA' }, { x: -16, z: -20, m: 'bldB' },
+      { x: -16, z: -8, m: 'bldC' }, { x: -16, z: 4, m: 'bldA' },
+      { x: -16, z: 16, m: 'bldD' }, { x: -16, z: 28, m: 'bldB' },
+      { x: 16, z: -32, m: 'bldC' }, { x: 16, z: -20, m: 'bldA' },
+      { x: 16, z: -8, m: 'bldB' }, { x: 16, z: 4, m: 'bldD' },
+      { x: 16, z: 16, m: 'bldC' }, { x: 16, z: 28, m: 'bldA' }
     ];
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
-      var w = 7, d = 7, h = 6 + (i % 3) * 2;
+      var w = 10, d = 10, h = 7 + (i % 3) * 2;
       buildings.push({ x: r.x, z: r.z, w: w, d: d, h: h, model: r.m, yaw: r.x < 0 ? Math.PI / 2 : -Math.PI / 2 });
       grid.insertBox({ minX: r.x - w / 2, minZ: r.z - d / 2, maxX: r.x + w / 2, maxZ: r.z + d / 2, tag: 'building' });
     }
 
     // نخل وشجر على الرصيف
     var greens = [
-      [-9, -24, 'palm'], [9, -24, 'palm'], [-9, 0, 'tree'], [9, 0, 'palm'],
-      [-9, 24, 'palm'], [9, 24, 'tree'], [-9, 12, 'tree'], [9, -12, 'palm']
+      [-10.5, -26, 'palm'], [10.5, -26, 'palm'], [-10.5, -2, 'tree'], [10.5, -2, 'palm'],
+      [-10.5, 22, 'palm'], [10.5, 22, 'tree'], [-10.5, 10, 'tree'], [10.5, 10, 'palm']
     ];
     for (var g = 0; g < greens.length; g++) {
       props.push({ x: greens[g][0], z: greens[g][1], model: greens[g][2], scale: SCALE_CITY, yaw: g * 0.7 });
     }
-    // حاجات على الرصيف
-    props.push({ x: 8, z: 8, model: 'dumpster', scale: SCALE_CITY, yaw: 0.3 });
-    props.push({ x: -8, z: -14, model: 'ac', scale: 3, yaw: 0.2 });
+    props.push({ x: 10.5, z: -14, model: 'dumpster', scale: SCALE_CITY, yaw: 0.3 });
+    props.push({ x: -10.5, z: -14, model: 'ac', scale: 3, yaw: 0.2 });
 
-    // عربيات واقفة
-    trafficCars.push({ x: 6.5, z: -16, yaw: 0, model: 'taxi' });
-    trafficCars.push({ x: -6.5, z: 20, yaw: Math.PI, model: 'car' });
+    // عربيات واقفة على جنب
+    trafficCars.push({ x: 6.2, z: 8, yaw: 0, model: 'taxi' });
+    trafficCars.push({ x: -6.2, z: 26, yaw: Math.PI, model: 'car' });
   }
 
   // =====================================================================
@@ -354,12 +355,22 @@
 
     // أرض
     drawBox(0, -0.3, 0, 260, 0.6, 260, [0.36, 0.38, 0.34]);
-    // الشارع نفسه: بلاطات 8 متر × 8
+    // الأسفلت: بلاطة 8×16 متر
     if (models.road) {
-      for (var i = -5; i <= 5; i++) {
-        loader.draw(models.road, viewProj, { offset: [0, 0.02, i * 8], yaw: 0, scale: SCALE_CITY });
+      for (var i = -3; i <= 3; i++) {
+        loader.draw(models.road, viewProj, { offset: [0, 0.03, i * 16], yaw: 0, scale: SCALE_CITY });
         drawCount++;
       }
+    }
+    // الرصيف على الجنبتين (مكعب بسيط: أضمن وأسرع من بلاطة الموديل)
+    for (var side = -1; side <= 1; side += 2) {
+      drawBox(side * 7.2, 0.12, 0, 6.4, 0.24, 120, [0.55, 0.53, 0.50]);   // رصيف
+      drawBox(side * 4.15, 0.18, 0, 0.3, 0.36, 120, [0.72, 0.71, 0.68]);  // كيرب
+    }
+    // مبنى كبير في آخر الشارع (العين تلاقي حاجة تروحلها)
+    if (models.bldB) {
+      loader.draw(models.bldB, viewProj, { offset: [0, 0, 46], yaw: Math.PI, scale: 14 });
+      drawCount++;
     }
 
     // مباني

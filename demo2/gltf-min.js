@@ -524,7 +524,7 @@ GLTF.prototype.draw = function (model, viewProj, options) {
   // مصفوفة التحويل اللي الكائن بيتحط بيها في العالم
   var world = new Float32Array(16);
   var trs = new Float32Array(16);
-  var yawQ = [Math.sin((options.yaw || 0) / 2), 0, 0, Math.cos((options.yaw || 0) / 2)];
+  var yawQ = [0, Math.sin((options.yaw || 0) / 2), 0, Math.cos((options.yaw || 0) / 2)];   // دوران حول Y
   var sc = options.scale === undefined ? 1 : options.scale;
   var off = options.offset || [0, 0, 0];
   gm_compose(world, off, yawQ, [sc, sc, sc]);
