@@ -1,0 +1,47 @@
+ATTRIBUTION AND LICENCES - Belal asset pack
+Generated 2026-12-29
+
+Everything in this pack is free for commercial use and redistribution in a game.
+Most items are CC0: no credit needed (credit is still nice).
+A few items are CC-BY 3.0: you MUST keep the credit line shown below somewhere in
+the game or its credits screen. Those items are marked "attribution_required = yes"
+in manifest.csv.
+
+=== CC-BY 3.0 (2 items) ===
+  water-tank-2: "Water Tank" by KolosStudios, CC-BY 3.0, https://poly.pizza/m/8Dl3f4FkCH
+  helicopter: "Helicopter" by Poly by Google, CC-BY 3.0, https://poly.pizza/m/6U2H_0VSAXY
+
+=== CC0 1.0 (201 items) ===
+  Kenney Animated Characters: Protagonists (animations merged into one file)
+  Kenney Mini Characters
+  Kenney building-kit
+  Kenney car-kit
+  Kenney city-kit-commercial
+  Kenney city-kit-industrial
+  Kenney city-kit-roads
+  Kenney city-kit-suburban
+  Kenney fantasy-town-kit
+  Kenney furniture-kit
+  Kenney nature-kit
+  Kenney racing-kit
+  Kenney retro-urban-kit
+  Kenney survival-kit
+  Poly Haven HDRI kloppenheim_06_puresky (tonemapped)
+  Poly Pizza: Air Conditioner
+  Poly Pizza: Animated Human
+  Poly Pizza: Character Animated
+  Poly Pizza: Palm Tree
+  Poly Pizza: Satellite Dish
+  Poly Pizza: Water Tank
+  ambientCG Asphalt033
+  ambientCG Concrete046
+  ambientCG Ground054
+  ambientCG PavingStones153
+  ambientCG Plaster001
+  (CC0 1.0 Universal - public domain dedication, no attribution required)
+
+=== CC0 1.0 (dedicated to the public domain by the author) (1 items) ===
+  Built for this pack (simple boxes/cylinders/dome)
+  (CC0 1.0 Universal - public domain dedication, no attribution required)
+
+Per-file detail: manifest.csv / manifest.json.

@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ديمو الأنظمة — بلال</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1117; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #hud {
+    position: fixed; inset: 0; pointer-events: none;
+    font-family: "Segoe UI", Tahoma, sans-serif; color: #e6edf3;
+    text-shadow: 0 1px 3px #000;
+  }
+  #hud .box {
+    position: absolute; background: rgba(13,17,23,.62); border: 1px solid rgba(230,237,243,.15);
+    border-radius: 10px; padding: 8px 12px; line-height: 1.6; font-size: 14px;
+  }
+  #stats { top: 12px; right: 12px; min-width: 190px; }
+  #stats b { color: #7ee787; font-variant-numeric: tabular-nums; }
+  #help { bottom: 12px; right: 12px; font-size: 13px; max-width: 330px; }
+  #mission { top: 12px; left: 12px; max-width: 300px; font-size: 13px; }
+  #toast {
+    position: absolute; top: 42%; left: 50%; transform: translate(-50%,-50%);
+    font-size: 26px; font-weight: 700; color: #ffd33d; opacity: 0; transition: opacity .25s;
+  }
+  #toast.show { opacity: 1; }
+  .k { display: inline-block; min-width: 20px; padding: 0 5px; border-radius: 4px;
+       background: #30363d; color: #fff; font-weight: 700; text-align: center; }
+  #err { position: fixed; inset: 0; background: #300; color: #fff; font: 16px monospace;
+         padding: 20px; white-space: pre-wrap; display: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div class="box" id="stats">
+    <div>السرعة: <b id="spd">0</b> كم/س</div>
+    <div>زاوية الدرفت: <b id="slip">0</b>°</div>
+    <div>المطلوبين: <b id="wanted">—</b></div>
+    <div>FPS: <b id="fps">0</b> · مباني: <b id="drawn">0</b></div>
+  </div>
+  <div class="box" id="mission">المهمة: <span id="missionText">—</span></div>
+  <div class="box" id="help">
+    <span class="k">W</span> بنزين · <span class="k">S</span> فرامل ·
+    <span class="k">A</span><span class="k">D</span> دركسيون · <span class="k">مسافة</span> هندبريك<br>
+    <span class="k">F</span> طلقة (الشرطة تسمعها) · <span class="k">C</span> كاميرا العربية/الراجل ·
+    <span class="k">R</span> رجّع العربية · <span class="k">K</span> فشّل المهمة · <span class="k">J</span> أعد المحاولة
+  </div>
+  <div id="toast"></div>
+</div>
+<div id="err"></div>
+
+<script src="../js/01-camera-follow.js"></script>
+<script src="../js/02-character-locomotion.js"></script>
+<script src="../js/03-tyre-model.js"></script>
+<script src="../js/04-collision-grid.js"></script>
+<script src="../js/05-distance-gate.js"></script>
+<script src="../js/06-event-bus.js"></script>
+<script src="../js/07-mission-state-machine.js"></script>
+<script src="../js/08-traffic.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  function fail(msg) {
+    var e = document.getElementById('err');
+    e.style.display = 'block';
+    e.textContent = 'حصل خطأ في الديمو:\n' + msg;
+    document.body.setAttribute('data-error', String(msg));
+  }
+
+  var canvas = document.getElementById('c');
+  var gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  if (!gl) { fail('المتصفح مش بيدعم WebGL1'); return; }
+
+  // =====================================================================
+  // 1) رندر WebGL1 بسيط: مكعبات ملونة + شمس واحدة
+  // =====================================================================
+  var VS = [
+    'attribute vec3 aPos;',
+    'attribute vec3 aNormal;',
+    'uniform mat4 uMVP;',
+    'uniform mat4 uModel;',
+    'varying vec3 vN;',
+    'void main() {',
+    '  vN = mat3(uModel) * aNormal;',
+    '  gl_Position = uMVP * vec4(aPos, 1.0);',
+    '}'
+  ].join('\n');
+
+  var FS = [
+    'precision mediump float;',
+    'varying vec3 vN;',
+    'uniform vec3 uColor;',
+    'void main() {',
+    '  vec3 n = normalize(vN);',
+    '  vec3 sun = normalize(vec3(0.45, 0.85, 0.30));',
+    '  vec3 fill = normalize(vec3(-0.55, 0.35, -0.45));',
+    '  float d = max(dot(n, sun), 0.0);',
+    '  float f = max(dot(n, fill), 0.0);',
+    '  vec3 c = uColor * (0.46 + 0.58 * d + 0.20 * f);',
+    '  gl_FragColor = vec4(c, 1.0);',
+    '}'
+  ].join('\n');
+
+  function compile(type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+
+  var prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+
+  var aPos = gl.getAttribLocation(prog, 'aPos');
+  var aNormal = gl.getAttribLocation(prog, 'aNormal');
+  var uMVP = gl.getUniformLocation(prog, 'uMVP');
+  var uModel = gl.getUniformLocation(prog, 'uModel');
+  var uColor = gl.getUniformLocation(prog, 'uColor');
+
+  // مكعب وحدة (1x1x1) حوالين المركز
+  var cubeVerts = [];
+  var faces = [
+    { n: [0, 0, 1], v: [[-.5, -.5, .5], [.5, -.5, .5], [.5, .5, .5], [-.5, .5, .5]] },
+    { n: [0, 0, -1], v: [[.5, -.5, -.5], [-.5, -.5, -.5], [-.5, .5, -.5], [.5, .5, -.5]] },
+    { n: [1, 0, 0], v: [[.5, -.5, .5], [.5, -.5, -.5], [.5, .5, -.5], [.5, .5, .5]] },
+    { n: [-1, 0, 0], v: [[-.5, -.5, -.5], [-.5, -.5, .5], [-.5, .5, .5], [-.5, .5, -.5]] },
+    { n: [0, 1, 0], v: [[-.5, .5, .5], [.5, .5, .5], [.5, .5, -.5], [-.5, .5, -.5]] },
+    { n: [0, -1, 0], v: [[-.5, -.5, -.5], [.5, -.5, -.5], [.5, -.5, .5], [-.5, -.5, .5]] }
+  ];
+  for (var fi = 0; fi < faces.length; fi++) {
+    var f = faces[fi], v = f.v;
+    var order = [0, 1, 2, 0, 2, 3];
+    for (var oi = 0; oi < 6; oi++) {
+      var p = v[order[oi]];
+      cubeVerts.push(p[0], p[1], p[2], f.n[0], f.n[1], f.n[2]);
+    }
+  }
+  var vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cubeVerts), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(aNormal);
+  gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, 24, 12);
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+  gl.clearColor(0.55, 0.68, 0.82, 1);
+
+  // ---- ماتريكس ----
+  function m4() { return new Float32Array(16); }
+  function m4identity(o) {
+    o[0] = 1; o[1] = 0; o[2] = 0; o[3] = 0;
+    o[4] = 0; o[5] = 1; o[6] = 0; o[7] = 0;
+    o[8] = 0; o[9] = 0; o[10] = 1; o[11] = 0;
+    o[12] = 0; o[13] = 0; o[14] = 0; o[15] = 1;
+    return o;
+  }
+  // ضرب ماتريكس column-major: out = a * b
+  function m4mul(out, a, b) {
+    for (var col = 0; col < 4; col++) {
+      for (var row = 0; row < 4; row++) {
+        out[col * 4 + row] =
+          a[row] * b[col * 4] +
+          a[4 + row] * b[col * 4 + 1] +
+          a[8 + row] * b[col * 4 + 2] +
+          a[12 + row] * b[col * 4 + 3];
+      }
+    }
+    return out;
+  }
+  function m4perspective(out, fovy, aspect, near, far) {
+    var f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    m4identity(out);
+    out[0] = f / aspect; out[5] = f; out[10] = (far + near) * nf; out[11] = -1;
+    out[14] = 2 * far * near * nf; out[15] = 0;
+    return out;
+  }
+  function m4lookAt(out, ex, ey, ez, cx, cy, cz, ux, uy, uz) {
+    var zx = ex - cx, zy = ey - cy, zz = ez - cz;
+    var zl = Math.sqrt(zx * zx + zy * zy + zz * zz) || 1;
+    zx /= zl; zy /= zl; zz /= zl;
+    var xx = uy * zz - uz * zy, xy = uz * zx - ux * zz, xz = ux * zy - uy * zx;
+    var xl = Math.sqrt(xx * xx + xy * xy + xz * xz) || 1;
+    xx /= xl; xy /= xl; xz /= xl;
+    var yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+    out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+    out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+    out[12] = -(xx * ex + xy * ey + xz * ez);
+    out[13] = -(yx * ex + yy * ey + yz * ez);
+    out[14] = -(zx * ex + zy * ey + zz * ez);
+    out[15] = 1;
+    return out;
+  }
+  var model = m4(), mvp = m4(), proj = m4(), view = m4(), viewProj = m4();
+
+  function m4compose(out, tx, ty, tz, sx, sy, sz, ry, rx) {
+    var cy = Math.cos(ry || 0), sy2 = Math.sin(ry || 0);
+    var cx = Math.cos(rx || 0), sx2 = Math.sin(rx || 0);
+    // R = Ry * Rx ، ثم تحجيم
+    out[0] = cy * sx; out[1] = 0; out[2] = -sy2 * sx; out[3] = 0;
+    out[4] = sy2 * sx2 * sy; out[5] = cx * sy; out[6] = cy * sx2 * sy; out[7] = 0;
+    out[8] = sy2 * cx * sz; out[9] = -sx2 * sz; out[10] = cy * cx * sz; out[11] = 0;
+    out[12] = tx; out[13] = ty; out[14] = tz; out[15] = 1;
+    return out;
+  }
+
+  var drawCount = 0;
+  function drawBox(tx, ty, tz, sx, sy, sz, ry, rx, color) {
+    m4compose(model, tx, ty, tz, sx, sy, sz, ry, rx);
+    m4mul(mvp, viewProj, model);
+    gl.uniformMatrix4fv(uMVP, false, mvp);
+    gl.uniformMatrix4fv(uModel, false, model);
+    gl.uniform3fv(uColor, color);
+    gl.drawArrays(gl.TRIANGLES, 0, 36);
+    drawCount++;
+  }
+
+  // =====================================================================
+  // 2) العالم: بلوك مدينة رمادي (grey-box) + تصادم + شبكة
+  // =====================================================================
+  var world = { buildings: [], farBuildings: [], props: [] };
+  var grid = new SpatialGrid(9);
+
+  function addBuilding(x, z, w, d, h, color, isFar) {
+    var b = { x: x, z: z, w: w, d: d, h: h, color: color };
+    if (isFar) {
+      world.farBuildings.push(b);
+    } else {
+      world.buildings.push(b);
+      grid.insertBox({ minX: x - w / 2, minZ: z - d / 2, maxX: x + w / 2, maxZ: z + d / 2, tag: 'building', ref: b });
+    }
+  }
+
+  // مباني على أطراف الساحة (ساحة فاضية كبيرة في النص للدرفت)
+  var palette = [
+    [0.42, 0.44, 0.48], [0.50, 0.47, 0.44], [0.38, 0.42, 0.45],
+    [0.46, 0.42, 0.38], [0.35, 0.38, 0.42], [0.52, 0.50, 0.46]
+  ];
+  var i, j;
+  for (i = 0; i < 7; i++) {
+    addBuilding(-75 + i * 25, -90, 18, 18, 10 + (i % 3) * 7, palette[i % palette.length]);
+    addBuilding(-75 + i * 25, 90, 18, 18, 12 + (i % 4) * 6, palette[(i + 2) % palette.length]);
+  }
+  for (i = 0; i < 6; i++) {
+    addBuilding(-90, -75 + i * 25, 18, 18, 14 + (i % 3) * 8, palette[(i + 1) % palette.length]);
+    addBuilding(90, -75 + i * 25, 18, 18, 11 + (i % 3) * 9, palette[(i + 3) % palette.length]);
+  }
+  // أربع بنايات جوه بتعمل بلوك في النص
+  addBuilding(-40, -40, 14, 14, 9, palette[0]);
+  addBuilding(40, -40, 14, 14, 13, palette[2]);
+  addBuilding(-40, 40, 14, 14, 16, palette[4]);
+  addBuilding(40, 40, 14, 14, 8, palette[1]);
+
+  // أفق بعيد (عشان بوابة المسافة تشتغل: اللي بره 155 متر بيتشال)
+  for (i = 0; i < 44; i++) {
+    var ang = (i / 44) * Math.PI * 2;
+    var rad = 150 + (i % 5) * 16;
+    addBuilding(Math.sin(ang) * rad, Math.cos(ang) * rad, 14 + (i % 3) * 6, 14, 16 + (i % 7) * 9,
+      [0.30, 0.33, 0.38], true);
+  }
+
+  // =====================================================================
+  // 3) الأنظمة
+  // =====================================================================
+  var car = new CarPhysics('sedan', 0, -8, 0, { assist: 0.85 });
+  var cam = new CameraFollow({});
+  var gate = new DistanceGate({ near: 120, far: 155, updateEvery: 4 });
+  var bus = new EventBus();
+  var police = new PoliceResponse(bus, {
+    units: [{ x: 45, z: 20, heading: Math.PI }, { x: -52, z: 30, heading: 0 }],
+    onWantedChange: function (w) { toast(w > 0 ? 'الشرطة شافتك! المطلوبين ' + w : 'هديت الأمور'); }
+  });
+
+  var ped = new CharacterLocomotion({});
+  ped.x = -22; ped.z = 0; ped.heading = Math.PI / 2;
+  var pedWaypoints = [
+    { x: -22, z: -22 }, { x: 22, z: -22 }, { x: 22, z: 22 }, { x: -22, z: 22 }
+  ];
+  var pedTarget = 0;
+  var pedPanic = 0;
+
+  // مرور: 3 عربيات على مسار دائري حوالين البلوك
+  var loopPath = [
+    { x: 62, z: 62 }, { x: -62, z: 62 }, { x: -62, z: -62 }, { x: 62, z: -62 }, { x: 62, z: 62 }
+  ];
+  var loopLen = Traffic.pathLength(loopPath);
+  var traffic = [];
+  var trafficColors = [[0.75, 0.72, 0.20], [0.65, 0.20, 0.20], [0.20, 0.45, 0.65]];
+  for (i = 0; i < 3; i++) {
+    traffic.push({
+      s: (loopLen / 3) * i,
+      v: 8,
+      profile: Traffic.PROFILES.sedan,
+      x: 0, z: 0, heading: 0,
+      color: trafficColors[i]
+    });
+  }
+
+  // مهمة صغيرة: وصّل لنقطة، وبعدين اهرب لحد ما المطلوبين يهدوا
+  var marker = { x: 35, z: -62, r: 6 };
+  var mission = new MissionStateMachine({
+    id: 'demo_job',
+    stages: [
+      {
+        id: 'go', checkpoint: true, steps: [
+          { id: 'reach', type: 'reach', x: marker.x, z: marker.z, radius: marker.r }
+        ]
+      },
+      {
+        id: 'escape', checkpoint: true, steps: [
+          { id: 'wait', type: 'timer', seconds: 3 }
+        ]
+      }
+    ],
+    reward: { money: 500 }
+  }, {
+    onStage: function (stage) { setMissionText('مرحلة: ' + stage.id); },
+    onStep: function (step, state) { setMissionText(step.id + ' — ' + state); },
+    onComplete: function (reward) { toast('المهمة خلصت! +' + reward.money); setMissionText('خلصت ✔'); },
+    onFail: function (reason, message) { toast('فشلت: ' + (message || reason)); setMissionText('فشلت (' + reason + ')'); },
+    onRestore: function (snap) { if (snap) { car.reset(snap.x, snap.z, snap.psi); } },
+    takeSnapshot: function () { return { x: car.x, z: car.z, psi: car.psi }; }
+  });
+  mission.start();
+
+  // =====================================================================
+  // 4) التحكم
+  // =====================================================================
+  var keys = {};
+  var toastTimer = 0;
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show';
+    toastTimer = 2.2;
+  }
+  function setMissionText(s) { document.getElementById('missionText').textContent = s; }
+
+  window.addEventListener('keydown', function (e) {
+    var k = e.key.toLowerCase();
+    if (keys[k]) return;
+    keys[k] = true;
+
+    if (k === 'f') {
+      bus.emit('gunshot', car.x, car.z, { by: 'player' });
+      toast('طلقة!');
+    }
+    if (k === 'c') {
+      cam.setMode(cam.mode === 'car' ? 'foot' : 'car');
+      toast(cam.mode === 'car' ? 'كاميرا العربية' : 'كاميرا الراجل');
+    }
+    if (k === 'r') {
+      car.reset(0, -8, 0);
+      police.clear();
+      toast('العربية رجعت');
+    }
+    if (k === 'k') mission.fail('wrecked', 'العربية اتدمرت');
+    if (k === 'j') mission.retry();
+    if (k === ' ' || k === 'arrowup' || k === 'arrowdown') e.preventDefault();
+  });
+  window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
+  window.addEventListener('blur', function () { keys = {}; });
+
+  function readInput() {
+    var up = keys['w'] || keys['arrowup'];
+    var down = keys['s'] || keys['arrowdown'];
+    var left = keys['a'] || keys['arrowleft'];
+    var right = keys['d'] || keys['arrowright'];
+    return {
+      throttle: up ? 1 : 0,
+      brake: down ? 1 : 0,
+      steer: (left ? 1 : 0) + (right ? -1 : 0),
+      handbrake: !!keys[' ']
+    };
+  }
+
+  // =====================================================================
+  // 5) التحديث
+  // =====================================================================
+  var frame = 0;
+  var lastT = performance.now();
+  var fpsAcc = 0, fpsCount = 0, fps = 0;
+
+  function update(dt) {
+    frame++;
+
+    var input = readInput();
+    car.update(dt, input);
+
+    // تصادم مع المباني
+    var hit = collideCircleWithGrid(grid, car, 1.15, 0.12);
+    if (hit) {
+      bus.emit('carCrash', car.x, car.z, {});
+      if (car.speed() > 8) toast('خبطة!');
+    }
+
+    // بوابة المسافة
+    var camFwdX = Math.sin(cam.yaw), camFwdZ = Math.cos(cam.yaw);
+    gate.update(cam.x, cam.z, camFwdX, camFwdZ, frame);
+
+    // الراجل
+    if (pedPanic > 0) pedPanic -= dt;
+    var wp = pedWaypoints[pedTarget];
+    var dx = wp.x - ped.x, dz = wp.z - ped.z;
+    var dist = Math.sqrt(dx * dx + dz * dz);
+    if (dist < 2) { pedTarget = (pedTarget + 1) % pedWaypoints.length; }
+
+    var panicNear = bus.nearest(ped.x, ped.z, ['gunshot', 'scream'], 20);
+    if (panicNear) pedPanic = 2.5;
+
+    var dirX = 0, dirZ = 0;
+    if (dist > 0.01) { dirX = dx / dist; dirZ = dz / dist; }
+    if (pedPanic > 0) {
+      // يجري بعيد عن مصدر الذعر
+      var away = bus.nearest(ped.x, ped.z, ['gunshot'], 25);
+      if (away) {
+        var ax = ped.x - away.x, az = ped.z - away.z;
+        var al = Math.sqrt(ax * ax + az * az) || 1;
+        dirX = ax / al; dirZ = az / al;
+      }
+    }
+    var walkMag = pedPanic > 0 ? 1 : 0.46;   // 0.46 × 4 = ~1.85 م/ث = مشي
+    ped.update(dt, { dirX: dirX * walkMag, dirZ: dirZ * walkMag, run: pedPanic > 0 });
+    var pcol = collideCircleWithGrid(grid, { x: ped.x, z: ped.z, vLong: 0, vLat: 0, psi: 0, r: 0 }, 0.45, 0);
+    if (pcol) { ped.x = pcol.pushX; ped.z = pcol.pushZ; }
+
+    // الشرطة + الأحداث
+    bus.update(dt);
+    police.update(dt, { x: car.x, z: car.z, isCriminal: police.wanted > 0 });
+
+    // المرور
+    for (i = 0; i < traffic.length; i++) {
+      var t = traffic[i];
+      if (!gate.shouldUpdate(t.x, t.z, frame, i)) continue;
+
+      var look = Traffic.pathPoint(loopPath, (t.s + 6) % loopLen);
+      var seg = look.segment;
+      var curv = Traffic.curvatureAt(loopPath, seg);
+      var v0 = Traffic.cornerSpeed(t.profile, curv);
+
+      // أقرب عربية قدامه على المسار
+      var gap = null, dv = 0;
+      var candidates = [car];
+      for (j = 0; j < traffic.length; j++) if (j !== i) candidates.push(traffic[j]);
+      for (j = 0; j < candidates.length; j++) {
+        var o = candidates[j];
+        var ox = o.x - t.x, oz = o.z - t.z;
+        var od = Math.sqrt(ox * ox + oz * oz);
+        if (od > 0.5 && od < 30) {
+          var fwdDot = (ox * Math.sin(t.heading) + oz * Math.cos(t.heading)) / od;
+          if (fwdDot > 0.5) {
+            var g = od - 4.6;
+            if (gap === null || g < gap) {
+              gap = g;
+              dv = t.v - (o.speed ? o.speed() : (o.v || 0));
+            }
+          }
+        }
+      }
+
+      var acc = Traffic.idm(t.profile, t.v, v0, gap, dv, gap === null);
+      t.v = Math.max(0, t.v + acc * dt);
+      t.s = (t.s + t.v * dt) % loopLen;
+
+      var pt = Traffic.pathPoint(loopPath, t.s);
+      t.x = pt.x; t.z = pt.z; t.heading = pt.heading;
+    }
+
+    // المهمة
+    mission.update(dt, { x: car.x, z: car.z, wanted: police.wanted });
+
+    if (toastTimer > 0) {
+      toastTimer -= dt;
+      if (toastTimer <= 0) document.getElementById('toast').className = '';
+    }
+  }
+
+  // =====================================================================
+  // 6) الرسم
+  // =====================================================================
+  function render() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+
+    var camOut;
+    if (cam.mode === 'car') {
+      camOut = cam.update(1 / 60, {
+        x: car.x, z: car.z, heading: car.psi,
+        vx: Math.sin(car.psi) * car.vLong + Math.cos(car.psi) * car.vLat,
+        vz: Math.cos(car.psi) * car.vLong - Math.sin(car.psi) * car.vLat,
+        speed: car.speed(), yawRate: car.r
+      });
+    } else {
+      var ps = ped.state();
+      camOut = cam.update(1 / 60, {
+        x: ps.x, z: ps.z, heading: ps.heading,
+        vx: ps.vx, vz: ps.vz, speed: ps.speed, crouch: ps.crouch
+      });
+    }
+
+    var upX = Math.sin(camOut.roll), upY = Math.cos(camOut.roll), upZ = 0;
+    m4perspective(proj, camOut.fov * Math.PI / 180, w / h, 0.3, 600);
+    m4lookAt(view, camOut.x, camOut.y, camOut.z, camOut.lookX, camOut.lookY, camOut.lookZ, upX, upY, upZ);
+    m4mul(viewProj, proj, view);
+
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    drawCount = 0;
+
+    // الأرض
+    drawBox(0, -0.5, 0, 400, 1, 400, 0, 0, [0.36, 0.38, 0.34]);
+    // الأسفلت
+    drawBox(0, -0.05, 0, 172, 0.12, 172, 0, 0, [0.30, 0.30, 0.32]);
+    // خطوط الطريق
+    for (i = -7; i <= 7; i++) {
+      drawBox(i * 12, 0.03, 0, 0.4, 0.06, 170, 0, 0, [0.55, 0.55, 0.5]);
+      drawBox(0, 0.03, i * 12, 170, 0.06, 0.4, 0, 0, [0.55, 0.55, 0.5]);
+    }
+
+    // المباني (بوابة المسافة)
+    for (i = 0; i < world.buildings.length; i++) {
+      var b = world.buildings[i];
+      if (!gate.shouldDraw(b.x, b.z)) continue;
+      drawBox(b.x, b.h / 2, b.z, b.w, b.h, b.d, 0, 0, b.color);
+    }
+    for (i = 0; i < world.farBuildings.length; i++) {
+      var fb = world.farBuildings[i];
+      if (!gate.shouldDraw(fb.x, fb.z)) continue;
+      drawBox(fb.x, fb.h / 2, fb.z, fb.w, fb.h, fb.d, 0, 0, fb.color);
+    }
+
+    // علامة المهمة
+    if (mission.state === 'active' && mission.stageIndex === 0) {
+      drawBox(marker.x, 1.6, marker.z, 3, 3, 3, frame * 0.02, 0, [0.3, 0.95, 0.4]);
+    }
+
+    // العربية
+    var s = Math.sin(car.psi), c2 = Math.cos(car.psi);
+    drawBox(car.x, 0.62, car.z, 1.85, 0.62, 4.4, car.psi, 0, [0.72, 0.16, 0.16]);
+    drawBox(car.x - s * 0.15, 1.12, car.z - c2 * 0.15, 1.65, 0.5, 2.0, car.psi, 0, [0.55, 0.12, 0.12]);
+    // العجل
+    var wheelR = 0.33, half = 0.78, front = 1.35, rear = -1.45;
+    var steerAng = car.steer;
+    function wheel(lx, lz, steered) {
+      var wx = car.x + s * lz + c2 * lx;
+      var wz = car.z + c2 * lz - s * lx;
+      drawBox(wx, wheelR, wz, 0.22, 0.62, 0.62, car.psi + (steered ? steerAng : 0), 0, [0.08, 0.08, 0.09]);
+    }
+    wheel(half, front, true); wheel(-half, front, true);
+    wheel(half, rear, false); wheel(-half, rear, false);
+
+    // الراجل
+    var ps2 = ped.state();
+    var swing = Math.sin(ps2.phase * Math.PI * 2) * (0.35 + 0.25 * Math.min(1, ps2.speed / 4));
+    var hx = ps2.x, hz = ps2.z;
+    var hSin = Math.sin(ps2.heading), hCos = Math.cos(ps2.heading);
+    drawBox(hx, 1.15 - ps2.crouch * 0.15, hz, 0.42, 0.62, 0.28, ps2.heading, 0, [0.25, 0.45, 0.75]);
+    drawBox(hx, 1.62 - ps2.crouch * 0.2, hz, 0.24, 0.26, 0.24, ps2.heading, 0, [0.85, 0.72, 0.58]);
+    // رجلين بتتحركوا مع طول الخطوة
+    var legOff = Math.sin(ps2.phase * Math.PI * 2) * 0.32;
+    drawBox(hx + hSin * legOff + hCos * 0.11, 0.45, hz + hCos * legOff - hSin * 0.11, 0.15, 0.85, 0.16, ps2.heading, swing * 0.5, [0.18, 0.20, 0.28]);
+    drawBox(hx - hSin * legOff - hCos * 0.11, 0.45, hz - hCos * legOff + hSin * 0.11, 0.15, 0.85, 0.16, ps2.heading, -swing * 0.5, [0.18, 0.20, 0.28]);
+
+    // الشرطة
+    for (i = 0; i < police.units.length; i++) {
+      var u = police.units[i];
+      var col = u.state === 'chase' ? [0.15, 0.25, 0.85] : [0.18, 0.22, 0.45];
+      drawBox(u.x, 1.1, u.z, 0.45, 0.7, 0.3, u.heading, 0, col);
+      drawBox(u.x, 1.62, u.z, 0.26, 0.26, 0.26, u.heading, 0, [0.85, 0.72, 0.58]);
+      if (u.certainty > 0.05) {
+        drawBox(u.x, 1.95, u.z, 0.3, 0.12, 0.3, frame * 0.1, 0, [1, 0.3, 0.3]);
+      }
+    }
+
+    // عربيات المرور
+    for (i = 0; i < traffic.length; i++) {
+      var tr = traffic[i];
+      drawBox(tr.x, 0.6, tr.z, 1.8, 0.6, 4.3, tr.heading, 0, tr.color);
+      drawBox(tr.x, 1.08, tr.z, 1.6, 0.45, 1.9, tr.heading, 0, [0.2, 0.22, 0.25]);
+    }
+  }
+
+  // =====================================================================
+  // 7) الحلقة
+  // =====================================================================
+  var hudSpd = document.getElementById('spd');
+  var hudSlip = document.getElementById('slip');
+  var hudWanted = document.getElementById('wanted');
+  var hudFps = document.getElementById('fps');
+  var hudDrawn = document.getElementById('drawn');
+
+  function loop(now) {
+    var dt = (now - lastT) / 1000;
+    lastT = now;
+    if (dt > 0.1) dt = 0.1;
+    if (dt <= 0) dt = 1 / 60;
+
+    try {
+      update(dt);
+      render();
+    } catch (err) {
+      fail(err && err.stack ? err.stack : String(err));
+      return;
+    }
+
+    fpsAcc += dt; fpsCount++;
+    if (fpsAcc > 0.5) { fps = Math.round(fpsCount / fpsAcc); fpsAcc = 0; fpsCount = 0; }
+
+    hudSpd.textContent = Math.round(car.speed() * 3.6);
+    hudSlip.textContent = Math.round(car.slipDeg());
+    hudWanted.textContent = police.wanted > 0 ? '★'.repeat(police.wanted) : '—';
+    hudFps.textContent = fps;
+    hudDrawn.textContent = drawCount + '/' + (world.buildings.length + world.farBuildings.length);
+
+    requestAnimationFrame(loop);
+  }
+
+  // لو الصفحة اتحمّلت من غير requestAnimationFrame (تشغيل اختباري)
+  document.body.setAttribute('data-ready', '1');
+
+  // واجهة للتشخيص والاختبار
+  window.DEMO = {
+    car: car, cam: cam, ped: ped, police: police, mission: mission, bus: bus, gate: gate, traffic: traffic,
+    world: world,
+    state: function () {
+      return {
+        speed: car.speed(), kmh: car.speed() * 3.6,
+        slip: car.slipDeg(), x: car.x, z: car.z, psi: car.psi,
+        wanted: police.wanted,
+        policeStates: police.units.map(function (u) { return u.state; }),
+        mission: mission.state, stage: mission.stageIndex,
+        drawn: drawCount, buildings: world.buildings.length,
+        pedSpeed: ped.speed, pedPhase: ped.phase, pedAnimRate: ped.animRate,
+        fps: fps, frame: frame
+      };
+    },
+    setInput: function (o) { keys = {}; if (o) { if (o.throttle) keys['w'] = true; if (o.brake) keys['s'] = true; if (o.left) keys['a'] = true; if (o.right) keys['d'] = true; if (o.handbrake) keys[' '] = true; } },
+    fire: function () { bus.emit('gunshot', car.x, car.z, { by: 'player' }); }
+  };
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
