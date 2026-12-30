@@ -16,6 +16,13 @@
      idle → active → choice → active (الفرع) → done
      وأي وقت: failed → (retry) → active من آخر نقطة تفتيش.
 
+   والطلب اللي محدش رد عليه (ده اللي بيحصل في اللعبة الحقيقية):
+     choice → suspended → (في وقت لاحق) choice → active (الفرع) → done
+     لو اللاعب مشي من غير ما يختار، المهمة مش بتفشل ومش بتعدّي: بتوقف على
+     state = 'suspended'، والطلب بيتحط في PendingRequests (تحت) ويفضل مفتوح
+     عبر مهام تانية. لما اللاعب يرجع ويختار، resume() بترجّع المهمة لنفس
+     الخطوة بالظبط، وبعدها choose() بتمشي الفرع عادي. مفيش مؤقّت بيقتل الطلب.
+
    الاستخدام:
      var m = new BranchingMission({
        id: 'a4m1',
@@ -198,8 +205,25 @@ BranchingMission.prototype.choose = function (optionId) {
   return true;
 };
 
-BranchingMission.prototype._complete = function () {
-  this.state = 'done';
+/* اللاعب مشي من غير ما يختار: المهمة بتتعلّق، مش بتفشل ومش بتعدّي */
+BranchingMission.prototype.ignore = function () {
+  if (this.state !== 'choice') return false;
+  this.state = 'suspended';
+  this._log('ignored', this.choiceStep ? this.choiceStep.id : '');
+  if (this.h.onIgnore) this.h.onIgnore(this.choiceStep, this);
+  return true;
+};
+
+/* رجع للطلب: نفس الخطوة، نفس الاختيارات، ومفيش حاجة اتغيرت */
+BranchingMission.prototype.resume = function () {
+  if (this.state !== 'suspended') return false;
+  this.state = 'choice';
+  this._log('resumed', this.choiceStep ? this.choiceStep.id : '');
+  if (this.h.onChoice) this.h.onChoice(this.choiceStep);
+  return true;
+};
+
+BranchingMission.prototype._complete = function () {  this.state = 'done';
   this.outcome = (this.branch && this.branch.outcome) || this.def.outcome || null;
   this._log('done', this.outcome ? this.outcome.id : '');
   if (this.h.onOutcome) this.h.onOutcome(this.outcome, this);
@@ -272,4 +296,78 @@ BranchingMission.prototype.progress = function () {
 BranchingMission.prototype.reset = function () {
   this.state = 'idle';
   this.start();
+};
+
+/* ============================================================================
+   الطلبات المفتوحة (PendingRequests)
+   ----------------------------------------------------------------------------
+   في اللعبة محدش بيقف على الناصية ويدوس زر. الطلب بيفضل مفتوح في التطبيق،
+   واللاعب ممكن يمشي يعمل مشوار تاني ويرجع بعد ساعة. الكلاس ده هو الحاوية
+   اللي بتخلي ده يشتغل:
+
+     requests.add(mission)          // المهمة اللي واقفة على choice
+     requests.list()                // اللي مفتوح دلوقتي، الأقدم الأول
+     requests.answer(id, 'mosque')  // يرجّع المهمة ويكمّل الفرع
+     requests.remove(id)            // لو اللاعب قفل الطلب بنفسه
+
+   الطلب بيحمل نسخة من الاختيارات ونصّ السؤال، عشان الواجهة تعرضه من غير
+   ما تسأل المهمة. والمهمة نفسها بتفضل في الـ PendingRequests، فلو اللاعب
+   رد بعد نص ساعة، الفرع بيتنفّذ بنفس الحالة اللي وقف عليها.
+   ============================================================================ */
+
+var PendingRequests = function () {
+  this.items = [];
+  this.nextId = 1;
+};
+
+PendingRequests.prototype.add = function (mission, meta) {
+  if (!mission || !mission.choiceStep) return null;
+  var step = mission.choiceStep;
+  var m = meta || {};
+  var req = {
+    id: 'req' + (this.nextId++),
+    missionId: (mission.def && mission.def.id) || '',
+    stepId: step.id,
+    prompt: step.prompt || '',
+    options: step.options.slice(),
+    since: (m.now !== undefined ? m.now : mission.elapsed),
+    meta: m,
+    mission: mission
+  };
+  this.items.push(req);
+  return req;
+};
+
+PendingRequests.prototype.list = function () {
+  return this.items.slice();
+};
+
+PendingRequests.prototype.get = function (id) {
+  for (var i = 0; i < this.items.length; i++) {
+    if (this.items[i].id === id) return this.items[i];
+  }
+  return null;
+};
+
+PendingRequests.prototype.answer = function (id, optionId) {
+  var req = this.get(id);
+  if (!req) return false;
+  if (req.mission.state === 'suspended') req.mission.resume();
+  var ok = req.mission.choose(optionId);
+  if (ok) this.remove(id);
+  return ok;
+};
+
+PendingRequests.prototype.remove = function (id) {
+  for (var i = 0; i < this.items.length; i++) {
+    if (this.items[i].id === id) { this.items.splice(i, 1); return true; }
+  }
+  return false;
+};
+
+/* كم ثانية عدّت والطلب لسه مفتوح — للواجهة بس، مفيش مؤقّت بيقفله */
+PendingRequests.prototype.age = function (id, nowElapsed) {
+  var req = this.get(id);
+  if (!req) return 0;
+  return Math.max(0, nowElapsed - req.since);
 };

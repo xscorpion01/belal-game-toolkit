@@ -20,10 +20,21 @@
   #mission .stage { color: #ffd33d; font-weight: 700; }
   #mission .step { color: #e6edf3; }
   #mission .dist { color: #7ee787; font-variant-numeric: tabular-nums; }
-  #logbox { top: 12px; left: 12px; width: 300px; font-size: 12px; max-height: 240px; overflow: hidden; }
+  #logbox { top: 12px; left: 12px; width: 300px; font-size: 12px; height: 230px; overflow: hidden; }
   #logbox div { color: #9aa7b4; font-variant-numeric: tabular-nums; }
   #logbox div b { color: #79c0ff; }
   #help { bottom: 12px; right: 12px; font-size: 13px; max-width: 340px; }
+  #openreq { top: 258px; left: 12px; width: 300px; pointer-events: auto; display: none; }
+  #openreq .ttl { color: #ffd33d; font-weight: 700; margin-bottom: 6px; }
+  #openreq .req { border-top: 1px solid #21262d; padding-top: 8px; margin-top: 8px; }
+  #openreq .q { font-size: 13px; color: #e6edf3; line-height: 1.6; }
+  #openreq .age { font-size: 12px; color: #9aa7b4; margin: 4px 0 6px; }
+  #openreq button {
+    font: 700 13px "Segoe UI", Tahoma, sans-serif; color: #0d1117; background: #7ee787;
+    border: 0; border-radius: 8px; padding: 7px 10px; margin: 0 0 0 6px; cursor: pointer;
+  }
+  #openreq button.alt { background: #ffd33d; }
+  #fareBox { bottom: 12px; left: 12px; width: 300px; font-size: 13px; display: none; }
   .k { display: inline-block; min-width: 20px; padding: 0 5px; border-radius: 4px;
        background: #30363d; color: #fff; font-weight: 700; text-align: center; }
 
@@ -78,10 +89,20 @@
 
   <div class="box" id="logbox"></div>
 
+  <div class="box" id="openreq">
+    <div class="ttl">طلبات مفتوحة في التطبيق</div>
+    <div id="reqlist"></div>
+  </div>
+
+  <div class="box" id="fareBox">
+    مشوار تاني: <b id="fareStage">—</b>
+  </div>
+
   <div class="box" id="help">
     <span class="k">W</span> بنزين · <span class="k">S</span> فرامل ·
     <span class="k">A</span><span class="k">D</span> دركسيون · <span class="k">مسافة</span> هندبريك<br>
     وقت القرار: <span class="k">1</span> الجامع الكبير · <span class="k">2</span> البيت ·
+    <span class="k">I</span> سيب الطلب مفتوح · <span class="k">F</span> مشوار تاني ·
     <span class="k">R</span> من الأول
   </div>
 
@@ -229,6 +250,8 @@
   var keys = {};
   var logLines = [];
   var startedAt = 0;
+  var clock = 0;            // ساعة الديمو بالثواني — بتعدّي حتى والمهمة واقفة
+  var lastReqTick = 0;
 
   function log(text) {
     logLines.unshift(text);
@@ -237,14 +260,42 @@
     box.innerHTML = logLines.map(function (l) { return '<div>' + l + '</div>'; }).join('');
   }
 
+  var requests = new PendingRequests();
+
   var mission = new BranchingMission(missionDef, {
     onStage: function (stage, i) { log('<b>مرحلة</b> ' + stage.name); },
     onStep: function (step, state) { if (state === 'complete') log('خلصت: ' + step.name); },
     onChoice: function (step) { openChoice(step); },
+    onIgnore: function (step) {
+      requests.add(mission, { at: 'fork' });
+      log('<b>الطلب اتساب مفتوح</b> — المهمة اتعلّقت مش اتلغت');
+      renderRequests();
+    },
     onBranch: function (id) { log('<b>فرع</b> ' + (id === 'mosque' ? 'الجامع الكبير' : 'البيت')); },
     onOutcome: function (outcome) { showOutcome(outcome); },
     takeSnapshot: function () { return { x: car.x, z: car.z, psi: car.psi }; },
     onRestore: function (s) { if (s) car.reset(s.x, s.z, s.psi); }
+  });
+
+  /* مشوار تاني عادي — عشان يبان إن الطلب المفتوح بيعدّي حدود المهمة */
+  var fare = new BranchingMission({
+    id: 'fare',
+    stages: [
+      { id: 'pickup2', name: 'مشوار تاني · الراكب', steps: [
+        { id: 'reach_side', name: 'روح للناصية', type: 'reach', x: -60, z: 200, radius: 8 }
+      ]},
+      { id: 'drop2', name: 'مشوار تاني · التوصيل', steps: [
+        { id: 'reach_drop', name: 'وصّل الراكب', type: 'reach', x: -60, z: 285, radius: 8 }
+      ]}
+    ],
+    outcome: { id: 'fare_done', where: 'مشوار عادي', line: '', flags: {}, diff: '' }
+  }, {
+    onStage: function (stage) { log('<b>مشوار تاني</b> ' + stage.name); document.getElementById('fareStage').textContent = stage.name; },
+    onOutcome: function () {
+      log('خلص المشوار التاني — والطلب لسه مفتوح');
+      document.getElementById('fareStage').textContent = 'خلص';
+      setTimeout(function () { document.getElementById('fareBox').style.display = 'none'; }, 2500);
+    }
   });
 
   /* ------------------------------------------------------------- الواجهة */
@@ -278,6 +329,43 @@
     mission.choose(id);
   }
 
+  function startFare() {
+    if (fare.state === 'active' || fare.state === 'choice') return;
+    fare.start();
+    document.getElementById('fareBox').style.display = 'block';
+    document.getElementById('fareStage').textContent = 'بدأ';
+  }
+
+  function ignoreNow() {
+    if (mission.state !== 'choice') return false;
+    closeChoice();
+    return mission.ignore();
+  }
+
+  function renderRequests() {
+    var list = requests.list();
+    var box = document.getElementById('openreq');
+    var host = document.getElementById('reqlist');
+    if (!list.length) { box.style.display = 'none'; host.innerHTML = ''; return; }
+    box.style.display = 'block';
+    host.innerHTML = list.map(function (r) {
+      var age = Math.round(requests.age(r.id, clock));
+      var btns = r.options.map(function (o, i) {
+        return '<button class="' + (i === 0 ? 'alt' : '') + '" data-req="' + r.id + '" data-opt="' + o.id + '">' + o.label + '</button>';
+      }).join('');
+      return '<div class="req"><div class="q">' + r.prompt + '</div>' +
+             '<div class="age">مفتوح من ' + age + ' ثانية · المهمة ' + r.missionId + ' واقفة</div>' +
+             btns + '</div>';
+    }).join('');
+    Array.prototype.forEach.call(host.querySelectorAll('button'), function (b) {
+      b.onclick = function () {
+        var ok = requests.answer(b.getAttribute('data-req'), b.getAttribute('data-opt'));
+        if (ok) { log('<b>اترد على الطلب</b> · ' + b.textContent); closeChoice(); }
+        renderRequests();
+      };
+    });
+  }
+
   document.getElementById('btnA').onclick = function () { pick('mosque'); };
   document.getElementById('btnB').onclick = function () { pick('home'); };
   document.getElementById('btnAgain').onclick = function () { restart(); };
@@ -305,8 +393,14 @@
     closeChoice();
     logLines = [];
     document.getElementById('logbox').innerHTML = '';
+    requests.items = [];
+    requests.nextId = 1;
+    renderRequests();
+    document.getElementById('fareBox').style.display = 'none';
+    fare.state = 'idle';
     car.reset(0, -28, 0);
     mission.reset();
+    clock = 0;
     startedAt = performance.now();
   }
 
@@ -317,6 +411,8 @@
     keys[k] = true;
     if (k === '1') pick('mosque');
     if (k === '2') pick('home');
+    if (k === 'i') ignoreNow();
+    if (k === 'f') startFare();
     if (k === 'r') restart();
     if (['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright'].indexOf(k) >= 0) e.preventDefault();
   });
@@ -531,7 +627,7 @@
     var left = keys['a'] || keys['arrowleft'];
     var right = keys['d'] || keys['arrowright'];
 
-    if (mission.state === 'active' || mission.state === 'choice') {
+    if (mission.state === 'active' || mission.state === 'choice' || mission.state === 'suspended') {
       car.update(dt, {
         throttle: up ? 1 : 0,
         brake: down ? 1 : 0,
@@ -540,7 +636,17 @@
       });
     }
 
+    clock += dt;
     mission.update(dt, { x: car.x, z: car.z });
+    fare.update(dt, { x: car.x, z: car.z });
+
+    // مشي من غير ما يختار؟ الطلب يتساب مفتوح والمهمة تتعلّق
+    if (mission.state === 'choice') {
+      var dxf = car.x - FORK.x, dzf = car.z - FORK.z;
+      if (Math.sqrt(dxf * dxf + dzf * dzf) > 45) ignoreNow();
+    }
+
+    if (clock - lastReqTick > 1) { lastReqTick = clock; renderRequests(); }
 
     // الكاميرا بتمشي ورا العربية بهدوء
     cam.x += (car.x - cam.x) * Math.min(1, dt * 4);
@@ -559,8 +665,12 @@
   // للاختبار الآلي: نفس اللي الديمو بيعمله بالكيبورد
   window.demo = {
     mission: mission,
+    fare: fare,
+    requests: requests,
     car: car,
     pick: pick,
+    ignoreNow: ignoreNow,
+    startFare: startFare,
     restart: restart,
     setInput: function (o) {
       keys = {};
@@ -581,6 +691,8 @@
         step: mission.currentStep() ? mission.currentStep().id : null,
         outcome: mission.outcome ? mission.outcome.id : null,
         flags: mission.outcome ? mission.outcome.flags : null,
+        open: requests.list().map(function (r) { return { id: r.id, mission: r.missionId, age: Math.round(requests.age(r.id, clock)) }; }),
+        fare: fare.state,
         x: car.x, z: car.z, speed: car.speed()
       };
     }
