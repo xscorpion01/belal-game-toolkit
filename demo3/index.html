@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>ديمو القرار — آخر مشوار</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1117; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #hud {
+    position: fixed; inset: 0; pointer-events: none;
+    font-family: "Segoe UI", Tahoma, sans-serif; color: #e6edf3;
+    text-shadow: 0 1px 3px #000;
+  }
+  #hud .box {
+    position: absolute; background: rgba(13,17,23,.72); border: 1px solid rgba(230,237,243,.15);
+    border-radius: 10px; padding: 9px 13px; line-height: 1.7; font-size: 14px;
+  }
+  #mission { top: 12px; right: 12px; min-width: 260px; }
+  #mission .stage { color: #ffd33d; font-weight: 700; }
+  #mission .step { color: #e6edf3; }
+  #mission .dist { color: #7ee787; font-variant-numeric: tabular-nums; }
+  #logbox { top: 12px; left: 12px; width: 300px; font-size: 12px; max-height: 240px; overflow: hidden; }
+  #logbox div { color: #9aa7b4; font-variant-numeric: tabular-nums; }
+  #logbox div b { color: #79c0ff; }
+  #help { bottom: 12px; right: 12px; font-size: 13px; max-width: 340px; }
+  .k { display: inline-block; min-width: 20px; padding: 0 5px; border-radius: 4px;
+       background: #30363d; color: #fff; font-weight: 700; text-align: center; }
+
+  #bar { position: absolute; top: 0; left: 0; height: 4px; background: #7ee787; width: 0%; transition: width .2s; }
+
+  #choice {
+    position: absolute; inset: auto 0 90px 0; display: none; text-align: center; pointer-events: auto;
+  }
+  #choice .q { font-size: 20px; font-weight: 700; margin-bottom: 14px; color: #ffd33d; }
+  #choice button {
+    font: 700 18px "Segoe UI", Tahoma, sans-serif; color: #0d1117; background: #7ee787;
+    border: 0; border-radius: 12px; padding: 14px 26px; margin: 0 8px; cursor: pointer;
+    min-width: 200px;
+  }
+  #choice button.alt { background: #ffd33d; }
+  #choice button small { display: block; font-weight: 400; font-size: 12px; color: #24313d; margin-top: 4px; }
+
+  #outcome {
+    position: absolute; inset: 0; display: none; background: rgba(5,8,12,.82);
+    pointer-events: auto; text-align: center; padding-top: 8vh;
+  }
+  #outcome .card {
+    display: inline-block; text-align: right; background: #11181f; border: 1px solid #30363d;
+    border-radius: 16px; padding: 26px 30px; min-width: 420px; max-width: 620px;
+  }
+  #outcome h1 { margin: 0 0 4px; font-size: 30px; color: #fff; }
+  #outcome .where { color: #ffd33d; font-size: 15px; margin-bottom: 14px; }
+  #outcome .line { font-size: 19px; color: #7ee787; margin: 16px 0; line-height: 1.8; }
+  #outcome .flags { font-size: 13px; color: #9aa7b4; line-height: 1.9; font-variant-numeric: tabular-nums; }
+  #outcome .flags b { color: #e6edf3; }
+  #outcome .diff { font-size: 13px; color: #9aa7b4; margin-top: 14px; border-top: 1px solid #21262d; padding-top: 12px; }
+  #outcome button {
+    margin-top: 20px; font: 700 15px "Segoe UI", Tahoma, sans-serif; color: #0d1117;
+    background: #e6edf3; border: 0; border-radius: 10px; padding: 10px 20px; cursor: pointer;
+  }
+  #err { position: fixed; inset: 0; background: #300; color: #fff; font: 15px monospace;
+         padding: 20px; white-space: pre-wrap; display: none; z-index: 9; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="bar"></div>
+
+  <div class="box" id="mission">
+    <div>المرحلة: <span class="stage" id="stageName">—</span></div>
+    <div>الخطوة: <span class="step" id="stepName">—</span></div>
+    <div>بعيد عن الهدف: <span class="dist" id="dist">—</span> م</div>
+    <div>السرعة: <span class="dist" id="spd">0</span> كم/س · الحالة: <b id="stateName">—</b></div>
+  </div>
+
+  <div class="box" id="logbox"></div>
+
+  <div class="box" id="help">
+    <span class="k">W</span> بنزين · <span class="k">S</span> فرامل ·
+    <span class="k">A</span><span class="k">D</span> دركسيون · <span class="k">مسافة</span> هندبريك<br>
+    وقت القرار: <span class="k">1</span> الجامع الكبير · <span class="k">2</span> البيت ·
+    <span class="k">R</span> من الأول
+  </div>
+
+  <div id="choice">
+    <div class="q" id="choiceQ">الجامع الكبير ولا البيت؟</div>
+    <button id="btnA" class="alt">1 · الجامع الكبير<small>مشوار أبوه</small></button>
+    <button id="btnB">2 · البيت<small>مشواره هو</small></button>
+  </div>
+
+  <div id="outcome">
+    <div class="card">
+      <h1 id="outTitle">آخر مشوار</h1>
+      <div class="where" id="outWhere">—</div>
+      <div class="line" id="outLine">—</div>
+      <div class="flags" id="outFlags"></div>
+      <div class="diff" id="outDiff"></div>
+      <button id="btnAgain">من الأول</button>
+    </div>
+  </div>
+</div>
+
+<div id="err"></div>
+
+<script src="../js/03-tyre-model.js"></script>
+<script src="../js/09-branch-choice.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  function fail(msg) {
+    var e = document.getElementById('err');
+    e.style.display = 'block';
+    e.textContent = 'حصل خطأ في الديمو:\n' + msg;
+  }
+  window.onerror = function (m, s, l) { fail(m + ' @ ' + l); };
+
+  if (typeof CarPhysics !== 'function' || typeof BranchingMission !== 'function') {
+    return fail('الملفات مش متحمّلة: 03-tyre-model.js و 09-branch-choice.js');
+  }
+
+  var canvas = document.getElementById('c');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* ---------------------------------------------------------------- العالم */
+
+  var WORLD = { x0: -170, x1: 170, z0: -40, z1: 350 };
+
+  var HALL   = { x: 0,    z: -12 };
+  var PICKUP = { x: 0,    z: 60 };      // أمينة واقفة على باب القاعة
+  var FORK   = { x: 0,    z: 150 };     // هنا بيتقرر
+  var MOSQUE = { x: 85,   z: 305 };
+  var HOME   = { x: -95,  z: 305 };
+
+  var ROADS = [
+    { a: { x: 0, z: -40 }, b: { x: 0, z: 150 }, w: 15 },
+    { a: { x: 0, z: 150 }, b: { x: 85, z: 305 }, w: 13 },
+    { a: { x: 0, z: 150 }, b: { x: -95, z: 305 }, w: 13 },
+    { a: { x: -95, z: 150 }, b: { x: 95, z: 150 }, w: 13 }
+  ];
+
+  /* عمارات بسيطة على جنب الطريق، عشان المكان يبقى شارع مش فراغ */
+  var BLOCKS = [];
+  (function buildBlocks() {
+    var i, z;
+    for (z = -30; z < 140; z += 26) {
+      BLOCKS.push({ x: -34, z: z, w: 22, d: 18 });
+      BLOCKS.push({ x: 34, z: z, w: 22, d: 18 });
+    }
+    for (i = 0; i < 4; i++) {
+      BLOCKS.push({ x: 30 + i * 30, z: 190 + i * 26, w: 18, d: 16 });
+      BLOCKS.push({ x: -30 - i * 30, z: 190 + i * 26, w: 18, d: 16 });
+    }
+  })();
+
+  /* ------------------------------------------------------------- المهمة */
+
+  var missionDef = {
+    id: 'a4m1',
+    title: 'آخر مشوار',
+    stages: [
+      { id: 'pickup', name: 'الطلب', checkpoint: true, steps: [
+        { id: 'reach_pickup', name: 'روح لباب القاعة', type: 'reach', x: PICKUP.x, z: PICKUP.z, radius: 7 }
+      ]},
+      { id: 'fork', name: 'الطريق', steps: [
+        { id: 'reach_fork', name: 'كمّل لحد الكورنيش', type: 'reach', x: FORK.x, z: FORK.z, radius: 9 }
+      ]},
+      { id: 'decision', name: 'القرار', steps: [
+        { id: 'pick', name: 'اختار', type: 'choice',
+          prompt: 'الطلب اللي في التطبيق من سنة لسه مفتوح. الجامع الكبير ولا البيت؟',
+          options: [
+            { id: 'mosque', label: 'الجامع الكبير', branch: 'mosque' },
+            { id: 'home',   label: 'البيت',         branch: 'home' }
+          ]}
+      ]}
+    ],
+    branches: {
+      mosque: {
+        stages: [
+          { id: 'mosque_run', name: 'مشوار أبوه', steps: [
+            { id: 'reach_mosque', name: 'الجامع الكبير', type: 'reach', x: MOSQUE.x, z: MOSQUE.z, radius: 9 }
+          ]}
+        ],
+        outcome: {
+          id: 'mosque',
+          where: 'الجامع الكبير · الفجر',
+          line: '«آه يا بابا. أنا كمّلت.»',
+          flags: { paperDelivered: true, requestClosed: true, appMuted: false, toldMother: false, garageKept: true },
+          diff: 'الطلب اتقفل في التطبيق: «تم الوصول.» ومحدش دفع.'
+        }
+      },
+      home: {
+        stages: [
+          { id: 'home_run', name: 'مشواره هو', steps: [
+            { id: 'reach_home', name: 'البيت', type: 'reach', x: HOME.x, z: HOME.z, radius: 9 }
+          ]}
+        ],
+        outcome: {
+          id: 'home',
+          where: 'العمارة القديمة · الفجر',
+          line: '«هفكّهم النهاردة.»',
+          flags: { paperDelivered: true, requestClosed: false, appMuted: true, toldMother: true, garageKept: true },
+          diff: 'الطلب لسه مفتوح في التطبيق، والصوت اتقفل. أمه لسه صاحية.'
+        }
+      }
+    }
+  };
+
+  /* ------------------------------------------------------------- الحالة */
+
+  var car = new CarPhysics('sedan', 0, -28, 0, { assist: 0.4 });
+  var keys = {};
+  var logLines = [];
+  var startedAt = 0;
+
+  function log(text) {
+    logLines.unshift(text);
+    if (logLines.length > 12) logLines.pop();
+    var box = document.getElementById('logbox');
+    box.innerHTML = logLines.map(function (l) { return '<div>' + l + '</div>'; }).join('');
+  }
+
+  var mission = new BranchingMission(missionDef, {
+    onStage: function (stage, i) { log('<b>مرحلة</b> ' + stage.name); },
+    onStep: function (step, state) { if (state === 'complete') log('خلصت: ' + step.name); },
+    onChoice: function (step) { openChoice(step); },
+    onBranch: function (id) { log('<b>فرع</b> ' + (id === 'mosque' ? 'الجامع الكبير' : 'البيت')); },
+    onOutcome: function (outcome) { showOutcome(outcome); },
+    takeSnapshot: function () { return { x: car.x, z: car.z, psi: car.psi }; },
+    onRestore: function (s) { if (s) car.reset(s.x, s.z, s.psi); }
+  });
+
+  /* ------------------------------------------------------------- الواجهة */
+
+  var el = {
+    stage: document.getElementById('stageName'),
+    step: document.getElementById('stepName'),
+    dist: document.getElementById('dist'),
+    spd: document.getElementById('spd'),
+    state: document.getElementById('stateName'),
+    bar: document.getElementById('bar'),
+    choice: document.getElementById('choice'),
+    choiceQ: document.getElementById('choiceQ'),
+    outcome: document.getElementById('outcome')
+  };
+
+  function openChoice(step) {
+    el.choiceQ.textContent = step.prompt;
+    el.choice.style.display = 'block';
+  }
+
+  function closeChoice() { el.choice.style.display = 'none'; }
+
+  function pick(id) {
+    if (mission.state !== 'choice') return;
+    closeChoice();
+    mission.choose(id);
+  }
+
+  document.getElementById('btnA').onclick = function () { pick('mosque'); };
+  document.getElementById('btnB').onclick = function () { pick('home'); };
+  document.getElementById('btnAgain').onclick = function () { restart(); };
+
+  function showOutcome(o) {
+    document.getElementById('outTitle').textContent = 'آخر مشوار';
+    document.getElementById('outWhere').textContent = o.where;
+    document.getElementById('outLine').textContent = o.line;
+    var rows = [
+      ['الورق اتوصّل', o.flags.paperDelivered],
+      ['الطلب اتقفل في التطبيق', o.flags.requestClosed],
+      ['صوت التطبيق اتقفل', o.flags.appMuted],
+      ['يزن قال لأمه', o.flags.toldMother],
+      ['الجراج فضل', o.flags.garageKept]
+    ];
+    document.getElementById('outFlags').innerHTML = rows.map(function (r) {
+      return '<div>' + r[0] + ': <b>' + (r[1] ? 'أيوه' : 'لأ') + '</b></div>';
+    }).join('');
+    document.getElementById('outDiff').textContent = o.diff;
+    el.outcome.style.display = 'block';
+  }
+
+  function restart() {
+    el.outcome.style.display = 'none';
+    closeChoice();
+    logLines = [];
+    document.getElementById('logbox').innerHTML = '';
+    car.reset(0, -28, 0);
+    mission.reset();
+    startedAt = performance.now();
+  }
+
+  /* ------------------------------------------------------------- التحكم */
+
+  window.addEventListener('keydown', function (e) {
+    var k = e.key.toLowerCase();
+    keys[k] = true;
+    if (k === '1') pick('mosque');
+    if (k === '2') pick('home');
+    if (k === 'r') restart();
+    if (['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright'].indexOf(k) >= 0) e.preventDefault();
+  });
+  window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
+  window.addEventListener('blur', function () { keys = {}; });
+
+  /* ------------------------------------------------------------- الرسم */
+
+  var camScale = 6.0;                 // بكسل لكل متر
+  var cam = { x: 0, z: -28 };
+
+  function project(x, z) {
+    return [
+      W / 2 + (x - cam.x) * camScale,
+      H / 2 - (z - cam.z) * camScale
+    ];
+  }
+
+  function drawRoad(r) {
+    var a = project(r.a.x, r.a.z), b = project(r.b.x, r.b.z);
+    ctx.strokeStyle = '#2b3138';
+    ctx.lineWidth = r.w * camScale;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+
+    ctx.strokeStyle = '#4a5560';
+    ctx.lineWidth = Math.max(1, 0.5 * camScale * 0.35);
+    ctx.setLineDash([8, 10]);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawBlock(b) {
+    var p = project(b.x, b.z);
+    ctx.fillStyle = '#1b2027';
+    ctx.strokeStyle = '#2a323b';
+    ctx.lineWidth = 1;
+    var w = b.w * camScale, d = b.d * camScale;
+    ctx.fillRect(p[0] - w / 2, p[1] - d / 2, w, d);
+    ctx.strokeRect(p[0] - w / 2, p[1] - d / 2, w, d);
+  }
+
+  function label(text, x, z, color, dy) {
+    var p = project(x, z);
+    ctx.font = '600 14px "Segoe UI", Tahoma, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(13,17,23,.75)';
+    var tw = ctx.measureText(text).width + 12;
+    ctx.fillRect(p[0] - tw / 2, p[1] + (dy || 0) - 16, tw, 22);
+    ctx.fillStyle = color;
+    ctx.fillText(text, p[0], p[1] + (dy || 0));
+  }
+
+  function marker(x, z, color, radius) {
+    var p = project(x, z);
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], radius, 0, Math.PI * 2);
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], radius * 0.35, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
+  }
+
+  function drawCar() {
+    var p = project(car.x, car.z);
+    ctx.save();
+    ctx.translate(p[0], p[1]);
+    ctx.rotate(-car.psi);              // psi = 0 يعني العربية رايحة فوق
+    var L = 4.4 * camScale, Wd = 1.85 * camScale;
+    ctx.fillStyle = '#c9312b';
+    ctx.fillRect(-Wd / 2, -L / 2, Wd, L);
+    ctx.fillStyle = '#8f1f1b';
+    ctx.fillRect(-Wd / 2, -L / 2, Wd, L * 0.28);
+    ctx.restore();
+  }
+
+  function drawMinimap() {
+    var pad = 14, mw = 132, mh = 156;
+    var x0 = W - mw - pad, y0 = H - mh - pad;
+    var sx = mw / (WORLD.x1 - WORLD.x0), sz = mh / (WORLD.z1 - WORLD.z0);
+    var s = Math.min(sx, sz);
+
+    ctx.fillStyle = 'rgba(13,17,23,.8)';
+    ctx.strokeStyle = 'rgba(230,237,243,.18)';
+    ctx.lineWidth = 1;
+    ctx.fillRect(x0, y0, mw, mh);
+    ctx.strokeRect(x0, y0, mw, mh);
+
+    function m(x, z) {
+      return [x0 + (x - WORLD.x0) * s, y0 + mh - (z - WORLD.z0) * s];
+    }
+
+    ctx.strokeStyle = '#3a434d'; ctx.lineWidth = 2;
+    ROADS.forEach(function (r) {
+      var a = m(r.a.x, r.a.z), b = m(r.b.x, r.b.z);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    });
+
+    var mm = m(MOSQUE.x, MOSQUE.z), hm = m(HOME.x, HOME.z), cm = m(car.x, car.z);
+    ctx.fillStyle = '#ffd33d'; ctx.fillRect(mm[0] - 2, mm[1] - 2, 4, 4);
+    ctx.fillStyle = '#79c0ff'; ctx.fillRect(hm[0] - 2, hm[1] - 2, 4, 4);
+    ctx.fillStyle = '#7ee787'; ctx.beginPath(); ctx.arc(cm[0], cm[1], 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawWaypoint() {
+    if (mission.state !== 'active') return;
+    var step = mission.currentStep();
+    if (!step || step.type !== 'reach') return;
+    var pulse = 6 + Math.sin(performance.now() / 260) * 3;
+    marker(step.x, step.z, '#7ee787', (step.radius || 5) * camScale * 0.45 + pulse);
+  }
+
+  function drawHud() {
+    var stage = mission.currentStage();
+    var step = mission.currentStep();
+    el.stage.textContent = stage ? stage.name : '—';
+    el.step.textContent = step ? step.name : '—';
+    el.state.textContent = mission.state;
+    el.spd.textContent = Math.round(car.speed() * 3.6);
+
+    if (step && step.type === 'reach') {
+      var dx = step.x - car.x, dz = step.z - car.z;
+      el.dist.textContent = Math.round(Math.sqrt(dx * dx + dz * dz));
+    } else {
+      el.dist.textContent = '—';
+    }
+    el.bar.style.width = (mission.progress() * 100).toFixed(1) + '%';
+  }
+
+  function render() {
+    ctx.fillStyle = '#0f141a';
+    ctx.fillRect(0, 0, W, H);
+
+    // شبكة خفيفة عشان السرعة تبان
+    ctx.strokeStyle = 'rgba(255,255,255,.03)';
+    ctx.lineWidth = 1;
+    var g = 20 * camScale;
+    var ox = ((W / 2 - cam.x * camScale) % g + g) % g;
+    var oy = ((H / 2 + cam.z * camScale) % g + g) % g;
+    for (var x = ox; x < W; x += g) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (var y = oy; y < H; y += g) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    ROADS.forEach(drawRoad);
+    BLOCKS.forEach(drawBlock);
+
+    // القاعة
+    var hall = project(HALL.x, HALL.z);
+    ctx.fillStyle = '#232a33';
+    ctx.fillRect(hall[0] - 9 * camScale, hall[1] - 7 * camScale, 18 * camScale, 14 * camScale);
+    label('القاعة', HALL.x, HALL.z - 12, '#c9d1d9');
+
+    // الجامع الكبير
+    var mo = project(MOSQUE.x, MOSQUE.z);
+    ctx.fillStyle = '#23303a';
+    ctx.fillRect(mo[0] - 12 * camScale, mo[1] - 9 * camScale, 24 * camScale, 18 * camScale);
+    ctx.beginPath(); ctx.arc(mo[0], mo[1], 6 * camScale, 0, Math.PI * 2);
+    ctx.fillStyle = '#2b3f4a'; ctx.fill();
+    label('الجامع الكبير', MOSQUE.x, MOSQUE.z - 16, '#ffd33d');
+
+    // البيت
+    var ho = project(HOME.x, HOME.z);
+    ctx.fillStyle = '#2a2320';
+    ctx.fillRect(ho[0] - 10 * camScale, ho[1] - 8 * camScale, 20 * camScale, 16 * camScale);
+    label('البيت', HOME.x, HOME.z - 15, '#79c0ff');
+
+    // أمينة عند باب القاعة
+    if (mission.state === 'active' && mission.stageIndex === 0) marker(PICKUP.x, PICKUP.z, '#ffd33d', 4 * camScale);
+
+    drawWaypoint();
+    drawCar();
+    drawMinimap();
+    drawHud();
+  }
+
+  /* ------------------------------------------------------------- الحلقة */
+
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+
+    var up = keys['w'] || keys['arrowup'];
+    var down = keys['s'] || keys['arrowdown'];
+    var left = keys['a'] || keys['arrowleft'];
+    var right = keys['d'] || keys['arrowright'];
+
+    if (mission.state === 'active' || mission.state === 'choice') {
+      car.update(dt, {
+        throttle: up ? 1 : 0,
+        brake: down ? 1 : 0,
+        steer: (left ? 1 : 0) + (right ? -1 : 0),
+        handbrake: !!keys[' ']
+      });
+    }
+
+    mission.update(dt, { x: car.x, z: car.z });
+
+    // الكاميرا بتمشي ورا العربية بهدوء
+    cam.x += (car.x - cam.x) * Math.min(1, dt * 4);
+    cam.z += (car.z - cam.z) * Math.min(1, dt * 4);
+
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  // ابدأ
+  startedAt = performance.now();
+  log('<b>بدأت</b> المهمة A4M1 · آخر مشوار');
+  mission.start();
+  requestAnimationFrame(frame);
+
+  // للاختبار الآلي: نفس اللي الديمو بيعمله بالكيبورد
+  window.demo = {
+    mission: mission,
+    car: car,
+    pick: pick,
+    restart: restart,
+    setInput: function (o) {
+      keys = {};
+      if (o) {
+        if (o.throttle) keys['w'] = true;
+        if (o.brake) keys['s'] = true;
+        if (o.left) keys['a'] = true;
+        if (o.right) keys['d'] = true;
+        if (o.handbrake) keys[' '] = true;
+      }
+    },
+    teleport: function (x, z, psi) { car.reset(x, z, psi || 0); },
+    state: function () {
+      return {
+        state: mission.state,
+        branch: mission.branchId,
+        stage: mission.currentStage() ? mission.currentStage().id : null,
+        step: mission.currentStep() ? mission.currentStep().id : null,
+        outcome: mission.outcome ? mission.outcome.id : null,
+        flags: mission.outcome ? mission.outcome.flags : null,
+        x: car.x, z: car.z, speed: car.speed()
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>
