@@ -159,6 +159,13 @@ BranchingMission.prototype._nextStage = function () {
   this._enterStage(next);
 };
 
+/* قاعدة خارجية على النهاية: الدالة بترجع نهاية بدالها أو نفس النهاية.
+   الماكينة نفسها مش عارفة حاجة عن الليل ولا عن اللي مستني — ده شغل اللعبة. */
+BranchingMission.prototype.resolveWith = function (fn) {
+  this._resolve = fn || null;
+  return this;
+};
+
 BranchingMission.prototype._stepDone = function (skipped) {
   var stage = this.seq[this.stageIndex];
   var step = stage.steps[this.stepIndex];
@@ -223,8 +230,12 @@ BranchingMission.prototype.resume = function () {
   return true;
 };
 
-BranchingMission.prototype._complete = function () {  this.state = 'done';
-  this.outcome = (this.branch && this.branch.outcome) || this.def.outcome || null;
+BranchingMission.prototype._complete = function () {
+  this.state = 'done';
+  var out = (this.branch && this.branch.outcome) || this.def.outcome || null;
+  // قاعدة فوق الماكينة (مثلًا: النهاية بتتغير لو فات فجر) بترجع نهاية بدالها
+  if (this._resolve) out = this._resolve(out, this) || out;
+  this.outcome = out;
   this._log('done', this.outcome ? this.outcome.id : '');
   if (this.h.onOutcome) this.h.onOutcome(this.outcome, this);
   if (this.h.onComplete) this.h.onComplete(this.outcome, this);
@@ -331,6 +342,7 @@ PendingRequests.prototype.add = function (mission, meta) {
     prompt: step.prompt || '',
     options: step.options.slice(),
     since: (m.now !== undefined ? m.now : mission.elapsed),
+    waited: 0,                // كام فجر عدّى والطلب لسه مفتوح (حقل واحد، زي الفصل)
     meta: m,
     mission: mission
   };
@@ -363,6 +375,16 @@ PendingRequests.prototype.remove = function (id) {
     if (this.items[i].id === id) { this.items.splice(i, 1); return true; }
   }
   return false;
+};
+
+/* فجر جديد: كل طلب مفتوح بياخد فجر. مفيش مؤقّت، ومفيش طلب بيتقفل. */
+PendingRequests.prototype.dawn = function (onEach) {
+  for (var i = 0; i < this.items.length; i++) {
+    var req = this.items[i];
+    req.waited = (req.waited || 0) + 1;
+    if (onEach) onEach(req, req.waited);
+  }
+  return this.items.length;
 };
 
 /* كم ثانية عدّت والطلب لسه مفتوح — للواجهة بس، مفيش مؤقّت بيقفله */

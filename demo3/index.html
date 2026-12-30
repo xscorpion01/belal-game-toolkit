@@ -85,6 +85,7 @@
     <div>الخطوة: <span class="step" id="stepName">—</span></div>
     <div>بعيد عن الهدف: <span class="dist" id="dist">—</span> م</div>
     <div>السرعة: <span class="dist" id="spd">0</span> كم/س · الحالة: <b id="stateName">—</b></div>
+    <div>فجر رقم: <b id="dawnBox" style="color:#79c0ff">0</b></div>
   </div>
 
   <div class="box" id="logbox"></div>
@@ -102,7 +103,7 @@
     <span class="k">W</span> بنزين · <span class="k">S</span> فرامل ·
     <span class="k">A</span><span class="k">D</span> دركسيون · <span class="k">مسافة</span> هندبريك<br>
     وقت القرار: <span class="k">1</span> الجامع الكبير · <span class="k">2</span> البيت ·
-    <span class="k">I</span> سيب الطلب مفتوح · <span class="k">F</span> مشوار تاني ·
+    <span class="k">I</span> سيب الطلب مفتوح · <span class="k">N</span> فجر جديد · <span class="k">F</span> مشوار تاني ·
     <span class="k">R</span> من الأول
   </div>
 
@@ -261,6 +262,15 @@
   }
 
   var requests = new PendingRequests();
+  var answeredRequest = null;   // الطلب اللي اللاعب رد عليه، لو كان فيه طلب مفتوح
+
+  // قاعدة الفصل: الطلب مابيفشلش ومابيقفلش. اللي بيعدّي هو الفجر، ومفيش مؤقّت.
+  function cardSubtitle(req) {
+    return (req.waited || 0) >= 2
+      ? 'راكبة واحدة. من شارع تسعة للجامع الكبير.'
+      : 'أمينة مستنية في القاعة.';
+  }
+  var dawnCount = 0;            // كام فجر عدّى في الديمو
 
   var mission = new BranchingMission(missionDef, {
     onStage: function (stage, i) { log('<b>مرحلة</b> ' + stage.name); },
@@ -275,6 +285,22 @@
     onOutcome: function (outcome) { showOutcome(outcome); },
     takeSnapshot: function () { return { x: car.x, z: car.z, psi: car.psi }; },
     onRestore: function (s) { if (s) car.reset(s.x, s.z, s.psi); }
+  });
+
+  // القاعدة فوق الماكينة: لو أمينة مشيت، النهاية بتبقى نهاية البيت
+  mission.resolveWith(function (outcome) {
+    if (!answeredRequest || (answeredRequest.waited || 0) < 2) return outcome;
+    var home = missionDef.branches.home.outcome;
+    return {
+      id: home.id, where: home.where, line: home.line, diff: home.diff,
+      flags: {
+        paperDelivered: true, requestClosed: false, appMuted: true,
+        toldMother: true, garageKept: true,
+        paperReturnedToDrawer: true, hallWithoutHim: true
+      },
+      overriddenFrom: outcome ? outcome.id : null,
+      note: 'الطريق اتعمل، بس مفيش حد مستني: الورق رجع درج العربية، والقاعة حصلت من غيره.'
+    };
   });
 
   /* مشوار تاني عادي — عشان يبان إن الطلب المفتوح بيعدّي حدود المهمة */
@@ -326,7 +352,22 @@
   function pick(id) {
     if (mission.state !== 'choice') return;
     closeChoice();
+    answeredRequest = null;
     mission.choose(id);
+  }
+
+  /* فجر جديد: الليل عدّى، والطلب لسه مفتوح. مفيش مؤقّت ومفيش فشل. */
+  function advanceDawn() {
+    dawnCount += 1;
+    requests.dawn(function (req, n) {
+      if (n === 2) {
+        log('<b>فجر ' + n + '</b> أمينة قامت وخدت الشنطة ومشيت — الاسم اتشال من الكارت');
+      } else {
+        log('<b>فجر ' + n + '</b> والطلب لسه مفتوح');
+      }
+    });
+    document.getElementById('dawnBox').textContent = dawnCount;
+    renderRequests();
   }
 
   function startFare() {
@@ -353,12 +394,14 @@
       var btns = r.options.map(function (o, i) {
         return '<button class="' + (i === 0 ? 'alt' : '') + '" data-req="' + r.id + '" data-opt="' + o.id + '">' + o.label + '</button>';
       }).join('');
-      return '<div class="req"><div class="q">' + r.prompt + '</div>' +
-             '<div class="age">مفتوح من ' + age + ' ثانية · المهمة ' + r.missionId + ' واقفة</div>' +
+      return '<div class="req"><div class="q">' + cardSubtitle(r) + '</div>' +
+             '<div class="age">' + r.prompt + '</div>' +
+             '<div class="age">مفتوح ' + (r.waited || 0) + ' فجر · ' + age + ' ثانية · المهمة ' + r.missionId + ' واقفة</div>' +
              btns + '</div>';
     }).join('');
     Array.prototype.forEach.call(host.querySelectorAll('button'), function (b) {
       b.onclick = function () {
+        answeredRequest = requests.get(b.getAttribute('data-req'));
         var ok = requests.answer(b.getAttribute('data-req'), b.getAttribute('data-opt'));
         if (ok) { log('<b>اترد على الطلب</b> · ' + b.textContent); closeChoice(); }
         renderRequests();
@@ -384,7 +427,13 @@
     document.getElementById('outFlags').innerHTML = rows.map(function (r) {
       return '<div>' + r[0] + ': <b>' + (r[1] ? 'أيوه' : 'لأ') + '</b></div>';
     }).join('');
-    document.getElementById('outDiff').textContent = o.diff;
+    var diff = o.diff || '';
+    if (o.overriddenFrom) {
+      diff = 'الطريق: ' + (o.overriddenFrom === 'mosque' ? 'الجامع الكبير' : 'البيت') +
+             ' · النهاية: البيت\n' + (o.note || '') + '\n' + diff;
+    }
+    document.getElementById('outDiff').textContent = diff;
+    document.getElementById('outDiff').style.whiteSpace = 'pre-line';
     el.outcome.style.display = 'block';
   }
 
@@ -401,6 +450,9 @@
     car.reset(0, -28, 0);
     mission.reset();
     clock = 0;
+    dawnCount = 0;
+    answeredRequest = null;
+    document.getElementById('dawnBox').textContent = '0';
     startedAt = performance.now();
   }
 
@@ -413,6 +465,7 @@
     if (k === '2') pick('home');
     if (k === 'i') ignoreNow();
     if (k === 'f') startFare();
+    if (k === 'n') advanceDawn();
     if (k === 'r') restart();
     if (['w','a','s','d',' ','arrowup','arrowdown','arrowleft','arrowright'].indexOf(k) >= 0) e.preventDefault();
   });
@@ -671,6 +724,7 @@
     pick: pick,
     ignoreNow: ignoreNow,
     startFare: startFare,
+    advanceDawn: advanceDawn,
     restart: restart,
     setInput: function (o) {
       keys = {};
