@@ -223,3 +223,130 @@ html[dir=ltr] #start h1{font-family:system-ui,sans-serif;font-style:italic;lette
   #navArrow,.atWheel #navArrow{padding:6px 8px;gap:5px;max-width:34vw}
   #navArrow svg{width:18px}
 }
+#skipScene,#qpSkip{
+ position:fixed;z-index:94;top:calc(7px + env(safe-area-inset-top));inset-inline-start:calc(10px + var(--sr));
+ min-height:39px;line-height:1.4;border:1px solid #fff5;color:#fff;padding:7px 14px;
+ border-radius:11px;font:700 12px BelalKufi,system-ui;background:rgba(8,17,30,.83);cursor:pointer
+}
+#qpSkip{inset-inline-start:auto;inset-inline-end:calc(10px + var(--sl))}
+#skipScene:active,#qpSkip:active{background:#294c63}
+.lastPanel{color:#e6faff;font:700 14px BelalKufi,system-ui;text-align:center}
+.lastPanel small{color:#ffcc79;border-radius:8px;background:#fb4f1324;padding:5px 12px}
+.lastPanel h2{font:900 21px BelalKufi,system-ui}
+.lastPanel p{font-size:14px;color:#b6d3df;margin:6px 0}
+.lastPanel h3{font:800 18px BelalKufi,system-ui;margin-bottom:8px}
+.lastPanel.ending h2{font-size:28px;color:#ffcd7e}
+#ovCard .lastPanel .big{font:700 14px BelalKufi,system-ui;padding:8px 10px}
+#ovCard #finalMosque,#ovCard #returnAfter,#phLast{background:#58f4d9;color:#072d32}
+#ovCard #finalHome{background:#ffc175;color:#442319}
+#ovCard #finalLater,#ovCard #tryEnding{margin-top:9px}
+#phLast{width:90%;margin:6px 5%}
+@media(max-height:360px){.lastPanel .ovh{margin-bottom:3px}.lastPanel h3{font-size:16px}}
+/* Showroom. The 3D canvas draws only on a drag, resize or selection. */
+#garage #mGarage{width:auto;min-width:88px;background:#144452;color:#78f2d9;
+  border:1px solid #65efd4a3;font:800 12px BelalKufi,system-ui;padding:3px 12px}
+#showroom{
+  position:fixed;inset:0;padding:env(safe-area-inset-top) var(--sr) var(--sb) var(--sl);
+  z-index:182;display:grid;grid-template-columns:1fr clamp(223px,31vw,348px);direction:ltr;
+  background:#071925;color:#fff;font:700 14px BelalKufi,system-ui
+}
+#showroom button{font:inherit;border:1px solid #c1ebed40;background:#133345;color:white;
+  cursor:pointer;min-height:44px;min-width:44px;border-radius:13px;touch-action:manipulation}
+#showroom button:active{transform:scale(.945)}
+#gStage{position:relative;min-width:0;min-height:0;overflow:hidden;
+  background:radial-gradient(ellipse 66% 26% at 50% 69%,#4288877a,#122d3c24 78%,transparent),
+  linear-gradient(to bottom,#071925 0%,#16475a 56%,#36545a 56.5%,#0f3542 62%,#0b2332 90%)}
+#gStage::before{content:"";position:absolute;top:5%;left:12%;width:76%;height:40%;
+  background:repeating-linear-gradient(114deg,transparent 0 8%,#84ffe714 8.2% 11%);
+  mask-image:linear-gradient(transparent,#000,transparent);pointer-events:none}
+#gStage::after{content:"";position:absolute;top:56%;left:0;right:0;border-top:2px solid #87e5dca1;
+ box-shadow:0 0 22px 4px #77ffe981;pointer-events:none}
+#gCanvas{position:absolute;top:10%;left:1%;height:79%;width:98%;cursor:grab;touch-action:none;z-index:1;outline:none}
+#gCanvas:active{cursor:grabbing}
+.gBar,#gNav{position:absolute;left:14px;right:14px;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:6px;pointer-events:none}
+.gBar{top:12px;flex-direction:row-reverse}
+.gBar span{font-size:19px;font-weight:900}
+.gBar span::before{content:"";display:inline-block;width:23px;height:13px;vertical-align:middle;
+  background:repeating-linear-gradient(110deg,#ffbd65 0 4px,transparent 4px 7px);margin-right:9px}
+#showroom .gBar button,#showroom #gNav button{pointer-events:auto;background:#0a2230c7;padding:5px 14px}
+#gNav{bottom:12px;color:#e8fff8;font-size:13px}
+#showroom #gNav button{font-size:18px}
+#gChoices{display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,4vh,24px);
+ padding:10px clamp(12px,1.8vw,24px);border-left:1px solid #bcf9eb27;background:linear-gradient(130deg,#102e3e,#071621)}
+html[dir=rtl] #gChoices{direction:rtl}
+#gTitle{font:900 clamp(18px,2.55vw,28px)/1.5 BelalKufi,system-ui;color:white}
+#gTypes{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px}
+#showroom #gTypes button[aria-pressed=true]{background:#214958;border-color:#81f9e5;color:#7bfbe2}
+#gPaint{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:3px}
+#showroom #gPaint button{border:3px solid #f7ffff20;min-height:clamp(44px,11.8vh,58px)}
+#showroom #gPaint button[aria-pressed=true]{border-color:white;box-shadow:0 0 0 2px #6af2df}
+#showroom #gApply{background:#58f5d9;color:#0b212c;min-height:clamp(46px,12vh,65px);font-size:15px}
+@media(max-height:370px){
+  .gBar{top:6px}.gBar span{font-size:15px}
+  #gNav{bottom:6px;font-size:11px}
+  #gTypes{font-size:11px}
+  #gChoices{gap:10px}
+  #garage #mGarage{min-width:72px;font-size:11px;padding:4px 8px}
+}
+@media(orientation:portrait){
+  #showroom{grid-template-columns:1fr;grid-template-rows:minmax(225px,1fr) auto;overflow:auto}
+  #gChoices{gap:10px;padding:12px 26px}
+  #gPaint{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #showroom #gPaint button{min-width:0;min-height:44px}
+}
+
+/* Android 10's factory WebView predates inset, flex gaps and CSS math.
+   Keep the full-screen overlays usable while its system updates are pending. */
+@supports not (inset:0) {
+  #gl,#hud,#hurtFx,#hospFx,#storyMenu,#bm,#bmCanvas,#labels,#start,#overlay,
+  #rotHint,#vmLayer,#rallyHud,#showroom,#qpFade,#wpn,#phone,.reel,.tvs,.tvscan,
+  .nback,.hsky,.hflash,.dsky{top:0;right:0;bottom:0;left:0}
+  #reticle i{top:12px;right:12px;bottom:12px;left:12px}
+  #wpnTop{left:12px;right:12px}
+  #bmTop,#bmPlaces{left:10px;right:10px}
+  #stars,#skipScene,#qpCard{right:12px}
+  #qpSkip{left:12px}
+  html[dir=ltr] #skipScene,html[dir=ltr] #qpCard{left:12px;right:auto}
+  html[dir=ltr] #qpSkip{left:auto;right:12px}
+  #start #launch{gap:0}
+  #start #launch>button,#start #options{margin-top:2.2vh}
+  #start #options>button,#ovCard #garage button,.rideOffer .choices button,
+  #drvRow .dbtn,#drvPed>*,#drvSteer button{margin-left:3px;margin-right:3px}
+  #start #launch svg{margin:0 6px}
+  #gChoices{gap:0}
+  #gChoices>*+*{margin-top:3vh}
+  .rankBox small,.autoGas i{margin:0 5px}
+  @media(max-height:325px){#start #launch>button,#start #options{margin-top:6px}}
+}
+@supports not (width:min(35vw,400px)) {
+  #start{padding:0 5vw 0 0}
+  #startVer{bottom:10px;left:16px}
+  #launch,#loadStatus{width:37vw;max-width:380px}
+  #start h1{font:900 5vw/1.5 BelalKufi,system-ui}
+  #start .mark{font:bold 12px/1.4 system-ui}
+  #start #btnPlay,#start #roam,#start #rallyBtn{min-height:46px;font-size:16px}
+  #start #options button{font-size:12px}
+  #ovCard,#ovCard.tvcard{width:95vw;max-width:560px;padding:12px 14px}
+  #smCard{width:88vw;max-width:420px}
+  #phBody{width:94vw;max-width:430px;height:88vh;max-height:720px}
+  #wpnWrap{max-width:410px}
+  #wpChip,#task{max-width:43vw}
+  #showroom{grid-template-columns:1fr 32vw}
+  #gChoices{padding:10px}
+  #gTypes{font-size:11px}
+  #gTitle{font-size:17px}
+  #showroom #gApply{min-height:44px;font-size:14px}
+  .trackBox{width:44vw;max-width:400px}
+  .finalTime{font:bold italic 36px/1.2 system-ui}
+  @media(max-height:370px){
+    #start #launch h1{font-size:8.5vh}
+    #start #btnPlay,#start #roam,#start #rallyBtn{min-height:44px;font-size:14px}
+    #showroom{grid-template-columns:1fr 218px}
+  }
+  @media(orientation:portrait){
+    #start{padding:0 0 6vh}
+    #launch{width:84vw;max-width:368px}
+    #start h1{font-size:9vw}
+    #showroom{grid-template-columns:1fr}
+  }
+}

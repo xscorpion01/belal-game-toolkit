@@ -7,9 +7,9 @@
   },
   {
     "name": "taxi",
-    "tris": 504,
-    "bytes": 35724,
-    "size_xyz_m": "2.108x1.789x4.674"
+    "tris": 984,
+    "bytes": 73168,
+    "size_xyz_m": "2.354x1.789x4.698"
   },
   {
     "name": "palm",
@@ -28,5 +28,23 @@
     "tris": 54,
     "bytes": 4704,
     "size_xyz_m": "2.46x9.8x6.51"
+  },
+  {
+    "name": "barq",
+    "tris": 3308,
+    "bytes": 244036,
+    "size_xyz_m": "2.613x2.276x5.019"
+  },
+  {
+    "name": "balloon",
+    "tris": 480,
+    "bytes": 36140,
+    "size_xyz_m": "10.96x16.74x10.96"
+  },
+  {
+    "name": "arch",
+    "tris": 912,
+    "bytes": 72136,
+    "size_xyz_m": "17.185x6.754x1.107"
   }
 ]

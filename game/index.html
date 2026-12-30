@@ -460,6 +460,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 }
 </script>
 <link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="rally.css">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -516,16 +517,35 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
     </header>
     <button id="btnPlay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.5Q5 1 7.5 2.5l13 8q2 1.5 0 3l-13 8Q5 23 5 20.5z"/></svg><span id="storyPlay">ابدأ القصة</span></button>
     <button id="roam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M3 17v-5l3-7h12l3 7v5H3zm1-7h16M5 17v2m14-2v2M6 13.5h2m8 0h2"/></svg><span id="roamText">جولة حرة</span></button>
+    <button id="rallyBtn"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 22V3Q9 1 13 4T21 4V15Q17 17 13 14T4 14"/><path stroke="none" fill="currentColor" d="M5 4h4v4H5zM9 8h4v5H9zM13 5h4v5h-4zM17 10h4v5h-4z"/></svg><span id="rallyText">رالي الأهرامات</span></button>
     <div id="options">
       <button id="quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="6" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg><span id="qualityText">متوازن</span></button>
       <button id="btnLang2">English</button>
     </div>
   </div>
-  <div class="tiny" id="startVer">v107</div>
+  <div class="tiny" id="startVer">v108</div>
   <div id="loadStatus" role="status"></div>
 </div>
 <div id="driveMeter" class="hide"><b>0</b><span>KM/H</span><i><em></em></i></div>
 <button id="rideAction" class="hide"></button>
+<section id="showroom" class="hide">
+  <div id="gStage">
+    <div class="gBar"><button id="gBack">رجوع</button><span id="gCaption">جراج بلال</span></div>
+    <canvas id="gCanvas" tabindex="0" aria-label="3D"></canvas>
+    <div id="gNav" dir="ltr"><button id="gLeft" aria-label="↺">❮</button><span id="gHint"></span><button id="gRight" aria-label="↻">❯</button></div>
+  </div>
+  <div id="gChoices"><h2 id="gTitle"></h2><div id="gTypes"><button id="gCoupe"></button><button id="gTruck"></button></div>
+    <div id="gPaint"></div><button id="gApply"></button>
+  </div>
+</section>
+<section id="rallyHud" class="hide" dir="ltr">
+  <div class="rankBox"><b id="rPosition">4</b><small>/ 4</small></div>
+  <div class="trackBox">
+    <div><b id="rTime">00:00.00</b><b id="rMeters"></b></div>
+    <div class="rRail"><i id="rProgress"></i><i id="rCar3"></i><i id="rCar2"></i><i id="rCar1"></i><i id="rCar0"></i></div>
+  </div>
+  <div id="rPad"></div><div id="rSignal"></div>
+</section>
 <div id="rotHint" class="hide"><div class="ph"><svg class="ic lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.4" y="2.2" width="11.2" height="19.6" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="10" y="18" width="4" height="1.5" rx=".75"/></svg></div><div id="rotTxt">لف الموبايل بالعرض</div><button id="btnFs">شاشة كاملة</button></div>
 <div id="adhan" class="hide"></div>
 <div id="dpad">
@@ -617,6 +637,14 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 <script src="mesh.js"></script>
 <script src="models.js"></script>
 <script src="corniche.js"></script>
+<script src="shift.js"></script>
+<script src="branch-choice.js"></script>
+<script src="last-ride.js"></script>
+<script src="rally.js"></script>
+<script src="rally-view.js"></script>
+<script src="rally-ui.js"></script>
+<script src="motor.js"></script>
+<script src="garage.js"></script>
 <div id="raceHud" class="hide" dir="ltr">
   <b id="raceClock"></b><span id="raceCount"></span><i><em id="raceBar"></em></i>
 </div>
@@ -1861,7 +1889,7 @@ var LANE=3.0;
    5 outer pavement slab  6 inner pavement slab  0 everything in */
 var SKIPQ=(function(){var m=/[?&]no=(\d+)/.exec(location.search);return m?+m[1]:0;})();
 function blkC(i){return (i-HALF)*SP+SP/2;}
-var STATIC=new Buf(1650000*STRIDE);
+var STATIC=new Buf(0); // Allocate the 66 MB city geometry only when entering the city.
 var cityTiles, colliders=[];           // {x0,x1,z0,z1}
 var TJUNC=[], shops=[], houses=[], jobs=[], lamps=[], trees=[], mosques=[], apartments=[], FURN=[];
 /* downtown: the pavement in front of the shop nearest the middle of the city. it is a street with
@@ -4979,7 +5007,7 @@ var BUILD=359;
 /* the number the PLAYER sees. it has to be the number the package is built with, not my build
    counter: he was reading «نسخة ١٩٠» off a v94 install. set this to the release string each
    time the packager names one. */
-var APPVER='v107';
+var APPVER='v108';
 
 /* --- map / stick strings (assigned after the STR literal) --- */
 STR.ar.map='الخريطة';STR.ar.goHere='روح هنا';STR.ar.tapPlace='اضغط على أي مكان في الخريطة تحدد مسار';
@@ -5044,7 +5072,10 @@ function savePayload(){
   /* the seed rides in the save from now on. the city is seeded, but a position written before
      that change was written against a city that no longer exists, so the coordinates alone say
      nothing about where he is now. */
-  return {money:G.money,gift:G.gift7000,items:G.items,house:G.house,apts:G.apts,x:sx,z:sz,seed:WORLD_SEED,prayed:G.prayed,praySlots:G.praySlots,adhan:G.adhan,seen:G.seen,story:G.story,goal:G.goal,qp:qp,v:6};
+  return {money:G.money,gift:G.gift7000,items:G.items,house:G.house,apts:G.apts,x:sx,z:sz,seed:WORLD_SEED,prayed:G.prayed,praySlots:G.praySlots,adhan:G.adhan,seen:G.seen,story:G.story,goal:G.goal,qp:qp,v:7,
+    finale:freeMode?undefined:lastRide?lastRide.snapshot(P.car):lastSave,
+    rally:freeMode?rallyTable:undefined,barq:freeMode?useBarq:undefined,
+    shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD};
 }
 function saveSettings(){
   try{localStorage.setItem(SET_KEY,JSON.stringify({invStick:G.invStick,lang:LANG}));}catch(e){}
@@ -5061,6 +5092,16 @@ function loadSettings(){
   return got;
 }
 function save(){
+  // A quick race opens before the city exists. Merge only race results
+  // into the original slot so quests, active rides and other fields survive.
+  if(!built){
+    if(quickSlot&&freeMode&&rally&&rally.claimed){
+      quickSlot.rally=rallyTable;quickSlot.barq=useBarq;quickSlot.money=G.money;
+      delete quickSlot.fresh;
+      try{localStorage.setItem(FREE_KEY,JSON.stringify(quickSlot));}catch(e){}
+    }
+    return;
+  }
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(savePayload()));}catch(e){}
   saveSettings();
 }
@@ -5128,6 +5169,17 @@ function applySave(d){
      last road, so a save made out there put him in empty ground with nothing to walk to.
      the one exception is an armed drive gate: that one is a live errand with a spot of its own. */
   var sp0=null;
+  G.story.rides=Math.max(0,Math.min(2,Math.floor(G.story.rides||0)));
+  if(freeMode){rallyTable=BelalRally.records(d.rally);useBarq=!!d.barq&&unlockedBarq();}
+  if(TOD_Q<0&&Number.isFinite(d.clock)&&d.clock>=0&&d.clock<24)TOD=d.clock;
+  if(!freeMode){
+    if(d.finale&&typeof d.finale==='object')lastSave=d.finale;
+    else if(!G.story.sc&&G.seen&&G.seen.A4M1){
+      // People who saw the original ending can answer the new request on their own time.
+      G.story.sc='LastRide';lastSave={phase:'waiting'};
+    }
+  }
+  if((freeMode||storyGate()||G.story.sc==='LastRide')&&d.seed===WORLD_SEED)shiftResume=BelalShift.read(d.shift,storyGate());
   if(d.goal&&d.seed===WORLD_SEED&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&!freeMode)
     sp0={x:d.x,z:d.z};
   else if(d.qp&&d.qp.at&&typeof d.qp.at.x==='number'&&isFinite(d.qp.at.x)&&isFinite(d.qp.at.z))
@@ -5215,7 +5267,7 @@ function setHint(txt){
    was never told about. this chip is on screen whenever the story is unfinished and no scene is
    playing, so there is always something to tap, on a cleared save or on an old one. */
 var QP_GATE_TXT={
-  A1M1:'المشوار: اركب تاكسي مرتين وتكمل القصة.'
+  A1M1:'وصّل اتنين من الركّاب عشان تكمّل القصة. قف عند العلامة واضغط على زر الركوب أو النزول.'
 };
 function qpStoryAt(){
   if(typeof G==='undefined'||!G)return null;
@@ -5234,18 +5286,25 @@ function qpStoryHud(){
   var open=menu&&!menu.classList.contains('hide');
   if(!sc||busy||open){chip.classList.add('hide');return;}
   chip.classList.remove('hide');
-  txt.innerHTML=(sc==='A1M1')?'القصة · <b>مشوار تاكسي</b>':'القصة';
+  if(lastPending()){
+    txt.textContent=lastRide.phase==='drive'?local('آخر مشوار','Last ride'):local('طلب مفتوح','Open request');
+    return;
+  }
+  txt.textContent=sc==='A1M1'?local('مشاوير ','Rides ')+G.story.rides+'/2':local('القصة','Story');
 }
 function qpStoryOpen(){
+  if(lastPending()){lastPrompt();return;}
   var sc=qpStoryAt(), menu=document.getElementById('storyMenu');
   if(!menu)return;
   var body=document.getElementById('smBody'), go=document.getElementById('smGo'), sk=document.getElementById('smSkip');
+  go.textContent=local('كمّل من هنا','Continue');
   if(sc==='A1M1'){
-    body.textContent=QP_GATE_TXT.A1M1;
-    go.classList.add('hide');
+    body.textContent=local(QP_GATE_TXT.A1M1,'Drop off two passengers. Stop at each pin and tap Pick up or Drop off.')+' '+G.story.rides+'/2';
+    go.textContent=DRV.on?local('كمّل المشوار','Resume fare'):local('استلم مشوار','Find a fare');
+    go.classList.remove('hide');
     sk.classList.remove('hide');
   }else if(qpStoryCanPlay(sc)){
-    body.textContent='مشهد جاهز. كمّل من هنا.';
+    body.textContent=G.goal?G.goal.t:G.qpNext?local('اتبع العلامة عشان تكمّل','Follow the pin to continue'):local('مشهد جاهز. كمّل من هنا.','The next scene is ready.');
     go.classList.remove('hide');
     sk.classList.add('hide');
   }else{
@@ -5260,19 +5319,24 @@ function qpStoryGo(){
   var sc=qpStoryAt();
   var menu=document.getElementById('storyMenu');
   if(menu)menu.classList.add('hide');
+  if(QP.on||STORY.on)return;
+  if(sc==='A1M1'){startShift();return;}
   if(!qpStoryCanPlay(sc))return;
-  if(typeof qpPlay==='function')qpPlay(sc,null);
+  qpStoryBoot();
 }
 function qpStorySkip(){
   if(typeof G==='undefined'||!G)return;
   if(!G.story)G.story={};
   /* the ride is not taken away from him: it stays a ride he can do. this is only the way past it
      for a player who does not want to, so the gate never becomes a wall. */
+  if(!storyGate()||QP.on||STORY.on)return;
+  shiftPrompt=false;
+  if(DRV.on)drvStop();
   G.story.sc='A1M2';G.story.rides=0;
   if(typeof save==='function')save();
   var menu=document.getElementById('storyMenu');
   if(menu)menu.classList.add('hide');
-  if(typeof qpPlay==='function')qpPlay('A1M2',null);
+  if(typeof qpPlay==='function')qpPlay('A1M2',qpAfterOf('A1M2'));
 }
 function qpStoryWire(){
   var chip=document.getElementById('storyChip');
@@ -5300,7 +5364,7 @@ function setTask(txt){
   elTask.textContent=txt; elTask.classList.remove('hide');
   syncTaskVis();
 }
-function openOverlay(html){elOvCard.innerHTML=html;elOverlay.classList.remove('hide');NAVI=-1;}
+function openOverlay(html){BelalMotor.quiet();elOvCard.innerHTML=html;elOverlay.classList.remove('hide');NAVI=-1;}
 /* ---- menu navigation with the arrows + E: no tapping the screen needed ---- */
 var NAVI=-1;
 function navList(){
@@ -8278,7 +8342,8 @@ function closePhone(){PHONE.open=false;$('phone').classList.add('hide');}
 function phHome(){
   PHONE.screen='home';
   var s=$('phScreen'); if(!s)return;
-  var h='<div class="phgrid">';
+  var h=lastPending()?'<button id="phLast" class="big">'+local('آخر مشوار','Last ride')+'</button>':'';
+  h+='<div class="phgrid">';
   for(var i=0;i<PH_APPS.length;i++){
     var a=PH_APPS[i];
     h+='<button class="phapp" data-k="'+a.k+'"><span class="ic" style="background:'+a.bg+';color:#fff">'+
@@ -8286,6 +8351,7 @@ function phHome(){
   }
   h+='</div>';
   s.innerHTML=h;
+  if($('phLast'))$('phLast').onclick=function(){closePhone();lastPrompt();};
   var bs=s.querySelectorAll('.phapp');
   for(var j=0;j<bs.length;j++)bs[j].onclick=function(){phApp(this.getAttribute('data-k'));};
 }
@@ -9254,7 +9320,7 @@ function drawCarChaos(c){
        could not be measured cleanly off the model, and a disc inside a big knobbly tyre
        read worse than the tyre itself, so they are left alone rather than guessed at. */
   };
-  var wh=WH[c.variant];
+  var wh=c.corniche?null:WH[c.variant];
   var wroll=c.roll||0;
   var wv=(c.kind==='player')?c.v:((c.v!==undefined)?c.v:0);
   if(wh)wroll+=wv*DT/wh[3];
@@ -10866,6 +10932,23 @@ var QESSA_SCENES={
     {s:'tia',ar:'أهلاً يا بابا.'},
     {s:'cam',ar:'الشاشة بتغمق.'},
   ],
+  END_MOSQUE:[
+    {s:'amina',ar:'أنا آسفة إني ركّبتك مشوار مش بتاعك.'},
+    {s:'yazan',ar:'ده مشوار أبويا.'},
+    {s:'amina',ar:'وعارف الشوارع؟'},
+    {s:'yazan',ar:'عارفها.'},
+    {s:'amina',ar:'أنا مش عايزة أدفع.'},
+    {s:'yazan',ar:'ولا أنا.'},
+    {s:'yazan',ar:'آه يا بابا. أنا كمّلت.'}
+  ],
+  END_HOME:[
+    {s:'om',ar:'إنت فين؟'},
+    {s:'yazan',ar:'كنت بشتغل.'},
+    {s:'om',ar:'عارف. سمعت العربية.'},
+    {s:'yazan',ar:'ماما.'},
+    {s:'om',ar:'أيوه؟'},
+    {s:'yazan',ar:'هفكّهم النهاردة.'}
+  ],
   A4M1:[
     {s:'cam',ar:'الشارع لسه واقف. الشمس بتطلع.'},
     {s:'salim',ar:'خلاص؟'},
@@ -10974,7 +11057,31 @@ function qpStageHome(id){
     if(typeof cam!=='undefined')cam.init=false;
   }
 }
+function sceneButtons(show){
+  var btn=$('skipScene');
+  if(!btn){
+    btn=document.createElement('button');btn.id='skipScene';
+    btn.onclick=function(e){
+      e.stopPropagation();
+      if(QP.on)qpEnd();
+      else if(STORY.on)storyEnd();
+    };
+    document.body.appendChild(btn);
+  }
+  btn.textContent=local('تخطّي المشهد','Skip scene');
+  btn.classList.toggle('hide',!show);
+  var next=$('qpSkip');
+  if(next)next.textContent=local('التالي','Next');
+  if(!show){
+    if(QP.el&&QP.el.fade)QP.el.fade.style.opacity='0';
+    if($('qpTitle'))$('qpTitle').style.display='none';
+    qpScreenHide();qpPropClear();
+  }
+}
 function qpPlay(id,after){
+  if(QP.on||STORY.on)return false;
+  // An independent car must not continue to drive while the story is staging an interior.
+  if(id==='P2'&&P.car)exitCar();
   if(typeof QESSA_SCENES==='undefined'||!QESSA_SCENES[id])return false;
   QP.home=null;
   if(typeof qpStageHome==='function')qpStageHome(id);
@@ -11009,7 +11116,7 @@ function qpPlay(id,after){
     var ch=qpChapterOf(id); if(ch)qpTitleShow(ch);
   }
   E.top.style.height='9%';E.bot.style.height='9%';
-  E.skip.style.display='block';
+  E.skip.style.display='block';sceneButtons(true);
   releaseControls();
   QP.hud=[];
   ['hud','labels','fps','reticle','acts','dpad','drvL','drvR','stickZone','stickBase','driveMeter','musicBtn','rideAction','wpChip','hint','task'].forEach(function(h){
@@ -11043,7 +11150,7 @@ function qpPlay(id,after){
 }
 function qpLine(i){
   var E=QP.el, lines=QESSA_SCENES[QP.id];
-  if(i>=lines.length){qpEnd();return;}
+  if(i>=lines.length||(!freeMode&&QP.id==='A4M1'&&i===13)){qpEnd();return;}
   QP.i=i;
   QP.t0=(window.performance?performance.now():Date.now());
   var L=lines[i];
@@ -11137,6 +11244,8 @@ function qpSkipLine(){
   window.__qpSrc=window.__qpSrc||'key';qpLine(QP.i+1);
 }
 function qpEnd(){
+  if(!QP.on)return;
+  sceneButtons(false);
   var E=QP.el;
   clearTimeout(QP.timer);
   if(QP.au){try{QP.au.pause();}catch(e){}QP.au=null;}
@@ -11157,12 +11266,16 @@ function qpEnd(){
     G.seen=G.seen||{};G.seen[id]=1;
     /* his place in the story is written with the scene's own end, so closing the game between
        two scenes resumes at the next one instead of sending him back to the opening */
-    if(G.story)G.story.sc=qpStoryNextOf(id);
+    if(!freeMode&&G.story)G.story.sc=id==='A4M1'?'LastRide':qpStoryNextOf(id);
     if(typeof save==='function')save();
   }
   cam.init=false;
   /* a scene that ends on a gap arms the objective instead of queueing the next one behind a
      drive: he has to do the thing on screen before the story moves */
+  if(id==='A1M0'&&!freeMode){startShift();return;}
+  if(id==='P3B'&&INDOOR)exitInterior();
+  if(id==='A4M1'&&!freeMode){lastStart(null);return;}
+  if(id==='END_MOSQUE'||id==='END_HOME'){lastComplete();return;}
   var gspec=QP_GOAL[id];
   if(gspec){
     var gp=gspec.at?qpGoalPoint(gspec.at):null;
@@ -11178,7 +11291,7 @@ function qpEnd(){
    which killed the dark stairwell, the dim flat and the last image of the prologue: the room dark
    with one lamp still lit across the street. */
 var QP_TOD={P1:23.0,A1M0:23.05,A1M2:23.15,P2:21.2,P2Bi:21.3,P2B:21.4,P3A:6.4,P3B:6.7,A1M3:8.0,A2M1:4.5,A2M2:16.5,A2M3:22.5,
-  A2M4:0.7,A3M1:9.0,A3M2:21.0,A3M3:20.5,A4M1:5.2};
+  A2M4:0.7,A3M1:9.0,A3M2:21.0,A3M3:20.5,A4M1:5.2,END_MOSQUE:5.9,END_HOME:5.95};
 /* a cutscene is not a place to stand in the road: if he is inside a traffic lane when a scene
    opens, he is moved onto the nearest pavement, and the far pavement if that side is blocked. */
 function qpStandOut(){
@@ -11552,13 +11665,14 @@ function qpStoryBoot(){
   if(typeof G==='undefined')return false;
   if(!G.story)G.story={sc:'A1M0',rides:0};
   var sc=G.story.sc;
+  if(sc==='LastRide'){lastStart(lastSave);return true;}
   if(!sc)return false;              /* the story is finished */
   if(G.goal&&Number.isFinite(G.goal.x)&&Number.isFinite(G.goal.z)){
     faceNearbyGoal(G.goal);
     setWaypoint(G.goal.x,G.goal.z,G.goal.t,true);setTask(G.goal.t);
     return false;
   }
-  if(sc==='A1M1')return false;      /* the ride stretch: the app continues it, not a cutscene */
+  if(sc==='A1M1')return startShift();
   /* an armed gate is where he left off, not a scene to play: put the waypoint back and wait for
      him to drive there. playing the scene here is what skipped the drive after a reload. */
   if(G.qpNext&&G.qpNextSpot){
@@ -11618,6 +11732,8 @@ var QP_CAST={
      the same bearing and her face never showed. she now stands nearer the lens and further right,
      clear of tia, so the woman who says «أنا جاهزة» is actually on screen when she says it. */
   A3M3: [['salim',1.5,1.1,3.5],['tia',-1.6,2.4,0.8],['amina',-3.4,3.6,0.5]],
+  END_HOME: [['om',1.31,1.5,3.65]],
+  END_MOSQUE: [['amina',1.45,1.42,3.48],['tia',-1.47,1.3,.64]],
   A4M1: [['salim',1.3,1.2,3.4],['tia',-1.5,1.0,0.7]],
   /* the flat: she is across the table from him, and in the bedroom she stands in the doorway */
   /* she is in the bedroom doorway, at the gap in the bedroom wall */
@@ -12008,6 +12124,8 @@ var QP_FIXCAM={
   A2M2: {out:1, group:1, ey:2.10, ty:1.70, fov:0.92, fill:0.62, backMin:4.2},
   A3M1: {out:1, group:1, ey:2.55, ty:1.15, fov:1.00, fill:0.86},
   A3M3: {out:1, group:1, ey:2.55, ty:1.15, fov:1.00, fill:0.86},
+  END_HOME: {out:1, group:1, ey:2.35, ty:1.17, fov:.83, fill:.87},
+  END_MOSQUE: {out:1, group:1, ey:2.42, ty:1.16, fov:.87, fill:.86},
   A4M1: {out:1, group:1, ey:2.50, ty:1.15, fov:1.00, fill:0.86},
   /* offsets from the flat's own plot origin, in the same space the room is built in */
   /* a seat rig, not a room rig: indoors a room is too small for one lens to hold two people, so
@@ -13230,7 +13348,8 @@ function storyOn(){ return STORY.on; }
    every one of them back exactly where it was. */
 function storyTrafficOff(){
   STORY.cars=[];
-  var mx=STORY.bx+1.5, mz=STORY.bz+0.35;
+  var scene=QP.on?QP:STORY;
+  var mx=scene.bx+1.5, mz=scene.bz+0.35;
   for(var i=0;i<cars.length;i++){
     var c=cars[i];
     if(c.kind!=='traffic'&&c.kind!=='desert'&&c.kind!=='parked')continue;
@@ -13276,7 +13395,7 @@ function storyStart(){
     var el=document.getElementById(id);
     if(el){STORY.hud.push([el,el.style.display]);el.style.display='none';}
   });
-  E.skip.style.display='block';
+  E.skip.style.display='block';sceneButtons(true);
   E.ar.textContent='';E.en.textContent='';
   STORY.tia=storyTia();
   storyTrafficOff();
@@ -13341,6 +13460,8 @@ function storySkip(){
   storyLine(STORY.i+1);
 }
 function storyEnd(){
+  if(!STORY.on)return;
+  sceneButtons(false);
   var E=STORY.el;STORY.on=false;QP.fov=null;
   clearTimeout(STORY.timer);
   if(STORY.au){try{STORY.au.pause();}catch(e){}STORY.au=null;}
@@ -13355,6 +13476,9 @@ function storyEnd(){
     var pc=P.car, prx=Math.cos(pc.yaw), prz=-Math.sin(pc.yaw);
     qpProp(pc.x+prx*0.45,(typeof groundY==='function'?groundY(pc.x,pc.z):0)+0.70,pc.z+prz*0.45,'phone');
   }
+  var actor=peds.indexOf(STORY.tia);
+  if(actor!==-1)peds.splice(actor,1);
+  STORY.tia=null;
   storyTrafficOn();
   if(typeof qpStaticRestore==='function'){try{qpStaticRestore();}catch(e){}}
   if(typeof qpRestoreWalkers==='function')qpRestoreWalkers();
@@ -13366,7 +13490,7 @@ function storyEnd(){
      at the call instead of sending him back out on the Corniche. */
   if(typeof G!=='undefined'&&G.story)G.story.sc='A1M2';
   if(typeof save==='function')save();
-  if(typeof qpAfterA1M1==='function')setTimeout(qpAfterA1M1,700);
+  if(!freeMode&&typeof qpAfterA1M1==='function')qpAfterA1M1();
 }
 function storyCam(sc,from,to,tgt,k){
   var a=from,b=to,x=a[0]+(b[0]-a[0])*k,y=a[1]+(b[1]-a[1])*k,z=a[2]+(b[2]-a[2])*k;
@@ -13498,8 +13622,230 @@ function drvKerbSpot(){
     if(spot&&Math.hypot(c.x-spot.x,c.z-spot.z)>12&&!carAt(spot.x,spot.z,2.6))return spot;
   }
 }
+/* The last request stays on the phone until the player chooses a route.
+   On reload the toolkit rebuilds its state from the durable decision. */
+var lastRide=null,lastSave=null,lastHour=0,lastShow=false;
+function lastPending(){return !!(!freeMode&&lastRide&&lastRide.phase!=='done');}
+function lastStop(place){
+  if(!place)return null;
+  var axis=Math.abs(place.nx)>.5;
+  var side=(axis?place.nx:place.nz)>0?-1:1;
+  for(var d=0;d<36;d+=3){
+    for(var sign of [-1,1]){
+      var p=rideStop(place.x+(axis?0:d*sign),place.z+(axis?d*sign:0),axis,side);
+      if(p)return {x:p.x,z:p.z};
+    }
+  }
+  return null;
+}
+function lastCar(loc){
+  if(P.car&&(P.car.bike||P.car.dead))exitCar();
+  if(!P.car){
+    if(!shiftTaxi||shiftTaxi.dead){
+      shiftTaxi={x:-194.9,z:-91,yaw:Math.PI,v:0,kind:'parked',parked:true,
+        col:[1,.71,.1],variant:'taxi',coastTaxi:true};
+      cars.push(shiftTaxi);
+    }
+    enterCar(shiftTaxi);
+  }
+  var valid=loc&&Number.isFinite(loc.x)&&Math.abs(loc.x)<550&&
+    Number.isFinite(loc.z)&&Math.abs(loc.z)<550&&Number.isFinite(loc.yaw);
+  shiftPark(P.car,valid?loc:{x:-194.9,z:-91,yaw:Math.PI});
+  releaseControls();gearSet('D');
+}
+function lastName(){
+  return lastRide.branch==='home'?local('البيت','Home'):local('الجامع الكبير','Grand mosque');
+}
+function lastPin(){
+  var goal=lastRide.target;
+  if(!goal)return;
+  setWaypoint(goal.x,goal.z,lastName(),true);
+  setTask(local('قف عند العلامة','Stop at the pin'));
+}
+function lastPrompt(){
+  if(!lastPending()||QP.on||STORY.on)return;
+  if(DRV.on||G.job||PTRIDE||INDOOR){
+    toast(local('ارجع للشارع وخلّص الشغل الحالي الأول','Finish your current job and return to the street'));
+    return;
+  }
+  if(lastRide.phase==='drive'){
+    if(!P.car)lastCar(null);
+    lastPin();return;
+  }
+  if(lastRide.phase==='scene'){lastScene();return;}
+  releaseControls();
+  var late=lastRide.late();
+  var title=local('آخر مشوار','The last fare');
+  var status=late?local('راكبة واحدة · من شارع تسعة للجامع الكبير','One rider · Street 9 to the grand mosque'):
+    local('أمينة مستنية عند القاعة','Amina is waiting outside the hall');
+  openOverlay('<section data-pause class="lastPanel">'+
+    '<div class="ovh"><h2>'+title+'</h2><small>'+local('طلب مفتوح','Open request')+'</small></div>'+
+    '<p>'+status+'</p><h3>'+local('الجامع الكبير ولا البيت؟','Grand mosque or home?')+'</h3>'+
+    '<div class="courseList"><button class="big" id="finalMosque">'+local('الجامع الكبير','Grand mosque')+
+    '</button><button class="big" id="finalHome">'+local('البيت','Home')+'</button></div>'+
+    '<button class="big gray" id="finalLater">'+local('سيب الطلب مفتوح','Keep this request open')+'</button></section>');
+  elOvCard.scrollTop=0;
+  function choose(branch){
+    if(!lastRide.answer(branch))return;
+    closeOverlay();
+    if(!P.car||P.car.bike)lastCar(null);
+    lastPin();qpStoryHud();save();
+    toast(local('قف عند العلامة عشان تكمّل','Come to a stop at your pin'));
+  }
+  $('finalMosque').onclick=function(){choose('mosque');};
+  $('finalHome').onclick=function(){choose('home');};
+  $('finalLater').onclick=function(){
+    lastRide.defer();lastHour=TOD;closeOverlay();save();qpStoryHud();
+    toast(local('الطلب محفوظ في التليفون','Request saved in your phone'));
+  };
+}
+function lastScene(){
+  if(QP.on||!lastRide||!lastRide.outcome)return;
+  var home=lastRide.outcome.id==='home';
+  if(P.car){P.car.v=0;exitCar();}
+  if(home){
+    var house=apartments[0];
+    if(house){P.x=house.x;P.z=house.z;P.y=groundY(P.x,P.z);}
+  }else{
+    P.x=lastRide.target.x;P.z=lastRide.target.z;P.y=groundY(P.x,P.z);
+  }
+  clearWaypoint(true);setTask('');save();
+  qpPlay(home?'END_HOME':'END_MOSQUE',null);
+}
+function lastStart(record){
+  if(freeMode)return;
+  if(INDOOR)exitInterior();
+  G.story.sc='LastRide';
+  var home=lastStop(apartments[0])||{x:-392.9,z:-217.75};
+  var mosque=null,score=Infinity;
+  for(var item of mosques){
+    var dest=lastStop(item);
+    if(!dest||dest.x<-160)continue;
+    var error=Math.abs(Math.abs(dest.x+194.9)+Math.abs(dest.z+91)-300);
+    if(error<score){score=error;mosque=dest;}
+  }
+  var spots={home:home,mosque:mosque||{x:-19.75,z:-201.1}};
+  // Destinations come from this seeded map. Never accept arbitrary saved waypoints.
+  lastRide=BelalLastRide.create(spots,record);
+  if(lastRide.phase==='done'){G.story.sc=null;return;}
+  if(lastRide.phase==='scene'){lastScene();return;}
+  if(!record){TOD=BelalLastRide.dawnHour;todUpdate(0);}
+  lastHour=TOD;
+  lastCar(record&&record.car);
+  if(lastRide.phase==='drive')lastPin();
+  if(lastRide.phase==='waiting'&&shiftResume){resumeFare(shiftResume);shiftResume=null;}
+  if(lastRide.phase==='choice')lastShow=true;
+  qpStoryHud();save();
+}
+function lastComplete(){
+  if(!lastPending())return;
+  lastRide.finish();
+  G.story.sc=null;
+  var closed=lastRide.outcome.flags.requestClosed;
+  var line=closed?local('تم الوصول · مشوار أبوك اكتمل','Arrived · Your father’s fare is complete'):
+    local('رجعت البيت · الطلب لسه مفتوح','You went home · The request is still open');
+  save();qpStoryHud();releaseControls();
+  openOverlay('<section data-pause class="lastPanel ending">'+
+    '<h2>'+local('آخر مشوار','The last fare')+'</h2><p>'+line+'</p>'+
+    '<button id="returnAfter" class="big">'+local('كمّل في المدينة','Continue exploring')+'</button>'+
+    '<button id="tryEnding" class="big gray">'+local('جرّب قرار تاني','Replay the choice')+'</button></section>');
+  elOvCard.scrollTop=0;
+  $('returnAfter').onclick=closeOverlay;
+  $('tryEnding').onclick=function(){closeOverlay();lastStart(null);};
+}
+function lastTick(dt){
+  if(!lastPending()||QP.on||STORY.on)return;
+  if(lastRide.phase==='waiting'&&BelalLastRide.crossedDawn(lastHour,TOD)){
+    lastRide.dawn();save();
+  }
+  lastHour=TOD;
+  if(lastRide.phase!=='drive'||INDOOR||PTRIDE)return;
+  if(!WP)lastPin();
+  if(lastRide.tick(dt,P.car)){lastScene();return;}
+  if(P.car&&Math.hypot(P.car.x-lastRide.target.x,P.car.z-lastRide.target.z)<12)
+    setTask(local('فرمل عند العلامة','Brake at the pin'));
+}
+
+var shiftResume=null, shiftTaxi=null, shiftPrompt=false;
+function storyGate(){return !freeMode&&G.story&&G.story.sc==='A1M1';}
+function shiftPark(car,pos){
+  // Restore at a standstill. A different traffic light cycle may have put an NPC on this exact spot.
+  var d, c=Math.cos(pos.yaw),s=Math.sin(pos.yaw);
+  for(d=0;d<=32;d+=4){
+    var x=pos.x-s*d,z=pos.z-c*d;
+    if(vehBlocked(x,z,1.15)||onWater(x,z)||carAt(x,z,2.5))continue;
+    car.x=x;car.z=z;car.yaw=pos.yaw;break;
+  }
+  car.v=0;
+  P.x=car.x;P.z=car.z;P.ry=car.yaw;P.y=groundY(P.x,P.z);
+  cam.yaw=P.ry+Math.PI;cam.pitch=.26;cam.dist=8.2;cam.init=false;
+}
+function resumeFare(saved){
+  if(!saved||!P.car)return false;
+  shiftPark(P.car,saved.car);
+  startFare(saved);
+  toast(local('كمّل مشوار '+saved.name,'Resumed trip with '+saved.name));
+  return true;
+}
+function startShift(){
+  if(!storyGate()||STORY.on||QP.on||INDOOR||PTRIDE||G.job)return false;
+  if(!P.car||P.car.bike||P.car.dead){
+    if(P.car)exitCar();
+    if(!shiftTaxi||shiftTaxi.dead){
+      var second=G.story.rides>0;
+      shiftTaxi={x:-3.1,z:second?-46:-311,yaw:0,v:0,kind:'parked',parked:true,
+        col:[1,.71,.1],variant:'taxi',coastTaxi:true};
+      cars.push(shiftTaxi);
+    }
+    enterCar(shiftTaxi);
+    shiftPark(shiftTaxi,{x:shiftTaxi.x,z:shiftTaxi.z,yaw:shiftTaxi.yaw});
+  }
+  if(G.story.rides>=2){STORY_FIRED=true;return storyPlay();}
+  if(DRV.on){farePin();return true;}
+  var restored=shiftResume;
+  shiftResume=null;
+  if(!resumeFare(restored))shiftPrompt=true;
+  qpStoryHud();
+  return true;
+}
+function offerShift(){
+  if(!storyGate()||DRV.on||QP.on||STORY.on||!P.car||P.car.bike||G.job||PTRIDE)return;
+  var second=G.story.rides===1;
+  var from=drvKerbSpot(),to;
+  if(!from)return drvRequest();
+  // Give new drivers a clear first route running down the same avenue as their pickup.
+  var axis=Math.abs(Math.cos(P.car.yaw))>.7, dir=(axis?Math.cos(P.car.yaw):Math.sin(P.car.yaw))>0?1:-1;
+  for(var i=0;i<13&&!to;i++){
+    var dist=(second?274:226)-i*6;
+    to=rideStop(from.x+(axis?0:dir*dist),from.z+(axis?dir*dist:0),axis,axis?-dir:dir);
+  }
+  if(!to)return drvRequest();
+  to.name=second?local('آخر الشارع','End of the avenue'):local('وسط البلد','Downtown');
+  to.len=Math.round(Math.hypot(to.x-from.x,to.z-from.z));
+  return presentFare(from,to,second?local('هدى','Hoda'):local('حسن','Hassan'),Math.round(20+to.len*.13));
+}
+function farePin(){
+  var picking=DRV.st==='pickup', point=picking?DRV.from:DRV.to;
+  var name=picking?DRV.name:DRV.to.name;
+  setWaypoint(point.x,point.z,name,true);
+  setTask(t(picking?'drvGoPick':'drvTakeTo')+' '+name);
+}
+function startFare(ride){
+  if(DRV.on||!P.car)return;
+  DRV.on=true;DRV.from=ride.from;DRV.to=ride.to;DRV.name=ride.name;DRV.fare=ride.fare;DRV.st=ride.st;
+  if(DRV.st==='pickup'){
+    var f=DRV.from;
+    DRV.ped={p:{half:0},t:0,dir:1,v:0,hold:true,col:[.94,.57,.22],sz:1,tint:.45,
+      x:f.px,z:f.pz,yaw:Math.atan2(f.x-f.px,f.z-f.pz),ph:0};
+    peds.push(DRV.ped);
+  }
+  farePin();
+  save();
+}
+
 function drvToggle(){
   if(DRV.on){drvStop();return false;}
+  if(storyGate())return startShift();
   return drvRequest();
 }
 function removePassenger(){
@@ -13512,10 +13858,10 @@ function drvStop(){
   removePassenger();
   DRV.on=false;DRV.st=null;DRV.to=DRV.from=null;
   clearWaypoint(true);setTask('');
-  toast(t('drvOff'));
+  save();toast(t('drvOff'));
 }
 function drvRequest(){
-  if(sprint)return false;
+  if(sprint||(lastPending()&&lastRide.phase!=='waiting'))return false;
   if(DRV.on||!P.car||P.car.bike||P.car.dead){
     toast(local('اركب عربية الأول','Get into a car first'));return false;
   }
@@ -13536,9 +13882,13 @@ function drvRequest(){
   if(!choices.length){toast(local('قرّب من شارع وسط البلد وجرّب تاني','Try again on a downtown street'));return false;}
   var to=pick(choices),fare=Math.round(12+to.len*.12);
   var nm=pick(local(['سيد','منى','كريم','هشام','نورا','عمر','سلمى'],['Sayed','Mona','Karim','Hesham','Nora','Omar','Salma']));
+  return presentFare(from,to,nm,fare);
+}
+function presentFare(from,to,nm,fare){
+  var title=storyGate()?local('المشوار ','Fare ')+(G.story.rides+1)+'/2':local('طلب مشوار','Ride request');
   var pickup=Math.round(Math.hypot(P.x-from.x,P.z-from.z));
   releaseControls();
-  openOverlay('<section data-pause class="rideOffer"><div class="ovh"><h2>'+local('طلب مشوار','Ride request')+'</h2><strong dir="ltr">$'+fare+'</strong></div>'+
+  openOverlay('<section data-pause class="rideOffer"><div class="ovh"><h2>'+title+'</h2><strong dir="ltr">$'+fare+'</strong></div>'+
     '<p>'+nm+' · '+local('على بعد ','Pick up in ')+pickup+local(' متر',' m')+'</p>'+
     '<p>'+local('الوجهة · ','Destination · ')+to.name+' · '+to.len+local(' متر تقريبًا',' m approx.')+'</p>'+
     '<div class="choices"><button id="acceptRide" class="big">'+local('اقبل','Accept')+'</button>'+
@@ -13547,12 +13897,7 @@ function drvRequest(){
   $('acceptRide').onclick=function(){
     if(DRV.on||!P.car)return;
     closeOverlay();
-    DRV.on=true;DRV.from=from;DRV.to=to;DRV.name=nm;DRV.fare=fare;DRV.st='pickup';
-    DRV.ped={p:{half:0},t:0,dir:1,v:0,hold:true,col:[.94,.57,.22],sz:1,tint:.45,
-      x:from.px,z:from.pz,yaw:Math.atan2(from.x-from.px,from.z-from.pz),ph:0};
-    peds.push(DRV.ped);
-    setWaypoint(from.x,from.z,nm,true);
-    setTask(t('drvGoPick')+' '+nm);
+    startFare({from:from,to:to,name:nm,fare:fare,st:'pickup'});
     toast(local('قف جنب الراكب واضغط ركّب الراكب','Stop at the pin and tap Pick up'));
   };
   return true;
@@ -13568,8 +13913,7 @@ function drvPickup(){
   if(Math.abs(P.car.v)>2.4){toast(local('هدّي العربية','Slow down'));return true;}
   removePassenger();
   DRV.st='ride';
-  setWaypoint(DRV.to.x,DRV.to.z,DRV.to.name,true);
-  setTask(t('drvTakeTo')+' '+DRV.to.name);
+  farePin();save();
   toast(t('drvIn'));return true;
 }
 function drvDrop(){
@@ -13577,8 +13921,15 @@ function drvDrop(){
   if(Math.abs(P.car.v)>2.4){toast(local('هدّي العربية','Slow down'));return true;}
   DRV.on=false;DRV.st=null;DRV.to=DRV.from=null;
   G.money+=DRV.fare;DRV.paid+=DRV.fare;
-  updMoney();save();setTask('');clearWaypoint(true);
+  var gate=storyGate()&&!STORY_FIRED;
+  if(gate)G.story.rides=Math.min(2,G.story.rides+1);
+  updMoney();save();setTask('');clearWaypoint(true);qpStoryHud();
   toast(t('drvPaid')+' · $'+DRV.fare);
+  if(gate){
+    P.car.v=0;releaseControls();
+    if(G.story.rides===2){STORY_FIRED=true;storyPlay();}
+    else shiftPrompt=true;
+  }
   return true;
 }
 function drvTick(){
@@ -13712,7 +14063,7 @@ function inputVec(){
 var stairCool=0;
 function updatePlayer(dt){
   /* the opening cutscene owns the screen: no walking, no driving, until it hands over */
-  if(typeof QP!=='undefined'&&QP.on)return;
+  if(QP.on||STORY.on)return;
   if(PTRIDE){P.sp=0;return;}
   if(P.car){
     // Keep the fastest nitro step under 1.35 m, even at low frame rates.
@@ -13809,8 +14160,8 @@ function updateCar(dt){
   if(gear==='D'||gear==='S'){ gasIn=(gIn>0)?(0.09+0.91*Math.pow(gIn,1.5)):Math.max(0,f); }
   else if(gear==='R'){ revIn=(gIn>0)?-gIn:Math.min(0,f); }
   if(driveUI)s=clamp(s+IN.steer,-1,1);
-  c.v+=(gasIn+revIn)*(gear==='S'?38:30)*dt;
-  if(c.corniche)c.rimAngle=((c.rimAngle||0)+c.v*dt/.365)%(Math.PI*2);
+  c.v+=(gasIn+revIn)*(gear==='S'?38:30)*(c.truck&&Math.abs(c.v)<18?1.17:1)*dt;
+  if(c.corniche)c.rimAngle=((c.rimAngle||0)+c.v*dt/(c.truck?.468:.365))%(Math.PI*2);
   var bk=clamp(Math.max(+IN.brake||0, GP.brake||KEYS[' ']||((gear==='D'||gear==='S')&&f<0)?1:0),0,1);
   var drag=0.60+(0.012-0.60)*bk;
   if(gear==='P'){drag=0.02;c.v=0;}          /* park: the car does not roll under anything */
@@ -14112,7 +14463,7 @@ function updStickBtn(){
   var dp=$('dpad');if(dp)dp.classList.toggle('stickmode',!!G.invStick);
 }
 function checkDoors(){
-  if(doorCool>0)return;
+  if(doorCool>0||QP.on||STORY.on)return;
   if(INDOOR||P.car||PTRIDE)return;
   for(var i=0;i<doorTriggers.length;i++){
     var d=doorTriggers[i];
@@ -14898,7 +15249,7 @@ function resize(){
   var dpr=window.devicePixelRatio||1;
   var quality=BelalMobile.mode;
   cssW=window.innerWidth;cssH=window.innerHeight;
-  var r=Math.min(dpr,quality.dpr,Math.sqrt(quality.pixels/Math.max(1,cssW*cssH)))*scale;
+  var r=Math.min(dpr,quality.dpr,Math.sqrt(quality.pixels/Math.max(1,cssW*cssH)))*(rally?Math.max(.82,scale):scale);
   var w=Math.max(2,Math.round(cssW*r)), h=Math.max(2,Math.round(cssH*r));
   if(cvs.width!==w||cvs.height!==h){cvs.width=w;cvs.height=h;}
 }
@@ -14908,8 +15259,8 @@ function frame(now){
   var target=BelalMobile.mode.fps;
   if(now-lastFrame < 1000/target-0.8)return;
   lastFrame=now-((now-lastFrame+0.8)%(1000/target)-0.8);
-  if(BMO.open||(!elOverlay.classList.contains('hide')&&elOvCard.querySelector('[data-pause]'))){
-    last=now;return;
+  if(BMO.open||!$('showroom').classList.contains('hide')||!$('storyMenu').classList.contains('hide')||(!elOverlay.classList.contains('hide')&&elOvCard.querySelector('[data-pause]'))){
+    BelalMotor.quiet();last=now;return;
   }
   var elapsed=(now-last)/1000,dt=elapsed;last=now;
   if(doorCool>0)doorCool-=dt;
@@ -14918,7 +15269,7 @@ function frame(now){
   DT=dt;
   fpsAcc+=elapsed;fpsN++;
   if(fpsAcc>0.5){FPS=Math.round(fpsN/fpsAcc);fpsAcc=0;fpsN=0;
-    if(DBG)$('fps').textContent=FPS+' fps · '+Math.round(scale*100)+'% · '+Math.round(cityTiles.stats.submitted/1000)+'k';
+    if(DBG)$('fps').textContent=FPS+' fps · '+Math.round(scale*100)+'% · '+Math.round((cityTiles?cityTiles.stats.submitted:0)/1000)+'k';
     if(FPS<target*.67){lowT++;}else{lowT=0;}
     /* the drop needs 38 and the climb needed 56, so a phone sitting between them fell and could
        never come back: it walked down to the 60% floor and stayed there for the session. the
@@ -14927,11 +15278,16 @@ function frame(now){
     if(lowT>=2&&scale>0.6){var ns=Math.max(0.6,scale-0.12);if(ns!==scale){scale=ns;resize();}lowT=0;}
     else if(FPS>=target*.90&&scale<maxScale){var nu=Math.min(maxScale,scale+0.06);if(nu!==scale){scale=nu;resize();}}
   }
+  if(rally){pedTick();pollGamepad(dt);rallyFrame(dt);return;}
   todUpdate(dt);
   lampUpdate(dt);
   pedTick();
   pollGamepad(dt);
   updatePlayer(dt);
+  if(P.car&&!QP.on&&!STORY.on&&!PHONE.open&&elOverlay.classList.contains('hide')){
+    var throttle=Math.max(IN.gas,KEYS.w||KEYS.arrowup?1:0,-GP.fy);
+    BelalMotor.step(AC,P.car.v,throttle,IN.drift||IN.brake>.6,NIT.on&&NIT.tank>.02,P.car.truck);
+  }else BelalMotor.quiet();
   if(typeof updateLift==='function')updateLift(dt);
   if(typeof updateAptDoors==='function')updateAptDoors(dt);
   LT.t+=dt;
@@ -14948,6 +15304,7 @@ function frame(now){
   if(typeof qpTick==='function')qpTick(dt);
   if(typeof qpGateTick==='function')qpGateTick();
   if(typeof qpGoalTick==='function')qpGoalTick();
+  lastTick(dt);
   if(typeof drvTick==='function')drvTick(dt);
   if(sprint)sprintTick(dt);
   tickMinigame(dt);
@@ -14966,9 +15323,13 @@ function frame(now){
   mapT+=dt; if(mapT>0.12){mapT=0;drawMap();}
   if(typeof navTick==='function')navTick(dt);
   if(WP){wpT+=dt;if(wpT>0.35){wpT=0;reRoute(false);updWpChip();
-    if(!DRV.on&&!G.goal&&Math.hypot(P.x-WP.x,P.z-WP.z)<5){toast(t('arrived3'));clearWaypoint(true);}}}
+    if(!DRV.on&&!G.goal&&!(lastPending()&&lastRide.phase==='drive')&&Math.hypot(P.x-WP.x,P.z-WP.z)<5){toast(t('arrived3'));clearWaypoint(true);}}}
 
-  G.saveT+=dt; if(G.saveT>12){G.saveT=0;save();}
+  if(lastShow&&elOverlay.classList.contains('hide')){lastShow=false;lastPrompt();}
+  if(shiftPrompt&&elOverlay.classList.contains('hide')){
+    shiftPrompt=false;offerShift();
+  }
+  G.saveT+=dt; if(G.saveT>(DRV.on?3:12)){G.saveT=0;save();}
 }
 
 /* ============================ landscape / fullscreen ============================ */
@@ -15042,7 +15403,10 @@ function pollGamepad(dt){
   for(var k in map){
     var now=bt(+k), was=GP.buttons[map[k]];
     if(now&&!was){
-      if(map[k]==='a')interact();
+      if(rally){
+        if(map[k]==='start'||map[k]==='b')racePause();
+      }
+      else if(map[k]==='a')interact();
       else if(map[k]==='x')doJump();
       else if(map[k]==='b'){if(!elOverlay.classList.contains('hide'))closeOverlay();else IN.brake=!IN.brake;}
       else if(map[k]==='y'){IN.run=!IN.run;}
@@ -15059,6 +15423,11 @@ window.addEventListener('gamepaddisconnected',function(){GP.id=null;});
 window.addEventListener('keydown',function(e){
   var k=e.key.toLowerCase();
   KEYS[k]=true;
+  if(!$('showroom').classList.contains('hide'))return;
+  if(rally&&elOverlay.classList.contains('hide')){
+    if(k!=='escape')e.preventDefault();
+    return;
+  }
   if(k==='e'&&elOverlay.classList.contains('hide'))interact();
   if(k===' '&&!P.car&&elOverlay.classList.contains('hide'))doJump();
   if(k==='r'&&P.car&&!e.repeat&&elOverlay.classList.contains('hide'))gearSet(GEAR==='R'?'D':'R');
@@ -15394,6 +15763,7 @@ if(DBG)$('fps').classList.remove('hide');
 var built=false;
 function buildWorld(){
   if(built)return;built=true;
+  STATIC=new Buf(1650000*STRIDE);
   /* the entire build runs on one seeded stream: the city, the desert, the shops, the traffic it
      starts with and the people on the street. a seeded Math.random for the duration of the build
      is what makes the city the same city every launch, and it is why a saved destination pin is
@@ -15420,11 +15790,14 @@ function buildWorld(){
   console.log('world built in',Math.round(performance.now()-t0),'ms; verts',STATIC.n/STRIDE,'colliders',colliders.length);
 }
 var freeMode=false,starting=false;
-function startGame(){
+function startGame(loopRunning){
   if(!PT.length)ptInit();
   buildWorld();
   load();
-  if(freeMode)spawnCoupe();
+  if(freeMode){
+    spawnCoupe();
+    if(shiftResume){resumeFare(shiftResume);shiftResume=null;}
+  }
   updMoney();
   applyLang();
   if(window.__restored){
@@ -15436,12 +15809,12 @@ function startGame(){
   started=true;last=performance.now();
   /* the very first time he opens the game the story opens for him, before he can touch anything */
   if(!freeMode&&typeof qpFirstRun==='function'){
-    if(G.goal)qpFirstRun();
+    if(G.goal||storyGate()||G.story.sc==='LastRide')qpFirstRun();
     else setTimeout(function(){qpFirstRun();},600);
   }
   setTimeout(checkRot,900);
   drawMap();
-  requestAnimationFrame(frame);
+  if(!loopRunning)requestAnimationFrame(frame);
 }
 /* the start screen must already be in his saved language: read it before the first paint */
 try{
@@ -15467,6 +15840,7 @@ function launchLabels(){
   $('brand').innerHTML=local('شوارع <strong>بلال</strong>','Belal <strong>Streets</strong>');
   $('storyPlay').textContent=saved?local('كمّل القصة','Continue story'):local('ابدأ القصة','Story mode');
   $('roamText').textContent=local('جولة حرة','Free drive');
+  $('rallyText').textContent=local('رالي الأهرامات','Pyramid rally');
   $('qualityText').textContent=qualityName();
   $('quality').setAttribute('aria-label',local('تغيير جودة الرسومات','Change graphics')+' · '+qualityName());
 }
@@ -15489,6 +15863,20 @@ function startMode(roam){
 }
 $('btnPlay').addEventListener('click',function(){startMode(false);});
 $('roam').addEventListener('click',function(){startMode(true);});
+$('rallyBtn').addEventListener('click',function(){
+  if(started||starting)return;
+  var data=null;
+  try{
+    data=JSON.parse(localStorage.getItem(FREE_KEY));
+    var selected=Number(localStorage.getItem('belalCity.paint')||'1');
+    if(Number.isInteger(selected)&&selected>=0&&selected<BelalModels.paints.length)quickPaint=selected;
+  }catch(e){}
+  quickSlot=data&&typeof data==='object'&&!Array.isArray(data)?data:{gift:1};
+  rallyTable=BelalRally.records(quickSlot.rally);
+  useBarq=!!quickSlot.barq&&unlockedBarq();
+  document.body.classList.add('chooseRally');
+  rallyMenu();
+});
 function nextQuality(){
   BelalMobile.cycle();
   scale=maxScale;lowT=0;fpsAcc=fpsN=0;SHADOW.cx=1e9;
@@ -15514,7 +15902,8 @@ function releaseControls(){
 window.addEventListener('blur',releaseControls);
 function parkSession(){
   if(!started)return;
-  releaseControls();
+  releaseControls();BelalMotor.quiet();
+  if(rally&&!rally.done&&elOverlay.classList.contains('hide'))racePause();
   save();
 }
 window.addEventListener('pagehide',parkSession);
@@ -15556,7 +15945,7 @@ function spawnCoupe(){
   cars.push(playerCoupe);
   enterCar(playerCoupe);
   P.y=groundY(pos.x,pos.z);
-  cam.init=false;cam.yaw=Math.PI;cam.pitch=.28;cam.dist=8.2;
+  cam.init=false;cam.yaw=Math.PI;cam.pitch=.28;switchVehicle(useBarq);
   toast(local('اسحب البنزين لفوق · اختار R للرجوع','Slide gas up · Select R to reverse'));
 }
 function mobileHud(dt){
@@ -15691,10 +16080,229 @@ function sprintTick(dt){
   $('raceHere').onclick=function(){finishSprint(false);};
 }
 
+// The city remains frozen while racing. A saved job in free drive can
+// therefore be continued even when entering a race from the title screen.
+var rally=null, rallyView=null, quickSlot=null, autoGas=true, rallyTank=1;
+var quickPaint=1;
+var rallyTable=BelalRally.records(),useBarq=false;
+try{autoGas=localStorage.getItem('belalCity.autoGas')!=='0';}catch(e){}
+function unlockedBarq(){return rallyTable.some(function(r){return r.best>0;});}
+function switchVehicle(truck){
+  useBarq=!!truck&&unlockedBarq();
+  if(!playerCoupe)return;
+  playerCoupe.truck=useBarq;
+  playerCoupe.variant=useBarq?'suv':'sport';
+  cam.dist=useBarq?9.2:8.2;
+  cam.init=false;
+}
+function motorLabel(){
+  return local('صوت المحرك','Engine sound')+' · '+(BelalMotor.enabled?local('شغال','On'):local('مقفول','Off'));
+}
+function connectMotor(btn){
+  if(!btn)return;
+  btn.textContent=motorLabel();
+  btn.onclick=function(){
+    if(BelalMotor.toggle())ensureAudio();
+    btn.textContent=motorLabel();
+  };
+}
+function rallyOptions(){
+  connectMotor($('raceMotor'));
+  $('autoGas').onclick=function(){
+    autoGas=!autoGas;
+    $('autoGas').setAttribute('aria-pressed',String(autoGas));
+    document.body.classList.toggle('rallyAuto',!!rally&&autoGas);
+    try{localStorage.setItem('belalCity.autoGas',autoGas?'1':'0');}catch(e){}
+  };
+  $('raceSteer').onclick=function(){
+    BelalMobile.toggleSteer();steerLayout();
+    $('raceSteer').textContent=BelalRaceUI.steerName(local);
+  };
+}
+function rallyMenu(){
+  if((!freeMode&&!quickSlot)||sprint||rally)return;
+  releaseControls();
+  openOverlay(BelalRaceUI.picker(local,rallyTable,autoGas));
+  elOvCard.scrollTop=0;
+  $('leaveRace').onclick=function(){
+    closeOverlay();
+    if(!built){
+      quickSlot=null;useBarq=false;rallyTable=BelalRally.records();
+      document.body.classList.remove('chooseRally');
+    }
+  };
+  $('route0').onclick=function(){beginRally(0);};
+  $('route1').onclick=function(){beginRally(1);};
+  rallyOptions();
+}
+function beginRally(id){
+  if(!built&&!started){
+    starting=true;freeMode=true;SAVE_KEY=FREE_KEY;
+    G.money=Number.isFinite(quickSlot.money)?quickSlot.money:START_MONEY;
+    wantLandscape();ensureAudio();
+    $('start').classList.add('hide');
+    document.body.classList.remove('chooseRally');
+    started=true;resize();setTimeout(checkRot,900);requestAnimationFrame(frame);
+  }
+  releaseControls();
+  if(!rally)rallyTank=NIT.tank;
+  rally=BelalRally.start(id);
+  try{
+    if(!rallyView)rallyView=BelalRallyView.create(gl,rally.path,BelalModels,Buf,m4persp,m4look,m4mul);
+    setDriveUI(true);
+    NIT.tank=1;
+    document.body.classList.add('inRally');
+    document.body.classList.toggle('rallyAuto',autoGas);
+    $('rallyHud').classList.remove('hide');
+    $('driveMeter').classList.remove('hide');
+    $('nitroTxt').textContent=local('نيترو','Nitro');
+    $('thrTxt').textContent=local('بنزين','Gas');
+    closeOverlay();resize();
+    rallyFrame(0);
+    last=lastFrame=performance.now();fpsAcc=fpsN=0;
+  }catch(err){
+    console.error(err);leaveRally();
+    toast(local('تعذّر تحميل مسار الرالي','Could not load the rally track'));
+  }
+}
+function leaveRally(){
+  releaseControls();
+  if(rallyView)rallyView.dispose();
+  rally=rallyView=null;
+  document.body.classList.remove('inRally','rallyAuto');
+  $('rallyHud').classList.add('hide');
+  NIT.tank=rallyTank;
+  $('drvNitro').classList.toggle('empty',NIT.tank<.02);
+  closeOverlay();
+  setDriveUI(!!P.car);
+  BelalMotor.quiet();
+  if(!built){
+    started=false;
+    $('start').classList.remove('hide');
+    $('launch').querySelectorAll('button').forEach(function(b){b.disabled=true;});
+    $('loadStatus').textContent=local('بنجهّز المدينة…','Building the city…');
+    requestAnimationFrame(function(){requestAnimationFrame(function(){
+      try{startGame(true);quickSlot=null;}
+      catch(e){
+        console.error(e);
+        $('loadStatus').textContent=local('اضغط هنا لإعادة المحاولة','Tap to retry');
+        $('loadStatus').onclick=function(){location.reload();};
+      }
+    });});
+    return;
+  }
+  applyLang();gearSet(GEAR);resize();
+  cam.init=false;hudTimer=0;mobileHud(0);
+  last=lastFrame=performance.now();fpsAcc=fpsN=0;
+  save();
+}
+function raceResume(){
+  closeOverlay();
+  last=lastFrame=performance.now();
+}
+function racePause(){
+  if(!rally||rally.done)return;
+  releaseControls();
+  openOverlay(BelalRaceUI.pause(local,rally,autoGas));
+  elOvCard.scrollTop=0;
+  $('resumeRace').onclick=raceResume;
+  $('repeatRace').onclick=function(){beginRally(rally.path.id);};
+  $('returnCity').onclick=leaveRally;
+  rallyOptions();
+}
+function rallyFrame(dt){
+  if(rally.claimed)return;
+  var vec=inputVec(),previousImpact=rally.flash;
+  var braking=IN.brake>.05||GP.brake||KEYS[' ']||vec[0]<-.1;
+  BelalRally.tick(rally,dt,{
+    gas:braking?0:autoGas?1:Math.max(IN.gas,vec[0],0),
+    steer:vec[1]+IN.steer,brake:braking,drift:IN.drift||KEYS['z'],
+    nitro:NIT.on||KEYS.shift||GP.run
+  });
+  NIT.tank=rally.fuel;
+  var accel=braking||rally.count?0:autoGas?1:Math.max(IN.gas,vec[0],0);
+  BelalMotor.step(AC,rally.player.v,accel,rally.slip||braking,rally.push,true);
+  if(BelalMotor.enabled&&rally.flash>previousImpact&&rally.flash>.1)crashSfx(.31);
+  $('thrTxt').textContent=autoGas?local('تلقائي','Auto'):local('بنزين','Gas');
+  rallyView.draw(rally,playerCoupe?playerCoupe.paint:quickPaint,dt);
+  BelalRaceUI.dashboard(local,rally);
+  if(rally.done){
+    var payout=BelalRally.claim(rally,rallyTable);
+    rallyTable=payout.table;
+    G.money+=payout.reward;updMoney();
+    if(payout.unlock){
+      switchVehicle(true);
+      if(!built)try{localStorage.setItem('belalCity.paint',String(quickPaint));}catch(e){}
+    }
+    save();
+    releaseControls();
+    openOverlay(BelalRaceUI.result(local,rally,payout));
+    elOvCard.scrollTop=0;
+    $('repeatRace').onclick=function(){beginRally(rally.path.id);};
+    $('returnCity').onclick=leaveRally;
+  }
+}
+
+var garageViewer=null,garageTruck=false,garagePaint=0;
+function garagePreview(){
+  var name=garageTruck?'barq':'coupe',locked=garageTruck&&!unlockedBarq();
+  $('gTitle').textContent=garageTruck?local('برق 4×4','Barq 4×4'):local('كوبيه الكورنيش','Corniche coupé');
+  $('gCoupe').setAttribute('aria-pressed',String(!garageTruck));
+  $('gTruck').setAttribute('aria-pressed',String(garageTruck));
+  $('gApply').textContent=locked?local('افتحها في الرالي','Race to unlock'):local('اركب العربية','Drive this car');
+  $('gHint').textContent=locked?local('كمّل أي سباق عشان تفتح برق','Finish a rally to unlock Barq'):
+    local('اسحب عشان تلف العربية','Drag the car to rotate');
+  $('gPaint').querySelectorAll('button').forEach(function(b,i){
+    b.setAttribute('aria-pressed',String(garagePaint===i));
+  });
+  garageViewer.show(name,garagePaint);
+}
+function hideGarage(){
+  $('showroom').classList.add('hide');
+  last=lastFrame=performance.now();
+}
+function openGarage(){
+  if(!playerCoupe||P.car!==playerCoupe||sprint||rally)return;
+  closeOverlay();releaseControls();BelalMotor.quiet();
+  $('showroom').classList.remove('hide');
+  garageTruck=useBarq;garagePaint=playerCoupe.paint||0;
+  $('gBack').textContent=local('رجوع','Back');
+  $('gTruck').textContent=local('برق 4×4','Barq 4×4');
+  $('gCoupe').textContent=local('كوبيه','Coupé');
+  $('gCaption').textContent=local('جراج بلال','Garage');
+  $('gBack').onclick=function(){hideGarage();$('menuBtn').click();};
+  $('gTruck').onclick=function(){garageTruck=true;garagePreview();};
+  $('gCoupe').onclick=function(){garageTruck=false;garagePreview();};
+  $('gLeft').onclick=function(){garageViewer.turn(-.54);};
+  $('gRight').onclick=function(){garageViewer.turn(.54);};
+  $('gApply').onclick=function(){
+    hideGarage();
+    if(garageTruck&&!unlockedBarq()){rallyMenu();return;}
+    paintCoupe(garagePaint);switchVehicle(garageTruck);save();
+  };
+  $('gPaint').textContent='';
+  BelalModels.paints.forEach(function(p,i){
+    var btn=document.createElement('button');
+    btn.setAttribute('aria-label',local(p.name,'Color '+(i+1)));
+    btn.style.backgroundColor='#'+p.hex.toString(16).padStart(6,'0');
+    btn.onclick=function(){garagePaint=i;garagePreview();};
+    $('gPaint').appendChild(btn);
+  });
+  try{
+    if(!garageViewer)garageViewer=BelalGarage.create($('gCanvas'));
+    garagePreview();
+  }catch(error){
+    console.warn('Vehicle preview unavailable',error);
+    hideGarage();$('menuBtn').click();
+    toast(local('معاينة العربية مش متاحة على الجهاز ده','Vehicle preview unavailable'));
+  }
+}
+
 function mobileMenu(){
   var text='<div class="pauseGrid">';
   if(playerCoupe&&P.car===playerCoupe){
     text+='<div id="garage">';
+    if(!sprint)text+='<button id="mGarage">'+local('الجراج 3D','3D garage')+'</button>';
     BelalModels.paints.forEach(function(p,i){
       text+='<button style="background:#'+p.hex.toString(16).padStart(6,'0')+'" data-paint="'+i+
         '" aria-pressed="'+(playerCoupe.paint===i)+'" aria-label="'+local(p.name,'Color '+(i+1))+'"></button>';
@@ -15702,22 +16310,32 @@ function mobileMenu(){
     text+='</div>';
   }
   text+='<button class="big" id="mResume">'+local('كمّل اللعب','Resume')+'</button>';
+  if(freeMode&&!sprint)text+='<button class="big" id="mRally">'+local('رالي الأهرامات','Pyramid rally')+'</button>';
+  if(freeMode&&P.car===playerCoupe&&P.car&&!sprint&&unlockedBarq())
+    text+='<button class="big" id="mTruck">'+(useBarq?local('اركب الكوبيه','Switch to coupe'):local('اركب برق 4×4','Drive Barq 4×4'))+'</button>';
   if(freeMode&&P.car===playerCoupe&&P.car&&!DRV.on)text+='<button class="big" id="mRace">'+(sprint?local('اخرج من التحدّي','Exit sprint'):local('تحدّي الكورنيش','Corniche sprint'))+'</button>';
-  if(freeMode&&!sprint)text+='<button class="big blue" id="mRide">'+(DRV.on?local('إلغاء الشغل','Stop driving jobs'):local('طلب مشوار','Find a fare'))+'</button>';
+  if(lastPending())text+='<button class="big" id="mLast">'+local('آخر مشوار','Last ride')+'</button>';
+  if((freeMode||storyGate()||(lastPending()&&lastRide.phase==='waiting'))&&!sprint)text+='<button class="big blue" id="mRide">'+(DRV.on?local('إلغاء الشغل','Stop driving jobs'):local('طلب مشوار','Find a fare'))+'</button>';
   text+='<button class="big blue" id="mQuality">'+local('الرسومات','Graphics')+' · '+qualityName()+'</button>';
   text+='<button class="big blue" id="mSteer">'+local('التوجيه','Steering')+' · '+(BelalMobile.arrows?local('أسهم','Arrows'):local('دركسيون','Wheel'))+'</button>';
+  text+='<button class="big blue" id="mMotor"></button>';
   text+='<button class="big gray" id="mHome">'+local('حفظ ورجوع للبداية','Save and return to title')+'</button></div>';
   return text;
 }
 function wireMenu(){
   releaseControls();
   $('mResume').onclick=closeOverlay;
+  connectMotor($('mMotor'));
   elOvCard.scrollTop=0;
   $('mQuality').onclick=function(){nextQuality();render();$('menuBtn').click();};
   $('mSteer').onclick=function(){BelalMobile.toggleSteer();steerLayout();$('menuBtn').click();};
   $('mHome').onclick=function(){save();location.reload();};
   if($('mRace'))$('mRace').onclick=raceMenu;
+  if($('mRally'))$('mRally').onclick=rallyMenu;
+  if($('mTruck'))$('mTruck').onclick=function(){switchVehicle(!useBarq);save();closeOverlay();};
+  if($('mLast'))$('mLast').onclick=function(){closeOverlay();lastPrompt();};
   if($('mRide'))$('mRide').onclick=function(){closeOverlay();drvToggle();};
+  if($('mGarage'))$('mGarage').onclick=openGarage;
   if($('garage'))$('garage').onclick=function(e){
     if(!e.target.hasAttribute('data-paint'))return;
     paintCoupe(+e.target.getAttribute('data-paint'));closeOverlay();
@@ -15734,6 +16352,7 @@ $('btnFs').addEventListener('click',function(){
   setTimeout(function(){resize();checkRot();},300);
 });
 $('menuBtn').addEventListener('click',function(){
+  if(rally){racePause();return;}
   var keys=Object.keys(G.items);
   var inv=keys.length?keys.map(function(k){return ti(k)+' x'+G.items[k];}).join(' · '):t('nothing');
   var h='<section class="pausePanel" data-pause><div class="ovh"><h2>'+t('menu')+'</h2><button class="x" onclick="GTA.close()">'+SVG.x+'</button></div>';
@@ -16258,9 +16877,9 @@ var _coreUpdateCar=updateCar; updateCar=function(dt){
     ab.addEventListener('pointerdown',fire);
     ab.addEventListener('touchstart',fire,{passive:false});
   }
-  window.addEventListener('keydown',function(e){if(e.key==='f'||e.key==='F')doAttack();});
+  window.addEventListener('keydown',function(e){if(!rally&&(e.key==='f'||e.key==='F'))doAttack();});
 })();
-console.log('Belal Streets v107 ready');
+console.log('Belal Streets v108 ready');
 /* ---- Android system back / Escape -------------------------------------------------------
    The APK's onBackPressed calls window.GTABack(): true means it closed something and the
    activity stays, false means nothing was open and the activity may finish. history.pushState
@@ -16280,6 +16899,7 @@ console.log('Belal Streets v107 ready');
     try{if(location.hash!=='#g')location.hash='#g';}catch(e){}
   }
   function openPanel(){
+    if(!$('showroom').classList.contains('hide'))return 'garage';
     var e=ovEl();
     if(e&&!e.classList.contains('hide'))return 'overlay';
     if(BMO.open)return $('bmPlaces').classList.contains('hide')?'map':'places';
@@ -16290,9 +16910,18 @@ console.log('Belal Streets v107 ready');
     return '';
   }
   function closeTop(){
+    if(rally){
+      if(rally.done)leaveRally();
+      else if(elOverlay.classList.contains('hide'))racePause();
+      else raceResume();
+      return true;
+    }
     var p=openPanel();
     if(!p)return false;
     try{
+      if(p==='overlay'&&$('leaveRace')){$('leaveRace').click();return true;}
+      if(p==='overlay'&&$('finalLater')){$('finalLater').click();return true;}
+      if(p==='garage'){$('gBack').click();return true;}
       if(p==='places'){plClose();return true;}
       if(p==='map'){closeMap();return true;}
       if(p==='storyMenu'){$('smClose').click();return true;}

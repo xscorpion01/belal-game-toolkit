@@ -6,7 +6,7 @@ import {dirname,resolve} from 'node:path';
 process.chdir(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
 const source=['mesh','models'].map(n=>readFileSync('game/'+n+'.js','utf8')).join('\n');
 const models=runInNewContext(source+`
-  [coupe,taxi,palm,lighthouse,sailboat].map(build=>{
+  [coupe,taxi,palm,lighthouse,sailboat,barq,balloon,arch].map(build=>{
     const m=new Mesh();
     build(m);
     return [build.name,m.vertices];

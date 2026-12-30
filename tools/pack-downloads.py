@@ -1,4 +1,4 @@
-"""Bundle the two standalone v107 downloads without requiring a Git checkout."""
+"""Bundle the two standalone v108 downloads without requiring a Git checkout."""
 from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -8,9 +8,9 @@ output = root / 'releases/downloads'
 output.mkdir(parents=True, exist_ok=True)
 models = root / 'assets/models/corniche'
 packs = {
-    'BelalGame-v107-web.zip': [root/'LICENSE', root/'releases/README.md', root/'tools/offline.py',
+    'BelalGame-v108-web.zip': [root/'LICENSE', root/'releases/README.md', root/'tools/offline.py',
                               *(root/'game').rglob('*')],
-    'Corniche-Models-v107.zip': [root/'LICENSE', root/'game/mesh.js', root/'game/models.js',
+    'Corniche-Models-v108.zip': [root/'LICENSE', root/'game/mesh.js', root/'game/models.js', root/'game/garage.js',
                                  root/'tools/export-models.mjs', *models.glob('*')],
 }
 checksums = []

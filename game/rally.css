@@ -1,0 +1,114 @@
+#start #rallyBtn{
+  display:flex;gap:12px;align-items:center;justify-content:center;
+  min-height:clamp(46px,11.8vh,63px);font-size:clamp(14px,2vw,20px);font-weight:900;
+  padding:4px 9px;border-radius:14px;color:#321b17;border:0;margin:0;
+  background:linear-gradient(105deg,#ffb654,#ffcf82);box-shadow:0 4px #ad5525,0 6px 18px #10080755
+}
+#start #launch{gap:clamp(8px,2vh,17px)}
+#start #launch h1{margin:0}
+@media(orientation:landscape) and (max-height:388px){
+  #start #launch{gap:8px}
+  #start #launch h1{font-size:clamp(24px,8.6vh,34px)}
+  #start #btnPlay,#start #roam,#start #rallyBtn{min-height:44px}
+  #start #loadStatus{bottom:1vh}
+}
+@media(orientation:landscape) and (max-height:299px){
+  #start #launch .mark{display:none}
+  #start #launch h1{font-size:19px}
+  #start #launch{gap:6px}
+}
+@media(orientation:portrait){
+  #start #rallyBtn{min-height:clamp(44px,7vh,62px);font-size:16px}
+}
+#ovCard #mRally,#ovCard #repeatRace{background:#ffba5d;color:#2c1c15}
+#ovCard #mTruck,#ovCard #resumeRace,#ovCard #returnCity:not(.gray){background:#57f4dd;color:#092832}
+.racePanel{font:700 14px BelalKufi,system-ui;color:white}
+.racePanel .ovh h2{font:900 20px/1.7 BelalKufi,system-ui}
+.racePanel .ovh{margin:0 0 10px}
+.racePanel p{text-align:center;font:700 12px/1.8 BelalKufi,system-ui;color:#b6d3e2;margin:9px 0 0}
+.courseList,.raceOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.raceOptions{margin-top:10px}
+.racePanel button{font:inherit;cursor:pointer;min-height:44px;touch-action:manipulation}
+.course{border-radius:15px;background:#0e2431;color:#fff;border:1.5px solid #598084;overflow:hidden;padding:0}
+.course svg{width:100%;height:74px;display:block}
+.course strong{display:block;font-size:16px}
+.course span{display:block;color:#61f4db;font:bold 14px system-ui;margin:2px 0 12px}
+.course:nth-child(2) span{color:#ffbaee}
+.course:active,.racePanel button:active{filter:brightness(1.2);transform:scale(.976)}
+.raceOptions button{color:#f1ffff;border:1px solid #9de0ee33;background:#183241;border-radius:12px;padding:5px 9px;font-size:13px}
+.racePanel .autoGas{display:flex;align-items:center;gap:10px;justify-content:center}
+.autoGas i{background:#48606e;border-radius:24px;flex:0 0 36px;height:20px;display:block;position:relative}
+.autoGas i::before{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;background:#fff;border-radius:50%}
+.autoGas[aria-pressed=true] i{background:#51f1d4}
+.autoGas[aria-pressed=true] i::before{left:19px;background:#092832}
+.finalTime{font:bold italic clamp(32px,11vh,58px)/1.15 system-ui;text-align:center;color:#ffbe68;letter-spacing:.02em}
+.racePanel .unlocked,.racePanel .ovh strong{color:#58f4d4;font-size:18px}
+.racePanel.result .courseList{margin-top:12px}
+@media(max-height:385px){
+ #ovCard:has(.racePanel){padding:10px 14px}
+ .racePanel .ovh{margin:0 0 6px}
+ .course svg{height:48px}
+ .course strong{font-size:14px}
+ .course span{margin:0 0 8px;font-size:13px}
+ .racePanel p,.raceOptions{margin-top:6px}
+ .raceOptions button{font-size:12px}
+ .racePanel .ovh h2{font-size:17px}
+}
+.inRally #hud>:not(#menuBtn),.inRally #labels,.inRally #drvExit,.inRally #musicBtn,.inRally #gearBox,
+.inRally #toast,.inRally #rideAction,.inRally #navArrow,.inRally #fps,.inRally #task,.inRally #sprintBar{display:none!important}
+.inRally #menuBtn{top:calc(10px + env(safe-area-inset-top));right:calc(10px + var(--sr));left:auto}
+.inRally #drvRow{justify-content:flex-end;gap:9px}
+.inRally #drvRow .dbtn{min-width:62px;font-weight:800}
+.inRally #drvR{align-items:flex-end}
+.inRally #driveMeter{left:50%;background:#091728cf}
+.inRally #drvPed{gap:10px}
+.inRally #brkP,.inRally #thr{width:69px}
+.inRally.rallyAuto #thr{background:linear-gradient(0deg,#137d79c9,#0f4744bf);border-color:#94ffdf}
+.inRally.rallyAuto #thr .trk{opacity:.4}
+.inRally #wheelWrap,.inRally #wheel{opacity:.96}
+.inRally #drvSteer button{min-height:80px;min-width:74px}
+.inRally #drvSteer{gap:8px}
+#rallyHud{pointer-events:none;position:fixed;inset:0;z-index:7;direction:ltr;
+ font:800 15px system-ui;color:#fff;font-variant-numeric:tabular-nums}
+.rankBox,.trackBox,#rPad,#rSignal{position:absolute;background:#071929db;border:1px solid #fffcfa46;border-radius:14px}
+.rankBox,.trackBox{top:calc(10px + env(safe-area-inset-top));min-height:50px}
+.rankBox{left:calc(12px + var(--sl));display:flex;align-items:baseline;gap:5px;padding:1px 14px 3px}
+.rankBox b{font:900 italic 32px/1.33 system-ui;color:#ffca6b}
+.rankBox small{color:#d2dee7;font-size:16px}
+.trackBox,#rSignal{left:50%;transform:translateX(-50%)}
+.trackBox{padding:5px 14px 11px;width:min(44vw,400px)}
+.trackBox>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:20px}
+#rTime{font:800 italic 17px/1.28 system-ui}
+#rMeters{color:#8bffeb;font-size:14px}
+.rRail{height:5px;background:#ffffff36;margin-top:7px;border-radius:4px;position:relative}
+.rRail i{width:9px;height:9px;border-radius:50%;background:#ff597e;position:absolute;top:50%;transform:translate(-50%,-50%)}
+.rRail #rProgress{width:100%;height:100%;top:0;border-radius:5px;transform-origin:left;background:#52efd8}
+.rRail #rCar0{width:12px;height:12px;box-shadow:0 0 0 2px #082538;background:#52efd8;z-index:2}
+.rRail #rCar1{background:#ff5477}.rRail #rCar2{background:#b986ff}.rRail #rCar3{background:#ffc15c}
+#rPad,#rSignal{top:calc(69px + env(safe-area-inset-top));color:#83ffe8;padding:4px 12px 6px;min-width:70px;text-align:center}
+#rPad{left:calc(12px + var(--sl));white-space:pre;font-size:17px}
+#rSignal{font-size:18px;color:#ffcd6c}
+#rSignal.count{top:29%;background:#051d31bb;color:#fff;font:900 italic 46px/1.4 system-ui;
+  transform:translate(-50%,-35%);min-width:90px;border-radius:18px;border-bottom:3px solid #58f4d6}
+#rSignal.danger{color:#ffb79c;background:#551528de}
+#rSignal:empty,#rPad:empty{display:none}
+#rallyHud.nitrous{box-shadow:inset 0 0 58px #4df4ed5c}
+@media(max-height:375px),(max-width:640px){
+ .inRally #drvSteer button{min-width:59px;min-height:66px}
+ .inRally #brkP,.inRally #thr{width:58px}
+ .rankBox,.trackBox{min-height:44px}
+ .rankBox b{font-size:28px}
+ #rPad,#rSignal{top:calc(63px + env(safe-area-inset-top));font-size:14px}
+ #rSignal.count{top:36%;font-size:34px;min-width:68px}
+ .trackBox{padding:4px 12px 10px}
+ #rTime{font-size:15px}
+ #rMeters{font-size:13px}
+}
+@media(max-width:445px){
+  .rankBox{padding-inline:8px}
+  .trackBox{width:48vw}
+  .trackBox>div:first-child{gap:4px}
+  .raceOptions button,.course strong{font-size:11px}
+}
+.chooseRally #overlay{z-index:315}
+#start #loadStatus:not(:empty){background:#071d29da;border:1px solid #5ff4dc88;border-radius:10px;padding:8px;pointer-events:auto}

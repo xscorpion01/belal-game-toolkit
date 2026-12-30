@@ -4,6 +4,11 @@ import json
 from pathlib import Path
 
 game = Path(__file__).resolve().parents[1] / 'game'
+# In the web-only download the game already contains this dependency.
+# In the full checkout, keep the embedded copy in sync with the toolkit.
+choice = game.parent / 'js' / '09-branch-choice.js'
+if choice.is_file():
+    (game / 'branch-choice.js').write_bytes(choice.read_bytes())
 digest = hashlib.sha256()
 paths = []
 for path in sorted(game.rglob('*')):
