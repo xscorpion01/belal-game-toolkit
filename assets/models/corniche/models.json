@@ -1,0 +1,32 @@
+[
+  {
+    "name": "coupe",
+    "tris": 2888,
+    "bytes": 198064,
+    "size_xyz_m": "2.57x1.528x4.694"
+  },
+  {
+    "name": "taxi",
+    "tris": 504,
+    "bytes": 35724,
+    "size_xyz_m": "2.108x1.789x4.674"
+  },
+  {
+    "name": "palm",
+    "tris": 372,
+    "bytes": 27636,
+    "size_xyz_m": "6.266x8.016x5.723"
+  },
+  {
+    "name": "lighthouse",
+    "tris": 528,
+    "bytes": 35824,
+    "size_xyz_m": "11.413x28.781x12"
+  },
+  {
+    "name": "sailboat",
+    "tris": 54,
+    "bytes": 4704,
+    "size_xyz_m": "2.46x9.8x6.51"
+  }
+]

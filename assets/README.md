@@ -161,3 +161,7 @@ for every single file are in `manifest.csv`.
   or `poly-pizza/animated-human.glb` if the look should be less cartoonish.
 - **Nothing here needs a paid upgrade to be usable.** If a piece is missing, it is missing
   because no free version existed, not because a paid one would be better.
+
+## Corniche add-on for v107
+
+Five original [GLB models](models/corniche/) are available in addition to the original collection described above. These use metre scale, vertex colours and the toolkit's MIT licence. Their measurements and triangle counts are listed separately in [models.json](models/corniche/models.json).
