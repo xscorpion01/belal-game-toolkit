@@ -2,6 +2,8 @@
 
 [**حمّل اللعبة لأندرويد (APK، 6.6 MiB)**](https://github.com/xscorpion01/belal-game-toolkit/raw/refs/heads/main/releases/BelalGame-v107.apk) · [بصمة الملف](releases/SHA256SUMS) · [ملفات اللعبة](game/) · [موديلات الكورنيش](assets/models/corniche/)
 
+[نسخة الويب كاملة ZIP](https://github.com/xscorpion01/belal-game-toolkit/raw/refs/heads/main/releases/downloads/BelalGame-v107-web.zip) · [تحميل الخمسة موديلات GLB مع بعض](https://github.com/xscorpion01/belal-game-toolkit/raw/refs/heads/main/releases/downloads/Corniche-Models-v107.zip)
+
 ![شاشة البداية على الموبايل](docs/screenshots/home.png)
 
 **النسخة دي بتتثبت باسم «شوارع بلال 107» جنب v106.** توقيعها تجريبي ومعرّف التطبيق مختلف، فحفظ النسخة القديمة هيفضل فيها. كل وضع في v107 له حفظ مستقل على الجهاز. اللعبة بتشتغل بالعرض ومحتواها الأساسي كله جوّه التطبيق.
