@@ -47,7 +47,7 @@
   }
   #outcome .card {
     display: inline-block; text-align: right; background: #11181f; border: 1px solid #30363d;
-    border-radius: 16px; padding: 26px 30px; min-width: 420px; max-width: 620px;
+    border-radius: 16px; padding: 26px 30px; min-width: 420px; max-width: 620px; text-shadow: none;
   }
   #outcome h1 { margin: 0 0 4px; font-size: 30px; color: #fff; }
   #outcome .where { color: #ffd33d; font-size: 15px; margin-bottom: 14px; }
@@ -151,18 +151,23 @@
     { a: { x: -95, z: 150 }, b: { x: 95, z: 150 }, w: 13 }
   ];
 
-  /* عمارات بسيطة على جنب الطريق، عشان المكان يبقى شارع مش فراغ */
+  /* عمارات على جنب الطريق، عشان المكان يبقى شارع مش فراغ */
   var BLOCKS = [];
   (function buildBlocks() {
-    var i, z;
-    for (z = -30; z < 140; z += 26) {
-      BLOCKS.push({ x: -34, z: z, w: 22, d: 18 });
-      BLOCKS.push({ x: 34, z: z, w: 22, d: 18 });
+    function along(ax, az, bx, bz, off, n, w, d) {
+      var dx = bx - ax, dz = bz - az;
+      var len = Math.sqrt(dx * dx + dz * dz) || 1;
+      var px = -dz / len, pz = dx / len;   // عمودي على الطريق
+      for (var i = 1; i <= n; i++) {
+        var t = i / (n + 1);
+        var cx = ax + dx * t, cz = az + dz * t;
+        BLOCKS.push({ x: cx + px * off, z: cz + pz * off, w: w, d: d });
+        BLOCKS.push({ x: cx - px * off, z: cz - pz * off, w: w, d: d });
+      }
     }
-    for (i = 0; i < 4; i++) {
-      BLOCKS.push({ x: 30 + i * 30, z: 190 + i * 26, w: 18, d: 16 });
-      BLOCKS.push({ x: -30 - i * 30, z: 190 + i * 26, w: 18, d: 16 });
-    }
+    along(0, -40, 0, 150, 27, 6, 20, 16);
+    along(0, 150, 85, 305, 24, 3, 18, 14);
+    along(0, 150, -95, 305, 24, 3, 18, 14);
   })();
 
   /* ------------------------------------------------------------- المهمة */
@@ -259,9 +264,13 @@
   function openChoice(step) {
     el.choiceQ.textContent = step.prompt;
     el.choice.style.display = 'block';
+    document.getElementById('help').style.display = 'none';
   }
 
-  function closeChoice() { el.choice.style.display = 'none'; }
+  function closeChoice() {
+    el.choice.style.display = 'none';
+    document.getElementById('help').style.display = 'block';
+  }
 
   function pick(id) {
     if (mission.state !== 'choice') return;
@@ -386,7 +395,7 @@
 
   function drawMinimap() {
     var pad = 14, mw = 132, mh = 156;
-    var x0 = W - mw - pad, y0 = H - mh - pad;
+    var x0 = pad, y0 = H - mh - pad;
     var sx = mw / (WORLD.x1 - WORLD.x0), sz = mh / (WORLD.z1 - WORLD.z0);
     var s = Math.min(sx, sz);
 
@@ -416,8 +425,36 @@
     if (mission.state !== 'active') return;
     var step = mission.currentStep();
     if (!step || step.type !== 'reach') return;
-    var pulse = 6 + Math.sin(performance.now() / 260) * 3;
-    marker(step.x, step.z, '#7ee787', (step.radius || 5) * camScale * 0.45 + pulse);
+
+    var p = project(step.x, step.z);
+    var onScreen = p[0] > 20 && p[0] < W - 20 && p[1] > 20 && p[1] < H - 20;
+
+    if (onScreen) {
+      var pulse = 6 + Math.sin(performance.now() / 260) * 3;
+      marker(step.x, step.z, '#7ee787', (step.radius || 5) * camScale * 0.45 + pulse);
+      return;
+    }
+
+    // الهدف بره الشاشة: سهم على الحرف بيقول فين
+    var cx = W / 2, cy = H / 2;
+    var ang = Math.atan2(p[1] - cy, p[0] - cx);
+    var rx = Math.min(W, H) * 0.38;
+    var ax = cx + Math.cos(ang) * rx, ay = cy + Math.sin(ang) * rx;
+
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(ang);
+    ctx.fillStyle = '#7ee787';
+    ctx.beginPath();
+    ctx.moveTo(16, 0); ctx.lineTo(-10, 9); ctx.lineTo(-10, -9);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    var dx = step.x - car.x, dz = step.z - car.z;
+    ctx.font = '600 13px "Segoe UI", Tahoma, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#7ee787';
+    ctx.fillText(Math.round(Math.sqrt(dx * dx + dz * dz)) + ' م', ax, ay + 26);
   }
 
   function drawHud() {
