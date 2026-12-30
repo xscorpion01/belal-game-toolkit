@@ -1,0 +1,50 @@
+"""Check the release, the offline cache manifest and the packaged Android assets."""
+from hashlib import sha256
+from pathlib import Path
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+import zipfile
+
+root = Path(__file__).resolve().parents[1]
+web = root / 'game'
+release = root / 'releases'
+apk = Path(sys.argv[1]) if len(sys.argv) > 1 else release / 'BelalGame-v107.apk'
+expected, name = (release / 'SHA256SUMS').read_text().split()
+actual = sha256(apk.read_bytes()).hexdigest()
+assert actual == expected and name == 'BelalGame-v107.apk', (actual, expected)
+manifest = ET.parse(root / 'android' / 'AndroidManifest.xml').getroot()
+android = '{http://schemas.android.com/apk/res/android}'
+assert manifest.attrib['package'] == 'com.belal.game.mobile'
+assert manifest.attrib[android + 'versionCode'] == '107'
+assert manifest.find('application/activity').attrib[android + 'name'] == 'com.belal.game.MainActivity'
+
+files = {p.relative_to(web).as_posix(): p for p in sorted(web.rglob('*')) if p.is_file()}
+index = files['index.html'].read_text(encoding='utf-8')
+audio = set(re.findall(r"""['"](audio/[\w.-]+\.mp3)['"]""", index))
+assert audio == {s for s in files if s.endswith('.mp3')}
+assert len(audio) == 288
+assert not any(path.stat().st_size == 0 for path in files.values())
+
+cache = files['files.js'].read_text(encoding='utf-8')
+entries = json.loads(cache.split('const FILES=', 1)[1].strip().rstrip(';'))
+assert set(entries) == {'./' + s for s in files if s not in ('files.js', 'sw.js')}
+assert len(entries) == len(set(entries))
+digest = sha256()
+for key, path in files.items():
+    if key != 'files.js':
+        digest.update(key.encode())
+        digest.update(path.read_bytes())
+assert f"const BUILD_ID='{digest.hexdigest()[:16]}'" in cache, 'Run python tools/offline.py before building'
+with zipfile.ZipFile(apk) as package:
+    assert package.testzip() is None
+    assert len(package.namelist()) == len(set(package.namelist()))
+    assert {k for k in package.namelist() if k.startswith('assets/')} == {
+        'assets/www/' + k for k in files}
+    for key, path in files.items():
+        assert package.read('assets/www/' + key) == path.read_bytes(), key
+    assert package.read('classes.dex') == (root / 'android/classes.dex').read_bytes()
+    assert not any(key.endswith(('.p12', '.jks', '.keystore')) for key in package.namelist())
+
+print(f'{name}: {len(files)} web files, {len(audio)} unique audio clips, DEX, offline list and SHA-256 OK')

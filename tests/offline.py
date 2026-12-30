@@ -1,0 +1,65 @@
+"""Check an installed copy in a browser with networking completely offline."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import sys
+import shutil
+import os
+
+url = sys.argv[1] if len(sys.argv)>1 else 'http://localhost:3000/game/'
+out = Path(os.environ.get('SHOTS','screenshots'))
+out.mkdir(exist_ok=True)
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=shutil.which("chromium"),
+        args=['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage'])
+    ctx=browser.new_context(viewport={'width':568,'height':320},is_mobile=True,has_touch=True)
+    page=ctx.new_page()
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('console',lambda m:print(m.text[:160],flush=True) if m.type=='error' else None)
+    page.set_default_timeout(100000)
+    page.goto(url)
+    page.wait_for_function('!!navigator.serviceWorker.controller')
+    print("Service worker active",flush=True)
+    ctx.set_offline(True)
+    page.reload()
+    page.wait_for_function('!!window.GTA')
+    page.evaluate('document.fonts.ready')
+    page.screenshot(path=out/'offline.png')
+    part=page.evaluate("""async () => {
+      const res=await fetch('audio/P1_1.mp3',{headers:{Range:'bytes=10-109'}});
+      return [res.status,(await res.blob()).size,res.headers.get('Content-Range')];
+    }""")
+    assert part[:2]==[206,100],part
+    print("Offline audio range",part,flush=True)
+    page.tap('#quality')
+    page.tap('#quality')
+    assert page.evaluate("GTA.mobileStats().quality==='Battery saver'")
+    page.tap('#btnPlay')
+    page.wait_for_function("GTA.qpNow().i>=1 && GTA.qpNow().on && getComputedStyle(document.querySelector('#qpFade')).opacity==='0'")
+    print('Story online features unused',page.evaluate('GTA.qpNow()'),flush=True)
+    assert not page.is_visible('#stickZone')
+    page.screenshot(path=out/'cab.png')
+    page.evaluate("GTA.probeAudio2('P1_1')")
+    page.wait_for_function("GTA.audioDur2('P1_1')>0")
+    page.evaluate("for(let i=0;i<12&&GTA.qpNow().on;i++)GTA.qpSkip()")
+    page.wait_for_function("!GTA.qpNow().on&&GTA.wp()")
+    assert page.is_visible('#stickZone')
+    print("Objective",page.evaluate("GTA.wp()"),flush=True)
+    page.wait_for_function("document.getElementById('qpTop').offsetHeight === 0")
+    assert not page.is_visible('#qpAr')
+    page.screenshot(path=out/'goal.png')
+    page.reload()
+    page.tap('#btnPlay')
+    page.wait_for_function("!GTA.qpNow().on&&GTA.wp()")
+    pin=page.evaluate('GTA.wp()')
+    print("Resumed pending objective",pin,flush=True)
+    # Walk straight to the first goal using a single-finger upward swipe.
+    session=ctx.new_cdp_session(page)
+    for kind,y in [('touchStart',263),('touchMove',198)]:
+        session.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=[dict(x=60,y=y,id=1)]))
+    page.wait_for_function('GTA.input.jy<-.5 || GTA.qpNow().on')
+    page.wait_for_function("GTA.qpNow().on && GTA.qpNow().id==='A1M0'")
+    session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+    print("Walk to next scene OK", flush=True)
+    assert not errors,errors
+    browser.close()

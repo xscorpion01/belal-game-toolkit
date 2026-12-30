@@ -1,0 +1,225 @@
+@font-face{font-family:BelalKufi;src:url('NotoKufiArabic-Bold.ttf') format('truetype');font-weight:700 1000;font-display:swap}
+#start{
+  --aqua:#57f4dd;--ink:#06282e;
+  background:linear-gradient(90deg,transparent 30%,rgba(2,21,27,.05) 47%,rgba(3,20,26,.74) 76%,rgba(2,18,24,.8)),
+    url(cairo.webp) 17% center/cover no-repeat,#071d25;
+  z-index:300;align-items:flex-end;padding:0 max(5vw,env(safe-area-inset-right)) 0 0;
+  direction:ltr;font-family:BelalKufi,system-ui,sans-serif;
+}
+#start button,.rideOffer button,#rideAction,#garage button{font:inherit;cursor:pointer;min-height:44px}
+#start button:active,#garage button:active,#rideAction:active{transform:scale(.964)}
+#start button:disabled{opacity:.62}
+#launch{display:flex;flex-direction:column;align-items:stretch;gap:clamp(8px,2.6vh,20px);width:min(36vw,380px);margin-bottom:1vh}
+#start h1{font:900 clamp(26px,min(5.15vw,11vh),58px)/1.55 BelalKufi,sans-serif;
+  color:white;letter-spacing:-1.6px;-webkit-text-fill-color:currentColor;background:none;filter:none;white-space:nowrap;
+  text-shadow:0 4px 0 #09272e,0 6px 18px #09272e}
+#start h1 strong{color:var(--aqua)}
+#start .mark{font:bold clamp(10px,1.7vw,15px)/1.4 system-ui,sans-serif;letter-spacing:.28em;display:flex;align-items:center;
+  justify-content:center;gap:10px;color:#ffe1ac;margin:0 0 2px}
+#start .mark:before,#start .mark:after{content:'';width:24px;height:9px;background:repeating-linear-gradient(115deg,#ffb958 0 4px,transparent 4px 7px)}
+#start #btnPlay,#start #roam{
+  border:0;border-radius:14px;min-height:clamp(46px,12.7vh,68px);display:flex;align-items:center;justify-content:center;
+  font-size:clamp(14px,2.05vw,20px);font-weight:900;gap:13px;padding:3px 10px;margin:0;
+  background:var(--aqua);box-shadow:0 4px 0 #10877e,0 8px 26px #041c2390;color:var(--ink)
+}
+#start #roam{border:1px solid #afe6e490;background:#0b303bc9;color:white;box-shadow:0 3px 0 #041d24b0}
+#launch svg,#options svg{width:1.35em;height:1.35em;flex-shrink:0}
+#options{display:flex;justify-content:center;align-items:center;gap:8px}
+#start #options button{flex:auto;border-radius:12px;background:#061d2799;padding:5px 8px;font-size:clamp(11px,1.4vw,14px);
+  border:1px solid #fffcf533;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px}
+#start #options svg{color:#8defdf}
+#startVer{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));
+  font:700 12px system-ui;color:#fff;opacity:.9;letter-spacing:1px;text-shadow:0 1px 3px #000}
+#startSub{display:none}
+#loadStatus{position:absolute;bottom:4vh;right:5vw;width:min(36vw,380px);color:#fff;font-size:12px;text-shadow:0 1px 4px #000}
+html[dir=rtl] #launch,html[dir=rtl] #loadStatus{direction:rtl}
+#start .mark{direction:ltr}
+html[dir=ltr] #start h1{font-family:system-ui,sans-serif;font-style:italic;letter-spacing:-.065em;font-size:min(5vw,10vh,50px)}
+@media (orientation:portrait){
+  #start{padding:0 0 max(6vh,env(safe-area-inset-bottom));align-items:center;justify-content:flex-end;
+    background:linear-gradient(0deg,#041a23 8%,#051d26 38%,transparent 63%),url(cairo.webp) 14% top/auto 60% no-repeat,#051d26}
+  #launch{width:min(84vw,368px);gap:1.8vh}
+  #start h1{font-size:min(10vw,6vh)}
+  html[dir=ltr] #start h1{font-size:10vw}
+  #start #btnPlay,#start #roam{min-height:clamp(44px,7vh,62px);font-size:16px}
+  #loadStatus{width:100%;right:0;bottom:2vh}
+}
+#driveMeter{position:fixed;bottom:calc(10px + var(--sb));left:50%;transform:translateX(-50%);pointer-events:none;
+  background:#041923d9;border-radius:16px;min-width:110px;border:1px solid #fff4;
+  text-align:center;padding:4px 12px 9px;color:#fff;z-index:9;direction:ltr}
+#driveMeter b{font:bold italic 26px system-ui;font-variant-numeric:tabular-nums}
+#driveMeter span{margin-left:4px;font:700 10px system-ui;color:#b6cbd3}
+#driveMeter i{display:block;background:#ffffff30;margin-top:3px;border-radius:4px;overflow:hidden}
+#driveMeter em{display:block;height:4px;background:#57f4dd;transform-origin:left}
+#rideAction{position:fixed;bottom:calc(86px + var(--sb));left:50%;transform:translateX(-50%);z-index:13;
+  border:1px solid #fff7;border-radius:14px;background:#57f4dd;color:#092e33;padding:5px 14px;font:800 14px system-ui}
+#rideAction:active{transform:translateX(-50%) scale(.96)}
+#drvSteer{direction:ltr;gap:10px}
+#drvSteer button{display:grid;place-items:center;font:800 36px system-ui;min-height:54px;min-width:56px}
+#drvSteer button.on{background:#14a598}
+#garage{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:10px 0}
+#garage button{width:50px;border:3px solid #fff3;border-radius:14px}
+#garage button[aria-pressed=true]{border-color:white;box-shadow:0 0 0 2px #56f7dd}
+.rideOffer{display:grid;gap:12px;color:#e7f8ff;font-size:15px}
+.rideOffer strong{color:#66f0cd;font-size:22px}
+.rideOffer .choices{display:flex;gap:10px}
+.rideOffer .choices button{flex:1;margin:0}
+@media(max-height:440px),(max-width:815px){
+  #wheelWrap{width:132px;height:132px}#wheel{width:128px;height:128px}
+  #drvR{gap:6px;right:calc(8px + var(--sr))}#drvRow{gap:5px}
+  #drvRow .dbtn{height:44px;font-size:12px;padding:0 10px;min-width:44px}
+  #drvPed{gap:7px}#gearBox{width:74px;height:124px}#gearGate{height:106px}
+  #thr,#brkP{width:56px;height:124px}#drvL{left:calc(8px + var(--sl))}
+}
+@media(max-height:355px),(max-width:640px) and (orientation:landscape){
+  #wheelWrap,#wheel{width:106px;height:106px}
+  #drvRow .dbtn{font-size:11px;padding:0 6px}
+  #drvL,#drvR{bottom:calc(5px + var(--sb))}
+  #driveMeter{min-width:80px;padding:2px 6px 5px;left:43%}
+  #driveMeter b{font-size:19px}#rideAction{left:43%;bottom:calc(58px + var(--sb));max-width:140px}
+  #gearBox,#thr,#brkP{height:105px}#gearGate{height:90px}
+  #start #launch{gap:7px}
+}
+#stickBase{border:2px solid #bffdf2a3;box-shadow:inset 0 0 0 7px #051c2830}
+#stickKnob{border:2px solid #e2fff9b0;background:#289c91aa}
+#ovCard{touch-action:pan-y;overscroll-behavior:contain}
+#ovCard .big{min-height:46px}
+#gl{outline:none}
+#gearGate{left:auto;right:11px;top:7px;bottom:7px;height:auto}
+#gearLbls{left:3px;width:38%;top:6px;bottom:6px;line-height:1.1;font-size:14px}
+#gearKnob{width:29px;left:-4px}
+#gearLbls span.on{color:#59ffe3;text-shadow:0 0 10px #19f1cf88}
+#drvNitro{background:#073a43dc;border-color:#65f6dc;color:#fff}
+#drvNitro.on{background:#54f3d9;color:#092832}
+#drvNitro.empty{opacity:.55}
+#driveMeter{border-bottom:2px solid #25ffca}
+#menuBtn{min-height:44px;min-width:44px}
+#hint,#task{inset-inline-start:auto;right:auto;left:50%;max-width:44vw}
+.atWheel #hint{bottom:calc(80px + var(--sb));max-width:35vw}
+.atWheel #musicBtn{right:calc(66px + var(--sr));top:calc(58px + env(safe-area-inset-top));padding:0 10px}
+.atWheel #wpChip{top:calc(108px + env(safe-area-inset-top));max-width:28vw}
+.atWheel #prayer{top:calc(10px + env(safe-area-inset-top));min-height:34px}
+.atWheel #navArrow{top:calc(52px + env(safe-area-inset-top));max-width:34vw}
+.atWheel #topright{left:calc(10px + var(--sl));right:auto}
+.atWheel #topLeft,.atWheel #menuBtn,.atWheel #wpChip{left:auto;right:calc(10px + var(--sr))}
+.atWheel #chipGrid{display:none}
+.atWheel #labels .lbl{font-size:11px;padding:4px 8px;background:#09202bcf;color:white;border:1px solid #b6f3e899;border-radius:10px}
+.atWheel #fps{left:calc(10px + var(--sl));right:auto;top:calc(140px + env(safe-area-inset-top));bottom:auto;transform:none}
+.atWheel #ver{display:none}
+#ovCard:has([data-pause]){background:#091c28f5;border:1px solid #548491;padding:16px;color:white}
+#ovCard:has([data-pause]) .big{background:#204354;color:#f5ffff;font-size:15px}
+#ovCard:has([data-pause]) .big.gray{background:#263442}
+#ovCard #mResume,#ovCard #acceptRide{background:#57f4dd;color:#092832}
+@media(max-height:355px){
+  .atWheel #wpChip{right:calc(8px + var(--sr));top:calc(96px + env(safe-area-inset-top));font-size:11px;padding:4px 8px}
+  .atWheel #menuBtn,.atWheel #musicBtn{top:calc(48px + env(safe-area-inset-top))}
+  #mapWrap,#map{width:86px;height:86px}
+  #gearLbls{font-size:13px}
+}
+/* Controls keep the same physical side in both languages. */
+#topright{left:calc(10px + var(--sl));right:auto}
+#topLeft,#menuBtn,#wpChip{right:calc(10px + var(--sr));left:auto}
+#ver{display:none}
+#stickZone{z-index:7}
+#stickZone::before{content:"";position:absolute;bottom:calc(18px + var(--sb));left:calc(18px + var(--sl));
+  width:min(26vh,112px);height:min(26vh,112px);box-sizing:border-box;border:2px solid #d3fffac4;
+  border-radius:50%;background:radial-gradient(closest-side,#d3fffaaa 43%,#0b273f52 46%);box-shadow:0 2px 10px #001a2850}
+.movingStick #stickZone::before{display:none}
+#hint{bottom:calc(32px + var(--sb));font-size:13px}
+#toast{top:calc(28% + env(safe-area-inset-top));max-width:52vw;padding:7px 14px;font-size:13px}
+#storyChip{right:auto;left:calc(10px + var(--sl));top:calc(122px + env(safe-area-inset-top));z-index:10}
+#acts{flex-flow:row-reverse wrap;max-width:176px;gap:8px}
+#acts .act{height:56px;width:56px}
+#acts .act.buy{width:auto}
+#acts .act.sm{height:50px;width:50px}
+#chipGrid{left:calc(122px + var(--sl));grid-template-columns:repeat(3,auto);grid-template-rows:auto}
+#chipGrid button.chip{padding:5px 9px;font-size:12px}
+#mapBtn{display:none}
+#mapWrap{min-width:44px;min-height:44px}
+#wpnChip{top:calc(64px + env(safe-area-inset-top));left:calc(124px + var(--sl));right:auto}
+#btnE{border-color:#65ffdb;background:#08575dd9}
+#navArrow{max-width:39vw}
+@media(max-width:680px) and (orientation:landscape){
+ #topLeft{gap:4px}#money{font-size:14px}#hpBar{width:40px}#hp{gap:4px}
+ #chipGrid{left:calc(100px + var(--sl))}
+ #chipGrid button.chip{font-size:11px;padding:3px 6px}
+ #mapWrap,#map{width:82px;height:82px}
+ #storyChip{top:calc(98px + env(safe-area-inset-top))}
+ #wpnChip{top:calc(62px + env(safe-area-inset-top));left:calc(105px + var(--sl))}
+ #hint{max-width:35vw;bottom:calc(18px + var(--sb))}
+ #acts{max-width:138px}
+ #driveMeter{bottom:calc(5px + var(--sb))}
+ .atWheel #navArrow{max-width:30vw}
+ .atWheel #prayer{left:43%}
+}
+/* Separate the route, the clock and status messages even on a 320 px display. */
+#prayer{top:calc(10px + env(safe-area-inset-top));min-height:34px;pointer-events:none;white-space:nowrap}
+#navArrow{top:calc(55px + env(safe-area-inset-top))}
+#toast{top:calc(101px + env(safe-area-inset-top));max-width:50vw;width:max-content}
+#hud:has(#task:not(.hide)) #prayer{display:none}
+.atWheel #task{max-width:35vw}
+#task{max-width:31vw}
+#ovCard .pausePanel .ovh{margin:0 0 4px}
+#ovCard .pausePanel .ovsub{margin:0 0 6px}
+.pausePanel .ovh h2{font:700 17px/1.45 BelalKufi,system-ui}
+.pausePanel .ovh .x{min-width:44px;min-height:44px}
+.pauseGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+#ovCard .pausePanel .pauseGrid .big{margin:0;min-height:46px;line-height:1.35;padding:6px 10px;font-size:14px}
+.pauseGrid #garage{grid-column:1/-1;padding:0 0 4px;flex-wrap:nowrap}
+#ovCard .pauseGrid #garage button{flex:1;max-width:55px}
+#ovCard .pausePanel #mResume{background:#57f4dd;color:#092832}
+#ovCard .pausePanel #mRace{border:1px solid #f3be70;color:#ffe2ac;background:#503122}
+#ovCard .pausePanel #mReset{color:#ffb6bb}
+@media(max-width:680px) and (orientation:landscape){
+  #prayer{font-size:11px;gap:3px;padding:3px 6px;max-width:19vw}
+  #prayer svg{width:12px}
+  #navArrow{top:calc(52px + env(safe-area-inset-top));font-size:12px;max-width:34vw}
+  #task{top:calc(55px + env(safe-area-inset-top));font-size:11px;max-width:40vw}
+  .atWheel #task{top:calc(10px + env(safe-area-inset-top));left:43%}
+  #ovCard:has(.pausePanel){padding:10px 14px}
+  #ovCard .pausePanel .pauseGrid .big{font-size:13px}
+  .pauseGrid{gap:6px}
+}
+#raceHud,#raceHint{position:fixed;left:50%;transform:translateX(-50%);pointer-events:none;
+  color:#fff;background:#041c2de6;border:1px solid #abcad266;z-index:12}
+#raceHud{top:calc(10px + env(safe-area-inset-top));border-radius:15px;padding:4px 12px 7px;
+  display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:center;min-width:126px}
+#raceHud b{font:800 italic 21px system-ui;font-variant-numeric:tabular-nums}
+#raceCount{font:800 14px system-ui;color:#ffe3a9}
+#raceHud i{display:block;background:#fff2;border-radius:4px;overflow:hidden;grid-column:1/-1}
+#raceBar{height:4px;display:block;background:#54f3d9;transform-origin:left}
+#raceHint{border-radius:12px;padding:7px 14px;font:700 14px system-ui;color:#66ffe1;top:calc(66px + env(safe-area-inset-top))}
+#raceHint.missed{color:#ffd084}
+.racing #prayer,.racing #drvExit,.racing #musicBtn,.racing #labels,.racing #navArrow,.racing #mPhone,.racing #mReset{display:none!important}
+.racing #mapWrap{pointer-events:none}
+#ovCard .raceCard h2{color:#ffe3a9}
+#ovCard .raceCard #startRace,#ovCard .raceCard #raceAgain{background:#57f4dd;color:#092832}
+#ovCard .raceCard .big{margin:0;padding:8px;min-height:44px}
+.raceCard .ovh{margin-bottom:0}
+#raceHere{margin:0}
+@media(max-width:680px){
+  #raceHud{left:44%}
+  #raceHint{font-size:12px;top:calc(62px + env(safe-area-inset-top))}
+}
+#bmTop button.chip{background:#12313e;color:#e5f8ff;min-height:44px;border:1px solid #8cbcca80;padding:6px 14px}
+#bmTop #bmPlacesBtn{background:#57f4dd;color:#082634}
+#bmHint{bottom:calc(4px + var(--sb));white-space:nowrap;font-size:12px}
+#bmDest{pointer-events:none}
+#plTabs{touch-action:pan-x}
+#plList{touch-action:pan-y}
+#plList .plrow,.pltab{min-height:44px}
+#bmGo,#bmCancel{min-height:44px}
+#bmCard{max-width:94vw}
+@media(max-height:350px){
+  #bmHint{padding:6px 10px;font-size:11px}
+  #bmTop button.chip{font-size:12px}
+}
+#navArrow{gap:6px}
+#navDist{flex-shrink:0;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+#navTxt{min-width:0;color:#f2e6ff}
+#ovCard #resetOK{background:#722530;color:#fff}
+#ovCard #resetCancel{background:#57f4dd;color:#092832}
+@media(max-width:680px) and (orientation:landscape){
+  #navArrow,.atWheel #navArrow{padding:6px 8px;gap:5px;max-width:34vw}
+  #navArrow svg{width:18px}
+}

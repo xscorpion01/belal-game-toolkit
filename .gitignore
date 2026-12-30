@@ -1,2 +1,10 @@
 .DS_Store
 Thumbs.db
+
+*.idsig
+*.jks
+*.p12
+*.keystore
+__pycache__/
+
+/screenshots/

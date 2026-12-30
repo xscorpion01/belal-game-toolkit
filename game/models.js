@@ -183,5 +183,25 @@ const BelalModels = (function(){
       part(rim,side,.37,-1.44,0,car.rimAngle||0);
     }
   }
-  return {drawCar,paints,color};
+  // Append a cached prop using the city's normal position, normal and colour layout.
+  const scenery={taxi,palm,lighthouse,sailboat};
+  function place(buf,name,x,y,z,angle=0,scale=1){
+    const v=model(scenery[name]), c=cos(angle), s=sin(angle);
+    buf.need(v.length/12*10);
+    const a=buf.a;
+    let j=buf.n;
+    for(let i=0;i<v.length;i+=12){
+      a[j++]=x+scale*(v[i]*c+v[i+2]*s);
+      a[j++]=y+scale*v[i+1];
+      a[j++]=z+scale*(v[i+2]*c-v[i]*s);
+      a[j++]=v[i+3]*c+v[i+5]*s;
+      a[j++]=v[i+4];
+      a[j++]=v[i+5]*c-v[i+3]*s;
+      const glow=v[i+9]===LIGHT?1.45:1;
+      for(let k=0;k<3;k++)a[j++]=v[i+6+k]*glow/255;
+      a[j++]=v[i+9]===GLASS?.88:.14;
+    }
+    buf.n=j;
+  }
+  return {drawCar,paints,color,place};
 })();
