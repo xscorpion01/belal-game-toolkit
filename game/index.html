@@ -1890,7 +1890,10 @@ function rndW(a,b){return a+wrnd()*(b-a);}
 /* ============================ world constants ============================ */
 var GOODS=[[0.86,0.22,0.20],[0.20,0.52,0.86],[0.92,0.78,0.24],[0.28,0.72,0.44],
            [0.78,0.34,0.72],[0.94,0.94,0.90],[0.90,0.56,0.22],[0.34,0.36,0.40]];
-var SP=66, RW=13, RW2=RW/2, HALF=6, GRID=2*HALF+1, BLK=SP-RW, SPAN=HALF*SP;
+/* the map is a grid of HALF*2+1 blocks each way. ?half=N overrides it so the cost of a
+   bigger world can be measured instead of guessed; without the flag nothing changes. */
+var HALF_Q=(function(){var m=/[?&]half=(\d+)/.exec(location.search);return m?Math.max(2,Math.min(16,+m[1])):0;})();
+var SP=66, RW=13, RW2=RW/2, HALF=(HALF_Q||6), GRID=2*HALF+1, BLK=SP-RW, SPAN=HALF*SP;
 /* lane centre, measured from the road's centre line. it was 3.3, which left 2.1 m between a
    traffic car and the kerb-parked row at 5.42: two 2 m wide cars shared road at the mirrors and
    he saw them as one car standing in another. 3.0 gives 0.22 m of clear air. */
