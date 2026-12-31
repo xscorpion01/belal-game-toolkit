@@ -11,7 +11,12 @@ import path from 'node:path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const template = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8');
-const main = fs.readFileSync(path.join(root, 'src/main.js'), 'utf8');
+/* the game script is split along its section seams; the parts are concatenated in
+   filename order, which reproduces the one script the page runs. */
+const partsDir = path.join(root, 'src/main');
+const parts = fs.readdirSync(partsDir).filter((f) => f.endsWith('.js')).sort();
+if (!parts.length) { console.error('src/main has no .js parts'); process.exit(2); }
+const main = parts.map((f) => fs.readFileSync(path.join(partsDir, f), 'utf8')).join('');
 const MARK = '<!--BUILD:MAIN_JS-->';
 
 if (!template.includes(MARK)) {
@@ -19,6 +24,7 @@ if (!template.includes(MARK)) {
   process.exit(2);
 }
 const out = template.split(MARK).join(main);
+const partCount = parts.length;
 const target = path.join(root, 'game/index.html');
 
 if (process.argv.includes('--check')) {
@@ -27,5 +33,5 @@ if (process.argv.includes('--check')) {
   console.log('game/index.html matches src/');
 } else {
   fs.writeFileSync(target, out);
-  console.log('built game/index.html (' + out.length + ' chars)');
+  console.log('built game/index.html (' + out.length + ' chars from ' + partCount + ' parts)');
 }
