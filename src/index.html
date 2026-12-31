@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>شوارع بلال · GTA IB Arab</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b1020;color:#fff;
+  font-family:system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Kufi Arabic",sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#8fc4e8}
+
+#wpnBtn{pointer-events:auto;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:900;
+  background:rgba(20,26,48,.8);border:1px solid rgba(255,255,255,.28);color:#fff}
+#stars{position:absolute;top:calc(96px + env(safe-area-inset-top));inset-inline-start:12px;gap:2px;color:#ffd633;font-size:16px;letter-spacing:1px}
+#stars b{font-weight:900;opacity:.22}
+#stars b.on{opacity:1;text-shadow:0 0 6px rgba(255,214,51,.8)}
+#wpnChip{position:absolute;top:calc(52px + env(safe-area-inset-top));inset-inline-end:12px;
+  background:rgba(16,22,40,.85);border:1px solid rgba(120,200,255,.5);color:#dff1ff;font-size:12px;font-weight:800}
+#dpad{position:fixed;left:calc(12px + var(--sl));top:auto;bottom:calc(6px + env(safe-area-inset-bottom));transform:none;z-index:11;display:none;
+  grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:0;opacity:.95}
+#dpad button svg{width:16px;height:16px;fill:currentColor}
+#dpad button{border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(14,20,38,.72);
+  color:#fff;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#dpad button:active{background:rgba(70,120,220,.85)}
+#dpad .sp{visibility:hidden}
+
+#dpad button{border-color:rgba(120,200,255,.5)}
+#wpn{position:fixed;inset:0;z-index:16;background:rgba(6,10,20,.94);display:flex;align-items:center;justify-content:center}
+#wpnWrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:min(92vw,410px);padding:14px}
+.wpw{width:118px;height:118px;border-radius:20px;background:rgba(22,30,52,.95);border:2px solid rgba(255,255,255,.18);
+  color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:900}
+.wpw.on{border-color:#5ad2ff;box-shadow:0 0 0 3px rgba(90,210,255,.35)}
+.wpw svg{width:38px;height:38px}
+#wpnTop{position:absolute;top:calc(10px + env(safe-area-inset-top));inset-inline:12px;display:flex;justify-content:space-between;align-items:center}
+#phone{position:fixed;inset:0;z-index:16;background:rgba(4,8,16,.92);display:flex;align-items:center;justify-content:center}
+#phBody{width:min(94vw,430px);height:min(88vh,720px);border-radius:26px;background:#0d1220;border:2px solid #2a3552;
+  overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#phTop{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:11px;
+  font-weight:900;color:#cfe0ff;background:#0a0f1c}
+#phScreen{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;background:linear-gradient(160deg,#131a2c,#0b1120);-webkit-overflow-scrolling:touch}
+.phgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:14px}
+.phapp{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:10px;font-weight:800;color:#dfe8ff}
+.phapp .ic{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.phapp .ic svg{width:25px;height:25px;fill:currentColor}
+.phapp .lb{font-size:10.5px;font-weight:800;color:#dfe8ff}
+.phapp{background:none;border:0}
+.phrow{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.07);color:#e6eeff;font-size:13px}
+.phrow .av{width:34px;height:34px;border-radius:50%;background:#2a3552;display:flex;align-items:center;justify-content:center;font-weight:900}
+.reel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  color:#fff;font-weight:900;text-align:center;padding:20px}
+.reel .big{font-size:56px}
+.phbar{height:44px;display:flex;align-items:center;justify-content:center;gap:18px;background:#0a0f1c;color:#9fb2d8;font-size:11px;font-weight:800}
+.phbtn{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:8px 12px;font-size:12px;font-weight:900}
+/* safe area: nothing may sit under a notch or off the edge on any phone shape */
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;
+  padding:var(--st) var(--sr) var(--sb) var(--sl)}
+#fps{position:fixed;right:8px;bottom:8px;z-index:40;font:600 11px/1.2 system-ui,sans-serif;color:rgba(220,235,255,.62);background:rgba(8,12,22,.42);padding:3px 6px;border-radius:6px;pointer-events:none;letter-spacing:.02em}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(10,14,28,.62);
+  border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:7px 12px;
+  font-size:14px;font-weight:800;letter-spacing:.2px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  box-shadow:0 4px 14px rgba(0,0,0,.28)}
+#topLeft{position:absolute;top:calc(10px + env(safe-area-inset-top));inset-inline-start:12px;
+  display:flex;align-items:center;gap:7px}
+#money{position:static;font-size:17px;color:#8ef7a8}
+#money.neg{color:#ff8b8b}
+#hp{gap:6px;font-size:12px;font-weight:900;padding:6px 10px}
+#hp .ic{width:15px;height:15px;color:#ff6b6b}
+#hpBar{width:66px;height:9px;border-radius:6px;background:rgba(255,255,255,.16);overflow:hidden;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
+#hpFill{height:100%;width:100%;background:#57e39b;border-radius:6px;
+  transition:width .16s linear,background .25s linear}
+#hp.low{animation:hpwarn .9s infinite}
+@keyframes hpwarn{0%,100%{box-shadow:0 0 0 rgba(255,60,60,0)}50%{box-shadow:0 0 15px rgba(255,60,60,.8)}}
+#hurtFx{position:fixed;inset:0;z-index:11;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse at 50% 50%,rgba(120,0,0,0) 38%,rgba(150,0,0,.62) 100%)}
+#hospFx{position:fixed;inset:0;z-index:14;background:#05080e;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;color:#dff1ff;text-align:center;padding:24px}
+#hospFx .cross{width:74px;height:74px;border-radius:16px;background:#1aa15a;display:flex;
+  align-items:center;justify-content:center;box-shadow:0 0 34px rgba(26,161,90,.55)}
+#hospFx .cross i{display:block;background:#fff;border-radius:3px}
+#hospFx .t1{font-size:22px;font-weight:900}
+#hospFx .t2{font-size:13px;font-weight:800;opacity:.72}
+#topright{position:absolute;z-index:9;top:calc(10px + env(safe-area-inset-top));inset-inline-end:12px;
+  display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#menuBtn{position:fixed;z-index:9;top:calc(58px + env(safe-area-inset-top));inset-inline-start:12px;min-height:40px;padding:0 12px;pointer-events:auto;font-size:13px;background:rgba(14,20,38,.82);border:1px solid rgba(120,200,255,.45);color:#e8f4ff}
+#chipGrid{position:fixed;left:calc(130px + var(--sl));top:calc(10px + env(safe-area-inset-top));display:grid;
+  grid-template-columns:repeat(2,92px);grid-template-rows:44px 44px;gap:6px}
+#chipGrid button.chip{width:100%;min-height:44px;justify-content:center;font-size:13px}
+#chipGrid .chip{background:rgba(14,20,38,.82);border:1px solid rgba(120,200,255,.45);color:#e8f4ff}
+#chipGrid .chip:active{background:rgba(70,120,220,.9)}
+#stickBtn{display:none}
+
+button.chip{min-height:44px;min-width:44px;justify-content:center}
+#prayer{min-height:44px}
+#mapWrap{position:relative;width:104px;height:104px;border-radius:16px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.2);background:rgba(10,14,28,.6);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#map{width:104px;height:104px;display:block}
+#mapWrap{pointer-events:auto;touch-action:manipulation;cursor:pointer}
+#mapBtn{pointer-events:auto;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:900;
+  background:rgba(120,60,220,.85);border:1px solid rgba(200,160,255,.6);color:#fff}
+#wpChip{position:absolute;top:calc(108px + env(safe-area-inset-top));inset-inline-start:12px;
+  background:rgba(88,28,168,.92);border:1px solid rgba(190,140,255,.75);color:#f3e8ff;
+  font-size:13px;pointer-events:auto;max-width:min(56vw,360px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the way into the story: a chip he can see without being told, on every save, mid-story or not */
+/* below the version pill, not on top of it: at 108 the two were drawn on the same spot and the
+   pill ate the half of the chip that says what it is. */
+#storyChip{position:absolute;top:calc(178px + env(safe-area-inset-top));inset-inline-end:12px;
+  background:rgba(150,96,20,.94);border:1px solid rgba(255,214,140,.8);color:#fff4e0;
+  font-size:13px;font-weight:900;pointer-events:auto;cursor:pointer}
+#storyChip b{color:#ffe2a8}
+#storyMenu{position:fixed;inset:0;z-index:84;display:flex;align-items:center;justify-content:center;
+  background:rgba(4,8,16,.72)}
+#storyMenu.hide{display:none}
+#smCard{width:min(88vw,420px);background:rgba(14,18,30,.97);border:1px solid rgba(255,214,140,.55);
+  border-radius:16px;padding:16px 16px 12px;color:#f4efe4;direction:rtl;text-align:center;
+  box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#smTitle{font-size:19px;font-weight:900;color:#ffd98a;margin-bottom:6px}
+#smBody{font-size:15px;line-height:1.6;color:#e6e0d2;margin-bottom:12px}
+#smCard button{display:block;width:100%;margin:7px 0 0;padding:12px 10px;border-radius:11px;border:0;
+  font:800 16px/1 system-ui,sans-serif;color:#fff;background:#2f6b46}
+#smCard button.alt{background:#3a4054}
+#smCard button.x{background:rgba(255,255,255,.10);color:#e8eef7;font-weight:800;padding:10px;margin-top:10px}
+#wpX{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:9px;padding:2px 7px;font-size:13px;font-weight:900;margin-inline-start:6px}
+#bm{position:fixed;inset:0;z-index:15;background:rgba(6,10,20,.97)}
+#bmCanvas{position:absolute;inset:0;display:block;touch-action:none}
+/* the one name the map keeps: the place he picked. a DOM pill, so the Arabic joins properly -
+   the canvas cannot shape text, and every other name now lives in the places list instead. */
+#bmDest{position:absolute;z-index:2;transform:translate(-50%,-165%);pointer-events:none;white-space:nowrap;
+  font-size:13px;font-weight:900;padding:5px 11px;border-radius:999px;color:#fff;
+  background:rgba(140,60,220,.96);border:1px solid rgba(255,255,255,.6);box-shadow:0 3px 12px rgba(0,0,0,.5)}
+#bmTop{position:absolute;top:calc(8px + env(safe-area-inset-top));inset-inline:10px;display:flex;
+  align-items:center;justify-content:space-between;pointer-events:none}
+#bmTop .chip{pointer-events:auto;font-size:13px}
+#bmPlaces{position:absolute;top:calc(58px + env(safe-area-inset-top));bottom:calc(14px + env(safe-area-inset-bottom));inset-inline:10px;z-index:3;
+  display:flex;flex-direction:column;background:rgba(10,14,28,.97);border:1px solid rgba(180,130,255,.45);border-radius:18px;overflow:hidden}
+#plTabs{display:flex;gap:6px;padding:8px;overflow-x:auto;border-bottom:1px solid rgba(255,255,255,.10)}
+.pltab{flex:0 0 auto;font-size:12px;font-weight:900;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.07);color:#dbe6ff}
+.pltab.on{background:rgba(168,85,247,.30);border-color:rgba(200,160,255,.75);color:#fff}
+#plList{flex:1;overflow-y:auto;padding:6px 8px 14px}
+.plrow{display:flex;align-items:center;gap:10px;padding:12px 10px;border-radius:12px;background:rgba(255,255,255,.045);margin:6px 0;cursor:pointer}
+.plrow:active{background:rgba(168,85,247,.28)}
+.plrow i{width:13px;height:13px;border-radius:50%;flex:0 0 auto}
+.plrow b{font-size:14px;font-weight:800;color:#fff;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plrow span{font-size:12px;color:#c9b6ff;font-weight:800}
+#navArrow{position:fixed;z-index:9;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:72vw;white-space:nowrap;
+  display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:14px;background:rgba(88,28,168,.86);
+  border:1px solid rgba(190,140,255,.7);color:#f3e8ff;font-size:13px;font-weight:900;pointer-events:none}
+#navArrow svg{width:22px;height:22px;display:block;flex:0 0 auto;transition:transform .12s linear}
+#navTxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bmHint{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;
+  transform:translateX(-50%);font-size:12px;opacity:.8;pointer-events:none;white-space:nowrap}
+#bmCard{position:absolute;bottom:calc(54px + env(safe-area-inset-bottom));left:50%;
+  transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;
+  background:rgba(24,16,44,.96);border:1px solid rgba(180,130,255,.55);box-shadow:0 10px 30px rgba(0,0,0,.5);
+  pointer-events:auto;max-width:94vw}
+#bmName{font-size:15px;font-weight:900;color:#fff;white-space:nowrap;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+#bmDist{font-size:12px;font-weight:800;color:#d8b4fe;white-space:nowrap}
+#bmGo,#bmCancel,#bmClear{font-size:14px;font-weight:900;border-radius:14px;padding:11px 16px;border:0;color:#fff}
+#bmGo{background:#9333ea}
+#bmCancel{background:rgba(255,255,255,.16)}
+#bmClear{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.25)}
+/* the HUD copy is gone: it sat on the story chip and the player does not need a build number
+   under the map. the start screen still carries it. */
+#ver{display:none!important;font-size:11px;font-weight:800;opacity:.85;background:rgba(10,14,28,.6);border-radius:9px;padding:3px 8px;
+  border:1px solid rgba(255,255,255,.14)}
+#task{position:absolute;top:calc(10px + env(safe-area-inset-top));inset-inline-start:50%;transform:translateX(-50%);
+  max-width:min(52vw,420px);font-size:13px;line-height:1.35;text-align:center;white-space:normal}
+#hint{position:absolute;bottom:calc(104px + env(safe-area-inset-bottom));inset-inline-start:50%;transform:translateX(-50%);
+  font-size:14px;font-weight:800;background:rgba(16,22,40,.82);border-color:rgba(120,220,255,.35);color:#bfe9ff}
+.hide{display:none!important}
+.navsel{outline:3px solid #6ee7ff;outline-offset:2px;box-shadow:0 0 18px rgba(110,231,255,.55)}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:none;
+  font-size:11px;font-weight:800;padding:3px 8px;border-radius:9px;white-space:nowrap;
+  background:rgba(8,12,24,.72);border:1px solid rgba(255,255,255,.2);color:#fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.35);will-change:transform;display:none}
+.lbl.shop{background:rgba(255,122,184,.92);color:#2a0a17;border-color:rgba(255,255,255,.55)}
+.lbl.hyper{background:rgba(255,243,168,.94);color:#2a2600;border-color:rgba(255,255,255,.6)}
+.lbl.house{background:rgba(90,225,160,.9);color:#04220f;border-color:rgba(255,255,255,.5)}
+.lbl.job{background:rgba(120,170,255,.92);color:#05132e;border-color:rgba(255,255,255,.5)}
+.lbl.hosp{background:rgba(60,220,140,.94);color:#04220f;border-color:rgba(255,255,255,.55)}
+.lbl.you{background:rgba(255,255,255,.92);color:#111}
+#stickZone{position:fixed;left:0;bottom:0;width:46%;height:78%;z-index:12;touch-action:none;pointer-events:auto}
+#stickBase{position:fixed;width:120px;height:120px;border-radius:50%;z-index:7;
+  background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.14),rgba(255,255,255,.05) 60%,rgba(255,255,255,0) 70%);
+  border:2px solid rgba(255,255,255,.22);transform:translate(-50%,-50%);pointer-events:none}
+#stickKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;
+  background:rgba(255,255,255,.34);border:2px solid rgba(255,255,255,.5);transform:translate(-50%,-50%);
+  box-shadow:0 2px 10px rgba(0,0,0,.3)}
+#acts{position:fixed;right:calc(14px + var(--sr));left:auto;bottom:calc(16px + var(--sb));z-index:8;
+  display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.act{width:74px;height:74px;border-radius:50%;border:2px solid rgba(255,255,255,.42);
+  background:rgba(20,26,48,.72);color:#fff;font-size:16px;font-weight:900;backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.05;
+  box-shadow:0 4px 16px rgba(0,0,0,.35);pointer-events:auto}
+.act.sm{width:56px;height:56px;font-size:18px}
+.act.exit{background:rgba(180,40,60,.9);border-color:rgba(255,150,160,.8)}
+.act.buy{width:auto;min-width:104px;height:58px;border-radius:16px;padding:0 12px;gap:2px;background:rgba(28,150,84,.94);border-color:rgba(150,255,195,.85)}
+.act.buy .t{font-size:15px;font-weight:900}
+.act.buy .p{font-size:12px;font-weight:900;opacity:.88}
+.act:active{background:rgba(70,120,220,.85);transform:scale(.95)}
+.act .k{font-size:10px;font-weight:800;opacity:.7}
+@media (max-height:430px){#acts{gap:7px}.act{width:64px;height:64px}.act.sm{width:48px;height:48px}}
+@media (max-height:360px){#acts{gap:5px}.act{width:56px;height:56px}.act.sm{width:44px;height:44px;font-size:15px}
+  #drvR{gap:6px}#drvRow .dbtn{height:44px;font-size:12px;padding:0 12px}#thr{height:118px}#brkP{height:88px}}
+@media (max-width:760px){#drvL{gap:10px}.stb{width:68px;height:68px;border-radius:21px}
+  #drvPed{gap:10px}#thr{width:58px}#brkP{width:62px}}
+/* ---------- driving layout: steering left, pedals right ---------- */
+#drvL{position:fixed;left:calc(14px + var(--sl));bottom:calc(10px + var(--sb));z-index:12;
+  display:flex;flex-direction:column;align-items:flex-start;gap:10px;direction:ltr}
+#drvSteer{display:flex;gap:14px}
+#revP{width:66px;height:86px}
+#revP .fl{background:linear-gradient(180deg,rgba(150,185,255,.95),rgba(52,84,190,.92))}
+#wheelWrap{width:166px;height:166px;display:flex;align-items:center;justify-content:center;
+  touch-action:none;user-select:none;-webkit-user-select:none}
+#wheel{width:146px;height:146px;touch-action:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.45));
+  transition:transform .04s linear}
+#wheel svg{width:100%;height:100%;display:block}
+/* one housing, letters cut into it, the knob running in the gate: a gear lever, not a scrollbar */
+#gearBox{position:relative;width:104px;height:150px;border-radius:16px;
+  background:linear-gradient(180deg,rgba(12,16,26,.94),rgba(34,40,54,.94));
+  border:2px solid rgba(255,255,255,.34);
+  box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14);
+  touch-action:none;user-select:none;-webkit-user-select:none}
+#gearGate{position:absolute;left:62px;top:14px;bottom:14px;width:24px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(4,6,12,.96),rgba(46,52,68,.96));
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 3px 8px rgba(0,0,0,.75),0 0 0 1px rgba(0,0,0,.35)}
+#gearKnob{position:absolute;left:-5px;width:32px;height:28px;border-radius:10px;
+  background:linear-gradient(180deg,#f4f8ff,#8d9ab1 70%,#5d6a80);
+  border:2px solid rgba(255,255,255,.92);
+  box-shadow:0 3px 8px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.9);transition:top .10s ease}
+#gearLbls{position:absolute;left:6px;width:50px;top:12px;bottom:12px;display:flex;flex-direction:column;
+  align-items:center;justify-content:space-between;font-size:17px;font-weight:900;
+  letter-spacing:.5px;color:rgba(232,238,248,.86);text-shadow:0 1px 2px rgba(0,0,0,.85)}
+#gearLbls span.on{color:#ffd166;text-shadow:0 0 10px rgba(255,209,102,.9),0 1px 2px rgba(0,0,0,.9)}
+.stb{width:76px;height:76px;border-radius:24px;border:2px solid rgba(255,255,255,.45);
+  background:rgba(20,26,48,.74);color:#fff;display:flex;align-items:center;justify-content:center;
+  pointer-events:auto;touch-action:none;box-shadow:0 4px 16px rgba(0,0,0,.38);backdrop-filter:blur(6px)}
+.stb svg{width:34px;height:34px;fill:currentColor}
+.stb:active,.stb.on{background:rgba(70,120,220,.92);transform:scale(.96)}
+#drvR{position:fixed;right:calc(14px + var(--sr));bottom:calc(10px + var(--sb));z-index:12;
+  display:flex;flex-direction:column;align-items:flex-end;gap:9px;direction:ltr}
+#drvRow{display:flex;gap:10px}
+.dbtn{height:50px;padding:0 15px;border-radius:25px;border:2px solid rgba(255,255,255,.42);
+  background:rgba(20,26,48,.78);color:#fff;font-size:13px;font-weight:900;pointer-events:auto;
+  touch-action:none;display:flex;align-items:center;justify-content:center}
+.dbtn.on{background:rgba(255,176,32,.94);color:#241300;border-color:rgba(255,222,160,.95)}
+.dbtn.exit{background:rgba(180,40,60,.9);border-color:rgba(255,150,160,.8)}
+#drvPed{display:flex;align-items:flex-end;gap:14px}
+.pedal{position:relative;border-radius:12px;border:2px solid rgba(255,255,255,.45);
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.045) 0 1px,rgba(255,255,255,0) 1px 14px),
+    linear-gradient(180deg,rgba(34,42,70,.95),rgba(14,18,34,.95));
+  color:#eaf1ff;overflow:hidden;pointer-events:auto;touch-action:none;box-shadow:0 6px 18px rgba(0,0,0,.42)}
+/* the label owns a fixed band at the top of the bar and the fill lives in the track below it.
+   it used to float over the fill, so at 85% the white marker cut through the letters and at
+   100% there was no band left at all. the band is the same height at every value. */
+.pedal{display:flex;flex-direction:column;padding:0}
+.pedal .pl{position:relative;flex:0 0 auto;height:24px;line-height:24px;text-align:center;
+  font-size:11px;font-weight:900;padding:0 2px;background:rgba(12,16,30,.94);
+  border-bottom:1px solid rgba(255,255,255,.30);z-index:3;overflow:hidden}
+.pedal .trk{position:relative;flex:1 1 auto;overflow:hidden}
+.pedal .fl{position:absolute;left:0;right:0;bottom:0;height:0%;background:linear-gradient(180deg,rgba(96,235,150,.95),rgba(26,150,88,.92))}
+.pedal .pv{position:absolute;right:4px;bottom:3px;font-size:10px;font-weight:900;color:#fff;
+  text-shadow:0 1px 3px rgba(0,0,0,.85);direction:ltr;z-index:2}
+.pedal .mk{position:absolute;left:0;right:0;height:3px;background:#fff;opacity:0;box-shadow:0 0 6px rgba(255,255,255,.9);z-index:2}
+#thr{width:66px;height:136px}
+#brkP{width:70px;height:100px}
+#brkP .fl{background:linear-gradient(180deg,rgba(255,110,110,.95),rgba(180,30,50,.92))}
+.dbtn.nitro{background:linear-gradient(180deg,rgba(150,96,255,.94),rgba(84,42,180,.94));
+  border-color:rgba(212,180,255,.9)}
+.dbtn.nitro.on{background:linear-gradient(180deg,#ffe680,#ff9d2e);color:#2a1400;
+  border-color:#fff2c0;box-shadow:0 0 22px rgba(255,180,60,.75)}
+.dbtn.nitro.empty{opacity:.45}
+.pedal.on{border-color:rgba(255,255,255,.8)}
+#topright.driving #mapBtn,#topright.driving #aimBtn,#topright.driving #wpnBtn,#topright.driving #stickBtn{display:none}
+
+#start{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;text-align:center;padding:24px;
+  background:radial-gradient(circle at 50% 12%,#2b3f6b 0%,#10162b 55%,#070a14 100%)}
+#start h1{font-size:clamp(30px,9vw,54px);font-weight:900;letter-spacing:-.5px;
+  background:linear-gradient(180deg,#fff 20%,#ffcf6b 60%,#ff8a3d 100%);-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;filter:drop-shadow(0 6px 18px rgba(255,150,60,.35))}
+#start p{font-size:14px;opacity:.8;max-width:330px;line-height:1.6}
+#btnPlay{margin-top:6px;padding:16px 46px;border-radius:18px;border:0;font-size:20px;font-weight:900;color:#08130a;
+  background:linear-gradient(180deg,#9dfab2,#41d97a);box-shadow:0 10px 26px rgba(65,217,122,.35)}
+#btnLang2{padding:11px 26px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);
+  color:#fff;font-size:14px;font-weight:800}
+.tiny{font-size:11px;opacity:.55;font-weight:700}
+/* ---------------- TV overlay ---------------- */
+#ovCard.tvcard{width:min(760px,94vw);padding:0;background:#05070c;overflow:hidden;border-radius:18px}
+#tvWrap{display:flex;flex-direction:column;width:100%}
+#tvTop{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:#0a0f1c;color:#cfe0ff;font-size:12px;font-weight:900}
+#tvScr{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000}
+#tvBar{display:flex;align-items:center;justify-content:center;gap:14px;padding:8px;background:#0a0f1c}
+#tvIdx{color:#9fb2d8;font-size:12px;font-weight:900;min-width:44px;text-align:center;direction:ltr;unicode-bidi:isolate}
+.tvb{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:11px;padding:8px 14px;font-size:12.5px;font-weight:900}
+.tvs{position:absolute;inset:0;overflow:hidden}
+.tvscan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(0,0,0,.14) 0 1px,rgba(0,0,0,0) 1px 3px);
+  box-shadow:inset 0 0 6em rgba(0,0,0,.45)}
+/* news */
+.nback{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 0%,#1b3b7a,#0a1730 70%)}
+.nlogo{position:absolute;top:.5em;left:50%;transform:translateX(-50%);color:#8fb8ff;font-weight:900;font-size:1.05em;letter-spacing:.02em;opacity:.85}
+.nanchor{position:absolute;left:50%;bottom:25%;transform:translateX(-50%);height:60%;animation:tvbob 3.2s ease-in-out infinite}
+@keyframes tvbob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-.25em)}}
+.ndesk{position:absolute;left:19%;right:19%;bottom:12%;height:17%;border-radius:.5em .5em 0 0;
+  background:linear-gradient(180deg,#2a3f6e,#16233f);box-shadow:inset 0 .2em 0 rgba(255,255,255,.12)}
+.ndesk:after{content:'';position:absolute;left:10%;right:10%;top:.45em;height:.22em;border-radius:.2em;background:rgba(255,255,255,.18)}
+.nmic{position:absolute;left:50%;bottom:29%;width:.28em;height:1.5em;background:#20263a;margin-left:-.14em;border-radius:.14em}
+.nmic:after{content:'';position:absolute;left:50%;top:-.5em;width:.62em;height:.62em;margin-left:-.31em;border-radius:50%;background:#39415c;border:.1em solid #6a7492}
+.nlive{position:absolute;top:.55em;right:.7em;display:flex;align-items:center;gap:.35em;background:#c81f1f;color:#fff;
+  font-size:.72em;font-weight:900;padding:.22em .6em;border-radius:.5em}
+.nlive i{width:.5em;height:.5em;border-radius:50%;background:#fff;animation:tvpulse 1.1s infinite}
+@keyframes tvpulse{0%,100%{opacity:1}50%{opacity:.25}}
+.nlower{position:absolute;left:0;right:0;bottom:14%;display:flex;align-items:center;gap:.4em;background:rgba(6,10,22,.86);padding:.3em .5em}
+.ncat{background:#c81f1f;color:#fff;font-size:.72em;font-weight:900;padding:.18em .5em;border-radius:.35em;flex:0 0 auto}
+.hl{height:1.3em;overflow:hidden;flex:1}
+.hlIn{animation:tvhl 12s infinite}
+.hlIn div{height:1.3em;line-height:1.3em;font-size:1em;font-weight:900;color:#eaf1ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes tvhl{0%,28%{transform:translateY(0)}33%,61%{transform:translateY(-1.3em)}66%,94%{transform:translateY(-2.6em)}100%{transform:translateY(-3.9em)}}
+.ntick{position:absolute;left:0;right:0;bottom:0;height:14%;background:#0b1224;overflow:hidden;display:flex;align-items:center}
+.ntickIn{white-space:nowrap;font-size:.78em;font-weight:800;color:#9fd0ff;animation:tvticks 26s linear infinite}
+@keyframes tvticks{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+/* hero cartoon */
+.hsky{position:absolute;inset:0;background:linear-gradient(180deg,#1a1140,#4b2470 46%,#a4467a 70%,#e8834f)}
+.hsun{position:absolute;left:50%;bottom:22%;width:12em;height:12em;margin-left:-6em;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,228,150,.95) 0 22%,rgba(255,190,110,.35) 40%,rgba(255,190,110,0) 68%)}
+.hcity{position:absolute;left:0;right:0;bottom:24%;height:34%}
+.hb{position:absolute;bottom:0;background:#150e28;border-radius:.22em .22em 0 0;
+  background-image:radial-gradient(circle at .45em .45em,rgba(255,212,120,.85) .16em,rgba(0,0,0,0) .19em);
+  background-size:1.15em 1.15em;box-shadow:inset 0 0 0 .08em rgba(255,255,255,.05)}
+.hground{position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(180deg,#33244f,#1b1330)}
+.hroad{position:absolute;left:0;right:0;bottom:0;height:11%;background:#241b38}
+.hroad:after{content:'';position:absolute;left:0;right:0;top:50%;height:.14em;background:repeating-linear-gradient(90deg,rgba(255,209,102,.9) 0 1.1em,rgba(0,0,0,0) 1.1em 2.8em)}
+.hglow{position:absolute;left:50%;bottom:16%;width:16em;height:16em;margin-left:-8em;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,224,130,.5),rgba(255,224,130,0) 62%);animation:tvglow 5.5s ease-in-out infinite}
+@keyframes tvglow{0%,26%{opacity:.25;transform:scale(.8)}36%{opacity:1;transform:scale(1.15)}60%{opacity:.55;transform:scale(1)}100%{opacity:.25;transform:scale(.8)}}
+.hboy{position:absolute;left:50%;bottom:9%;height:40%;margin-left:-4.6em;animation:tvboy 5.5s ease-in-out infinite}
+@keyframes tvboy{0%,26%{opacity:1;transform:scale(1)}30%{opacity:1;transform:scale(1.05)}34%,100%{opacity:0;transform:scale(.9)}}
+.hhero{position:absolute;left:50%;bottom:8%;height:50%;margin-left:-5.2em;opacity:0;animation:tvhero 5.5s ease-in-out infinite}
+@keyframes tvhero{0%,32%{opacity:0;transform:translateY(1.2em) scale(.9)}38%{opacity:1;transform:translateY(0) scale(1.04)}
+  46%,100%{opacity:1;transform:translateY(0) scale(1)}}
+.hflash{position:absolute;inset:0;background:radial-gradient(circle at 50% 62%,#fff,rgba(255,255,255,0) 55%);opacity:0;animation:tvflash 5.5s ease-in-out infinite}
+@keyframes tvflash{0%,28%{opacity:0}32%{opacity:.95}36%{opacity:0}100%{opacity:0}}
+.hcap{position:absolute;left:0;right:0;top:12%;text-align:center;font-size:1.15em;font-weight:900;color:#ffe9a8;
+  text-shadow:0 .08em .3em rgba(0,0,0,.6);opacity:0;animation:tvcap 5.5s ease-in-out infinite}
+@keyframes tvcap{0%,40%{opacity:0;transform:translateY(.5em)}46%,70%{opacity:1;transform:translateY(0)}76%,100%{opacity:0}}
+.htitle{position:absolute;left:0;right:0;bottom:1%;text-align:center;font-size:.8em;font-weight:900;color:#fff;
+  letter-spacing:.04em;background:rgba(10,6,20,.5);padding:.2em 0}
+/* dog cartoon */
+.dsky{position:absolute;inset:0;background:linear-gradient(180deg,#79c9f5,#bfe8ff 62%,#d9f4ff)}
+.dsun{position:absolute;right:12%;top:8%;width:5em;height:5em;border-radius:50%;background:#ffe07a;box-shadow:0 0 3em rgba(255,224,122,.85)}
+.dcloud{position:absolute;height:2.2em;border-radius:2em;background:#fff;opacity:.92}
+.d1{top:12%;left:12%;width:6em;animation:tvd1 22s linear infinite}
+.d2{top:24%;left:55%;width:4.2em;animation:tvd2 30s linear infinite}
+@keyframes tvd1{from{transform:translateX(-4em)}to{transform:translateX(34em)}}
+@keyframes tvd2{from{transform:translateX(2em)}to{transform:translateX(40em)}}
+.dgrass{position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,#7ecb63,#4e9a3c)}
+.dtree{position:absolute;bottom:24%;width:1.5em;height:5.4em;background:#7a4f2a;border-radius:.5em}
+.dt1{left:7%}.dt2{right:8%;height:4.6em}
+.dtree:after{content:'';position:absolute;left:50%;top:-3.1em;width:5em;height:5em;margin-left:-2.5em;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#63b84a,#2f7a34)}
+.dboy{position:absolute;left:26%;bottom:8%;height:44%}
+.ddog{position:absolute;left:52%;bottom:7%;height:36%}
+.dwag{transform-origin:22px 60px;animation:tvwag 1.6s ease-in-out infinite}
+@keyframes tvwag{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg)}}
+.bub{position:absolute;max-width:34%;background:#fff;color:#182338;font-size:.82em;font-weight:900;
+  padding:.45em .7em;border-radius:.9em;box-shadow:0 .15em .4em rgba(0,0,0,.18)}
+.b1{left:6%;top:12%;animation:tvb1 7s ease-in-out infinite}
+.b2{right:6%;top:34%;animation:tvb2 7s ease-in-out infinite}
+@keyframes tvb1{0%,4%{opacity:0;transform:translateY(.4em)}10%,44%{opacity:1;transform:translateY(0)}52%,100%{opacity:0;transform:translateY(.4em)}}
+@keyframes tvb2{0%,52%{opacity:0;transform:translateY(.4em)}58%,92%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(.4em)}}
+.dtitle{position:absolute;left:0;right:0;bottom:1%;text-align:center;font-size:.8em;font-weight:900;color:#0f3d1c;
+  background:rgba(255,255,255,.55);padding:.2em 0}
+#overlay{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;padding:14px;
+  background:rgba(4,7,14,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#ovCard{width:min(560px,96vw);max-height:92vh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  background:linear-gradient(180deg,rgba(24,32,56,.98),rgba(12,17,32,.98));border:1px solid rgba(255,255,255,.16);
+  border-radius:20px;padding:18px 16px 16px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.ovh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 12px}
+.ovh h2{font-size:19px;font-weight:900;line-height:1.3;padding:2px 0 0}
+.ovsub{font-size:12px;opacity:.7;margin-bottom:10px;line-height:1.5}
+.x{width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);
+  color:#fff;font-size:17px;font-weight:900;flex:0 0 auto}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-radius:14px;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);margin-bottom:8px}
+.row .nm{font-size:14px;font-weight:800}
+.row .ds{font-size:11px;opacity:.65;margin-top:2px}
+.buy{padding:9px 14px;border-radius:12px;border:0;font-size:13px;font-weight:900;color:#06210f;
+  background:linear-gradient(180deg,#9dfab2,#41d97a);flex:0 0 auto}
+.buy:disabled{background:rgba(255,255,255,.16);color:rgba(255,255,255,.5)}
+.big{width:100%;padding:13px;border-radius:14px;border:0;font-size:15px;font-weight:900;color:#06210f;
+  background:linear-gradient(180deg,#9dfab2,#41d97a);margin-top:4px}
+.big.blue{background:linear-gradient(180deg,#9ed4ff,#4aa8f0);color:#04203a}
+.big.gray{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.2)}
+#rotHint{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  background:rgba(6,9,18,.92);text-align:center;padding:24px;font-size:18px;font-weight:900;line-height:1.7}
+#rotHint .ph{font-size:52px;transform:rotate(0deg);animation:rot 1.8s ease-in-out infinite}
+@keyframes rot{0%,40%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+#btnFs{padding:12px 24px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);
+  color:#fff;font-size:14px;font-weight:900}
+#toast{position:fixed;left:50%;top:22%;transform:translate(-50%,0);z-index:12;pointer-events:none;
+  background:rgba(8,14,28,.88);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:10px 16px;
+  font-size:15px;font-weight:900;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:opacity .25s;text-align:center}
+#prayer{position:fixed;top:52px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:900;display:flex;align-items:center;gap:5px;
+  background:rgba(10,26,24,.72);border:1px solid rgba(120,220,190,.35);color:#bff6e2}
+#adhan{position:fixed;left:50%;top:8%;transform:translateX(-50%);z-index:13;pointer-events:none;
+  background:linear-gradient(180deg,rgba(10,44,38,.96),rgba(6,26,24,.96));border:1px solid rgba(120,230,190,.45);
+  border-radius:16px;padding:12px 22px;text-align:center;box-shadow:0 12px 34px rgba(0,0,0,.5);
+  animation:adIn .45s ease-out}
+@keyframes adIn{from{opacity:0;transform:translateX(-50%) translateY(-14px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+#adhan .aT{font-size:17px;font-weight:900;color:#d8ffe9}
+#adhan .aS{font-size:12px;opacity:.85;margin-top:3px}
+.ptable{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.prow{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:14px;font-weight:800}
+.prow .pn{flex:1}
+.prow .pt{font-family:ui-monospace,monospace;opacity:.9}
+.prow.next{background:rgba(60,200,150,.16);border-color:rgba(90,240,180,.45)}
+.prow.cur{opacity:.65}
+.prow .pb{font-size:10px;font-weight:900;color:#0a2a20;background:#7ff0bb;padding:2px 7px;border-radius:8px}
+.prayScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:26px 10px;text-align:center}
+.prayScreen .pEmoji{font-size:54px;animation:pFloat 2.4s ease-in-out infinite}
+@keyframes pFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.prayScreen .pBig{font-size:20px;font-weight:900}
+.prayScreen .pSub{font-size:12px;opacity:.7}
+.prayScreen .pBar{width:70%;height:8px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:8px}
+.prayScreen .pBar>div{height:100%;width:0;background:linear-gradient(90deg,#6ff0b6,#3ec98a);transition:width .1s linear}
+.ic{width:1.05em;height:1.05em;display:inline-block;vertical-align:-0.14em;fill:currentColor;flex:0 0 auto}
+.ic.lg{width:54px;height:54px}
+#money .ic{width:15px;height:15px}
+#btnRun .ic,#btnBrake .ic,#btnJump .ic{width:22px;height:22px}
+.prayScreen .pEmoji .ic{width:56px;height:56px;color:#8ef7c2}
+.lbl .ic{width:11px;height:11px;vertical-align:-1px}
+#roomChip{position:fixed;top:10px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:900;
+  background:rgba(12,20,36,.82);border:1px solid rgba(140,190,255,.35);color:#cfe4ff}
+#fps{position:fixed;bottom:calc(6px + var(--sb));inset-inline-start:50%;transform:translateX(-50%);z-index:9;font-size:10px;
+  font-weight:800;opacity:.45;pointer-events:none;font-family:ui-monospace,monospace}
+#aimBtn{pointer-events:auto;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:900;background:rgba(20,26,48,.8);border:1px solid rgba(255,255,255,.28);color:#fff}
+#aimBtn.on{background:rgba(255,196,60,.92);color:#20160a;border-color:#ffe9a8}
+#musicBtn{position:fixed;right:16px;top:98px;z-index:11;height:44px;padding:0 14px;border-radius:14px;display:flex;align-items:center;gap:8px;font:900 14px/1 system-ui,sans-serif;color:#eaf3ff;background:rgba(24,32,56,.78);border:1.5px solid rgba(120,190,255,.45);backdrop-filter:blur(6px)}
+#musicBtn .ic{width:18px;height:18px;fill:#8fd0ff}
+#vmLayer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:7}
+#reticle{position:fixed;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;pointer-events:none;z-index:40}
+#reticle:before,#reticle:after{content:'';position:absolute;background:rgba(255,255,255,.85);box-shadow:0 0 3px rgba(0,0,0,.7)}
+#reticle:before{left:50%;top:0;width:2px;height:16px;margin-left:-1px}
+#reticle:after{left:0;top:50%;height:2px;width:16px;margin-top:-1px}
+#reticle i{position:absolute;inset:12px;border:2px solid rgba(255,255,255,.9);border-radius:50%;box-shadow:0 0 3px rgba(0,0,0,.7)}
+</style>
+<script>
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && location.hostname!=='game.local'){
+  window.addEventListener('load',function(){try{navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}});
+}
+</script>
+<link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="rally.css">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="navArrow" class="hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 20 21l-8-4.2L4 21 12 2.6Z" fill="#e9d5ff"/></svg><span id="navTxt"></span><b id="navDist"></b></div>
+<div id="labels"></div>
+<canvas id="vmLayer"></canvas>
+<div id="reticle" class="hide"><i></i></div>
+
+<div id="hud">
+  <div id="topLeft"><div id="money" class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><text x="12" y="16.6" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0a1e12" font-family="system-ui,sans-serif">$</text></svg><span id="moneyVal">0</span></div><div id="hp" class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2s-8.4-5.3-8.4-11.4A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.4 3.2c0 6.1-8.4 11.4-8.4 11.4Z"/></svg><span id="hpLbl">الدم</span><div id="hpBar"><div id="hpFill"></div></div></div></div>
+  <button id="menuBtn" class="chip" style="pointer-events:auto;font-size:13px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.4" width="18" height="2.4" rx="1.2"/><rect x="3" y="10.8" width="18" height="2.4" rx="1.2"/><rect x="3" y="16.2" width="18" height="2.4" rx="1.2"/></svg></button>
+<div id="topright">
+    <div id="mapWrap"><canvas id="map" width="208" height="208"></canvas></div>
+    <div id="ver">نسخة 1</div>
+<div id="chipGrid">
+    <button id="mapBtn" class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c-3.5 0-6.3 2.8-6.3 6.3 0 4.7 6.3 11.3 6.3 11.3s6.3-6.6 6.3-11.3c0-3.5-2.8-6.3-6.3-6.3Zm0 8.6a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8Z"/></svg><span id="mapBtnTxt">خريطة</span></button>
+    <button id="aimBtn" class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.6v4M12 17.4v4M2.6 12h4M17.4 12h4" stroke="currentColor" stroke-width="2"/></svg><span>سكوب</span></button>
+  <button id="wpnBtn" class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 9.4h11.6v3.2H8.6v1.8H6.4v-1.8H3.2V9.4Zm11.6 0 5.4-2.6v8.4l-5.4-2.6V9.4Z"/></svg><span id="wpnBtnTxt">أسلحة</span></button>
+    <button id="stickBtn" class="chip" style="pointer-events:auto;font-size:12px;gap:5px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 18 9.2l-1.7 1.7L13.1 7.7V20h-2.2V7.7L7.7 10.9 6 9.2l6-6Z"/></svg><span id="stickBtnTxt">عادي</span></button>
+
+</div>
+  </div>
+  <div id="prayer" class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8a5.4 5.4 0 0 0-5.4 5.4h10.8A5.4 5.4 0 0 0 12 2.8Z"/><path d="M5.4 9.6h13.2v10.1a1.3 1.3 0 0 1-1.3 1.3H6.7a1.3 1.3 0 0 1-1.3-1.3V9.6Z"/><rect x="18.9" y="6" width="2.4" height="15" rx="1.2"/><circle cx="20.1" cy="4.4" r="1.7"/></svg><span id="prayerTxt">--:--</span></div>
+  <div id="stars" class="chip hide"></div>
+  <div id="wpnChip" class="chip hide"></div>
+  <div id="wpChip" class="chip hide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c-3.5 0-6.3 2.8-6.3 6.3 0 4.7 6.3 11.3 6.3 11.3s6.3-6.6 6.3-11.3c0-3.5-2.8-6.3-6.3-6.3Zm0 8.6a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8Z"/></svg><span id="wpTxt"></span><button id="wpX">×</button></div>
+  <div id="roomChip" class="chip hide"></div>
+  <div id="task" class="chip hide"></div>
+  <button id="storyChip" type="button" class="chip hide">
+    <span id="storyTxt">القصة</span>
+    <span id="lastCard" style="display:none" aria-live="polite"><span id="lastLine"></span><span id="lastDawn"></span></span>
+  </button>
+  <div id="hint" class="chip hide"></div>
+</div>
+<div id="storyMenu" class="hide"><div id="smCard"><div id="smTitle">القصة</div><div id="smBody"></div><button id="smGo">كمّل من هنا</button><button id="smSkip" class="alt hide">تخطّى المشوار</button><button id="smClose" class="x">رجوع</button></div></div>
+<div id="stickZone"></div>
+<div id="stickBase" class="hide"><div id="stickKnob"></div></div>
+  <button id="musicBtn" class="hide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.6A3.4 3.4 0 1 0 14 16.6V7h5V3h-7Z"/></svg><span id="musicTxt">موسيقى</span></button>
+<div id="acts">
+  <button id="buyBtn" class="act buy hide"><span class="t">اشتري</span><span class="p" id="buyP">$0</span></button>
+  <button id="exitBtn" class="act exit hide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3.2H5.4A1.4 1.4 0 0 0 4 4.6v14.8A1.4 1.4 0 0 0 5.4 20.8H10v-2.2H6.2V5.4H10V3.2Zm4.6 3.1-1.5 1.6 2.9 3H9.4v2.2H16l-2.9 3 1.5 1.6 5.6-5.7-5.6-5.7Z"/></svg><span class="k">خروج</span></button>
+  <button id="btnAtk" class="act"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 10.4V6.6a1.6 1.6 0 0 1 3.2 0v3.1h.9V4.8a1.6 1.6 0 0 1 3.2 0v4.9h.9V5.8a1.6 1.6 0 0 1 3.2 0v7c0 4-2.6 6.9-6.4 6.9-3.4 0-5.8-2-7.2-5.2l-1-2.4a1.7 1.7 0 0 1 3-1.7l1.2 2z"/></svg></button>
+  <button id="btnE" class="act">E<span class="k" id="btnEk">تفاعل</span></button>
+  <button id="btnJump" class="act sm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4 20 12h-5v8.6H9V12H4L12 3.4Z"/></svg></button>
+  <button id="btnRun" class="act sm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 5.6 10.6 12l-7.2 6.4V5.6Zm9 0L19.6 12l-7.2 6.4V5.6Z"/></svg></button>
+  <button id="btnBrake" class="act sm hide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.4 2.6h7.2l5.8 5.8v7.2l-5.8 5.8H8.4l-5.8-5.8V8.4l5.8-5.8Z"/><rect x="6.4" y="10.7" width="11.2" height="2.6" rx="1.3" fill="#0b1020"/></svg></button>
+</div>
+<div id="overlay" class="hide"><div id="ovCard"></div></div>
+<div id="start">
+  <div id="launch">
+    <header>
+      <div class="mark">GTA IB ARAB</div>
+      <h1 id="brand">شوارع <strong>بلال</strong></h1>
+      <p id="startSub"></p>
+    </header>
+    <div id="loadError" class="hide">
+      <p id="loadStatus" role="alert"></p>
+      <button id="retryLoad" type="button" aria-describedby="loadStatus"></button>
+    </div>
+    <div id="buildInfo" class="hide" role="status" aria-live="polite">
+      <div class="buildText"><span id="buildLabel"></span><b dir="ltr" id="buildCount"></b></div>
+      <div id="buildTrack" role="progressbar" aria-labelledby="buildLabel" aria-valuemin="0" aria-valuemax="6"><i></i></div>
+    </div>
+    <button id="btnPlay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.5Q5 1 7.5 2.5l13 8q2 1.5 0 3l-13 8Q5 23 5 20.5z"/></svg><span id="storyPlay">ابدأ القصة</span></button>
+    <button id="roam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M3 17v-5l3-7h12l3 7v5H3zm1-7h16M5 17v2m14-2v2M6 13.5h2m8 0h2"/></svg><span id="roamText">جولة حرة</span></button>
+    <button id="rallyBtn"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 22V3Q9 1 13 4T21 4V15Q17 17 13 14T4 14"/><path stroke="none" fill="currentColor" d="M5 4h4v4H5zM9 8h4v5H9zM13 5h4v5h-4zM17 10h4v5h-4z"/></svg><span id="rallyText">رالي الأهرامات</span></button>
+    <div id="options">
+      <button id="quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="6" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg><span id="qualityText">متوازن</span></button>
+      <button id="btnLang2">English</button>
+    </div>
+  </div>
+  <div class="tiny" id="startVer">v110</div>
+</div>
+<div id="driveMeter" class="hide"><b>0</b><span>KM/H</span><i><em></em></i></div>
+<button id="rideAction" class="hide"></button>
+<section id="showroom" class="hide">
+  <div id="gStage">
+    <div class="gBar"><button id="gBack">رجوع</button><span id="gCaption">جراج بلال</span></div>
+    <canvas id="gCanvas" tabindex="0" aria-label="3D"></canvas>
+    <div id="gNav" dir="ltr"><button id="gLeft" aria-label="↺">❮</button><span id="gHint"></span><button id="gRight" aria-label="↻">❯</button></div>
+  </div>
+  <div id="gChoices"><h2 id="gTitle"></h2><div id="gTypes"><button id="gCoupe"></button><button id="gTruck"></button></div>
+    <div id="gPaint"></div><button id="gApply"></button>
+  </div>
+</section>
+<section id="rallyHud" class="hide" dir="ltr">
+  <div class="rankBox"><b id="rPosition">4</b><small>/ 4</small></div>
+  <div class="trackBox">
+    <div><b id="rTime">00:00.00</b><b id="rMeters"></b></div>
+    <div class="rRail"><i id="rProgress"></i><i id="rCar3"></i><i id="rCar2"></i><i id="rCar1"></i><i id="rCar0"></i></div>
+  </div>
+  <div id="rPad"></div><div id="rSignal"></div>
+</section>
+<div id="rotHint" class="hide"><div class="ph"><svg class="ic lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.4" y="2.2" width="11.2" height="19.6" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="10" y="18" width="4" height="1.5" rx=".75"/></svg></div><div id="rotTxt">لف الموبايل بالعرض</div><button id="btnFs">شاشة كاملة</button></div>
+<div id="adhan" class="hide"></div>
+<div id="dpad">
+  <button class="sp"></button><button id="dpUp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.4h10a2.4 2.4 0 0 1 2.4 2.4v14.4A2.4 2.4 0 0 1 17 21.6H7a2.4 2.4 0 0 1-2.4-2.4V4.8A2.4 2.4 0 0 1 7 2.4Zm0 2.2v11.6h10V4.6H7Zm3.2 13.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z"/></svg></button><button class="sp"></button>
+  <button id="dpLeft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 12 14 4.6v14.8L5.2 12Z"/></svg></button><button class="sp"></button><button id="dpRight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.8 12 10 19.4V4.6L18.8 12Z"/></svg></button>
+  <button class="sp"></button><button id="dpDown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 9.4h11.6v3.2H8.6v1.8H6.4v-1.8H3.2V9.4Zm11.6 0 5.4-2.6v8.4l-5.4-2.6V9.4Z"/></svg></button><button class="sp"></button>
+</div>
+<div id="drvL" class="hide">
+  <button id="revP" class="pedal" style="display:none"><span class="pl" id="revTxt">رجوع</span><div class="trk"><div class="fl" id="revFill"></div><div class="mk" id="revMark"></div><span class="pv" id="revPct" dir="ltr"></span></div></button>
+  <div id="drvSteer" style="display:none">
+    <button id="steerL" class="stb" aria-label="left"></button>
+    <button id="steerR" class="stb" aria-label="right"></button>
+  </div>
+  <!-- the wheel: one disc he keeps his finger on and turns, like a real wheel, instead of two
+       arrow buttons he has to let go of to change direction -->
+  <div id="wheelWrap">
+    <div id="wheel">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <!-- the rim used to be drawn wider than the box it lives in, so its outer edge was cut
+             into flats by the viewBox and read as an eleven-sided polygon. it fits now. -->
+        <circle cx="60" cy="60" r="51" fill="none" stroke="rgba(18,22,32,.95)" stroke-width="13"/>
+        <circle cx="60" cy="60" r="51" fill="none" stroke="rgba(200,210,225,.50)" stroke-width="1.6"/>
+        <circle cx="60" cy="60" r="44.5" fill="none" stroke="rgba(200,210,225,.22)" stroke-width="1.4"/>
+        <path d="M60 60 L60 11" stroke="rgba(26,30,42,.96)" stroke-width="12" stroke-linecap="round"/>
+        <path d="M60 60 L17.5 84.5" stroke="rgba(26,30,42,.96)" stroke-width="12" stroke-linecap="round"/>
+        <path d="M60 60 L102.5 84.5" stroke="rgba(26,30,42,.96)" stroke-width="12" stroke-linecap="round"/>
+        <path d="M60 60 L60 11" stroke="rgba(205,215,230,.30)" stroke-width="1.6"/>
+        <path d="M60 60 L17.5 84.5" stroke="rgba(205,215,230,.30)" stroke-width="1.6"/>
+        <path d="M60 60 L102.5 84.5" stroke="rgba(205,215,230,.30)" stroke-width="1.6"/>
+        <circle cx="60" cy="60" r="16" fill="rgba(34,40,54,.99)" stroke="rgba(205,215,230,.50)" stroke-width="1.8"/>
+        <circle cx="60" cy="60" r="4.6" fill="rgba(150,190,255,.9)"/>
+      </svg>
+    </div>
+  </div>
+</div>
+<div id="drvR" class="hide">
+  <div id="drvRow">
+    <button id="drvDrift" class="dbtn"><span id="driftTxt">دريفت</span></button>
+    <button id="drvNitro" class="dbtn nitro"><span id="nitroTxt">السرعة القصوى</span></button>
+    <button id="drvExit" class="dbtn exit"><span id="drvExitTxt">خروج</span></button>
+  </div>
+  <div id="drvPed">
+    <button id="brkP" class="pedal"><span class="pl" id="brkTxt">فرامل</span><div class="trk"><div class="fl" id="brkFill"></div><div class="mk" id="brkMark"></div><span class="pv" id="brkPct" dir="ltr"></span></div></button>
+    <!-- the gear lever: a gate with P R N D S cut into it and a knob he drags between them -->
+    <div id="gearBox" aria-label="gear">
+      <div id="gearGate">
+        <div id="gearKnob"></div>
+      </div>
+      <div id="gearLbls">
+        <span data-g="P">P</span><span data-g="R">R</span><span data-g="N">N</span><span data-g="D">D</span><span data-g="S">S</span>
+      </div>
+    </div>
+    <button id="thr" class="pedal"><span class="pl" id="thrTxt">بنزين</span><div class="trk"><div class="fl" id="thrFill"></div><div class="mk" id="thrMark"></div><span class="pv" id="thrPct" dir="ltr"></span></div></button>
+  </div>
+</div>
+<div id="wpn" class="hide"><div id="wpnTop"><div class="chip">الأسلحة</div><button id="wpnClose" class="chip" style="pointer-events:auto">إغلاق</button></div><div id="wpnWrap"></div></div>
+<div id="phone" class="hide"><div id="phBody">
+  <div id="phTop"><span id="phClock">١٢:٠٠</span><span>عالم المدينة</span><span id="phBat">٨٧٪</span></div>
+  <div id="phScreen"></div>
+  <div class="phbar"><span id="phHome">الرئيسية</span><span id="phBack">رجوع</span></div>
+</div></div>
+<div id="bm" class="hide">
+  <canvas id="bmCanvas"></canvas>
+  <div id="bmDest" class="hide"></div>
+  <div id="bmTop">
+    <div id="bmTitle" class="chip">الخريطة</div>
+    <div style="display:flex;gap:8px;pointer-events:auto">
+      <button id="bmPlacesBtn" class="chip">الأماكن</button>
+      <button id="bmClear" class="chip hide">إلغاء المسار</button>
+      <button id="bmClose" class="chip">إغلاق</button>
+    </div>
+  </div>
+  <div id="bmPlaces" class="hide">
+    <div id="plTabs"></div>
+    <div id="plList"></div>
+  </div>
+  <div id="bmHint" class="chip">اضغط على أي مكان في الخريطة تحدد مسار</div>
+  <div id="bmCard" class="hide">
+    <div><div id="bmName"></div><div id="bmDist"></div></div>
+    <button id="bmGo">روح هنا</button>
+    <button id="bmCancel">إلغاء</button>
+  </div>
+</div>
+<div id="hurtFx"></div>
+<div id="hospFx" class="hide"><div class="cross"><svg viewBox="0 0 24 24" style="width:46px;height:46px;fill:#fff"><path d="M9.4 3h5.2v6.4H21v5.2h-6.4V21H9.4v-6.4H3V9.4h6.4V3Z"/></svg></div><div class="t1" id="hospT1">اتنقلت المستشفى</div><div class="t2" id="hospT2">فلوسك وحاجاتك زي ما هي</div></div>
+<div id="toast" class="hide"></div>
+<div id="fps" class="hide"></div>
+<script src="mobile.js"></script>
+<script src="terrain.js"></script>
+<script src="mesh.js"></script>
+<script src="models.js"></script>
+<script src="corniche.js"></script>
+<script src="shift.js"></script>
+<script src="branch-choice.js"></script>
+<script src="last-ride.js"></script>
+<script src="rally.js"></script>
+<script src="rally-view.js"></script>
+<script src="rally-ui.js"></script>
+<script src="motor.js"></script>
+<script src="garage.js"></script>
+<div id="raceHud" class="hide" dir="ltr">
+  <b id="raceClock"></b><span id="raceCount"></span><i><em id="raceBar"></em></i>
+</div>
+<div id="raceHint" class="hide"></div>
+<script><!--BUILD:MAIN_JS--></script>
+</body>
+</html>

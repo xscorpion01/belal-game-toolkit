@@ -6,6 +6,7 @@ cd "$root"
 : "${ANDROID_JAR:?Set ANDROID_JAR to platforms/android-34/android.jar}"
 : "${KEYSTORE:?Set KEYSTORE to your .p12 or .jks signing key}"
 : "${KS_PASS:?Provide the keystore password in KS_PASS}"
+node tools/build-game.mjs
 mkdir -p releases
 stage=$(mktemp -d "$root/releases/.build-XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
