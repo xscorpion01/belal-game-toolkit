@@ -20,6 +20,29 @@
     try {localStorage.setItem(settingsKey,JSON.stringify({quality,arrows}));} catch(e) {}
   }
 
+  // WebView 74 on the x86 Android 10 emulator clamped a wide sum to
+  // INT_MAX when converting it back to an integer. Keep both halves in
+  // signed range, then combine the low 32 bits with shifts.
+  function add32(a,b) {
+    const low=(a & 65535)+(b & 65535);
+    const high=(a >> 16)+(b >> 16)+(low >> 16);
+    return (high << 16) | (low & 65535);
+  }
+
+  function unitFloat(value) {
+    return (value >>> 16)/65536 + (value & 65535)/4294967296;
+  }
+
+  // Main roads are multiples of three. A bad random source must never
+  // hang a launch. Distribute the fallback lanes over the whole map.
+  function sideStreet(count,carIndex,random) {
+    for(let tries=0;tries<16;tries++){
+      const lane=Math.floor(random()*count);
+      if(lane>0 && lane<count && lane%3!==0)return lane;
+    }
+    return 1+3*(carIndex%Math.ceil((count-1)/3));
+  }
+
   // Keep the original objects. Opening an apartment door flips .dis in place.
   function collisionGrid(boxes) {
     const cells=new Map(), side=10;
@@ -63,7 +86,7 @@
     return true;
   }
 
-  function cityIndex(gl,buf,stride) {
+  function* cityIndexSteps(gl,buf,stride) {
     const count=buf.n/stride;
     const stats={total:count,submitted:0,calls:0,shadow:0,tiles:0};
     const element=gl.getExtension('OES_element_index_uint') && gl.createBuffer();
@@ -80,6 +103,7 @@
     const bins=new Map(), tiles=[], ids=new Uint32Array(count/3);
     const a=buf.a, step=stride*3;
     for(let p=0,t=0;p<buf.n;p+=step,t++) {
+      if (t && (t & 16383)===0) yield .8*t/ids.length;
       const q=p+stride,r=q+stride;
       const x0=Math.min(a[p],a[q],a[r]), x1=Math.max(a[p],a[q],a[r]);
       const y0=Math.min(a[p+1],a[q+1],a[r+1]), y1=Math.max(a[p+1],a[q+1],a[r+1]);
@@ -87,7 +111,7 @@
       if(!Number.isFinite(x0+x1+y0+y1+z0+z1)) {ids[t]=0xffffffff;continue;}
       const size=Math.max(x1-x0,y1-y0,z1-z0);
       const level=size>45?2:size>7?1:0;
-      const width=[48,96,256][level];
+      const width=level===0?48:level===1?96:256;
       const key=(Math.floor((x0+x1)/(2*width))*65536+Math.floor((z0+z1)/(2*width)))*3+level;
       let b=bins.get(key);
       if(!b) {
@@ -104,6 +128,7 @@
     let offset=0;
     for(const b of tiles){b.first=b.next=offset;offset+=b.n;}
     for(let t=0;t<ids.length;t++){
+      if (t && (t & 65535)===0) yield .8+.2*t/ids.length;
       const b=tiles[ids[t]];
       if(!b) continue;
       indices[b.next++]=t*3;
@@ -135,8 +160,16 @@
     return {stats,draw};
   }
 
+  // Callers building a small map off screen can still use the synchronous API.
+  function cityIndex(gl,buf,stride) {
+    const steps=cityIndexSteps(gl,buf,stride);
+    let item;
+    do {item=steps.next();} while(!item.done);
+    return item.value;
+  }
+
   root.BelalMobile={
-    collisionGrid,cityIndex,visible,
+    collisionGrid,cityIndex,cityIndexSteps,visible,add32,unitFloat,sideStreet,
     get mode(){return modes[quality];},
     get arrows(){return arrows;},
     cycle(){quality=(quality+1)%modes.length;remember();},

@@ -1,5 +1,5 @@
 """Switch the WebView content between the two signed APKs with the same
-localStorage. Uses the packaged assets and the original v107 save writer."""
+localStorage. Uses the packaged assets and the original v107 or v108 save writer."""
 from pathlib import Path
 from urllib.parse import urlsplit
 from zipfile import ZipFile
@@ -10,7 +10,9 @@ import sys
 from playwright.sync_api import sync_playwright
 
 releases=Path(__file__).resolve().parents[1]/'releases'
-new=Path(sys.argv[1]) if len(sys.argv)>1 else releases/'BelalGame-v108.apk'
+new=Path(sys.argv[1]) if len(sys.argv)>1 else releases/'BelalGame-v109.apk'
+version=os.environ.get('UPGRADE_FROM','v107')
+assert version in ('v107','v108')
 base='https://game.local/index.html'
 out=Path(os.environ.get('SHOTS','screenshots'))
 out.mkdir(exist_ok=True)
@@ -36,12 +38,12 @@ def switch():
     global active
     active=updated
     page.goto(base)
-    page.wait_for_function("document.getElementById('startVer').textContent==='v108'")
+    page.wait_for_function("document.getElementById('startVer').textContent==='v109'")
 
 
 def check():
     page.goto(base)
-    assert page.locator('#startVer').inner_text()=='v107'
+    assert page.locator('#startVer').inner_text()==version
     page.tap('#quality')
     page.tap('#quality')
     page.tap('#roam')
@@ -52,13 +54,13 @@ def check():
     page.tap('#mHome')
     page.wait_for_selector('#btnPlay')
     original=slot('free.v1')
-    assert original['v']==6
+    assert original['v']==(6 if version=='v107' else 7)
     page.tap('#btnPlay')
     page.wait_for_function("GTA.qpNow().on")
     page.evaluate("for(let i=0;i<12&&GTA.qpNow().on;i++)GTA.qpSkip()")
     page.wait_for_function("!!GTA.wp()")
     story=slot('v1')
-    print('v107 wrote',story['story'],story['goal'],original['money'],flush=True)
+    print(version,'wrote',story['story'],story['goal'],original['money'],flush=True)
     switch()
     page.tap('#btnPlay')
     page.wait_for_function("!!GTA.wp()")
@@ -94,7 +96,7 @@ def check():
     print('Upgrade, saved story goal, two wallets, paint, active fare and quick rally OK',flush=True)
 
 
-with ZipFile(releases/'BelalGame-v107.apk') as original,ZipFile(new) as updated,sync_playwright() as pw:
+with ZipFile(releases/('BelalGame-'+version+'.apk')) as original,ZipFile(new) as updated,sync_playwright() as pw:
     active=original
     browser=pw.chromium.launch(executable_path=shutil.which('chromium'),
         args=['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage'])

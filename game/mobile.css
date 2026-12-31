@@ -31,7 +31,13 @@
 #startVer{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));
   font:700 12px system-ui;color:#fff;opacity:.9;letter-spacing:1px;text-shadow:0 1px 3px #000}
 #startSub{display:none}
-#loadStatus{position:absolute;bottom:4vh;right:5vw;width:min(36vw,380px);color:#fff;font-size:12px;text-shadow:0 1px 4px #000}
+#start.interrupted{z-index:4000}
+#start.interrupted #launch>button,#start.interrupted #options{display:none}
+#loadError{background:#051e2df0;padding:14px;border:1px solid #ffd28a75;border-radius:16px}
+#loadStatus{margin:0 0 12px;color:white;text-align:center;font:700 14px/1.7 BelalKufi,system-ui}
+#start #retryLoad{display:block;width:100%;border:0;border-radius:11px;background:#ffbd69;
+  color:#17252d;font-size:15px;min-height:48px}
+#start #retryLoad:focus-visible{outline:3px solid #57f4dd;outline-offset:3px}
 html[dir=rtl] #launch,html[dir=rtl] #loadStatus{direction:rtl}
 #start .mark{direction:ltr}
 html[dir=ltr] #start h1{font-family:system-ui,sans-serif;font-style:italic;letter-spacing:-.065em;font-size:min(5vw,10vh,50px)}
@@ -42,7 +48,6 @@ html[dir=ltr] #start h1{font-family:system-ui,sans-serif;font-style:italic;lette
   #start h1{font-size:min(10vw,6vh)}
   html[dir=ltr] #start h1{font-size:10vw}
   #start #btnPlay,#start #roam{min-height:clamp(44px,7vh,62px);font-size:16px}
-  #loadStatus{width:100%;right:0;bottom:2vh}
 }
 #driveMeter{position:fixed;bottom:calc(10px + var(--sb));left:50%;transform:translateX(-50%);pointer-events:none;
   background:#041923d9;border-radius:16px;min-width:110px;border:1px solid #fff4;
@@ -127,7 +132,20 @@ html[dir=ltr] #start h1{font-family:system-ui,sans-serif;font-style:italic;lette
 .movingStick #stickZone::before{display:none}
 #hint{bottom:calc(32px + var(--sb));font-size:13px}
 #toast{top:calc(28% + env(safe-area-inset-top));max-width:52vw;padding:7px 14px;font-size:13px}
-#storyChip{right:auto;left:calc(10px + var(--sl));top:calc(122px + env(safe-area-inset-top));z-index:10}
+#storyChip{right:auto;left:calc(10px + var(--sl));top:calc(122px + env(safe-area-inset-top));z-index:10;
+  min-height:44px;font-family:BelalKufi,system-ui;touch-action:manipulation}
+#storyChip.openFare{
+  display:block;background:#081c2cf0;border:1px solid #ffc270a8;color:#ffcc84;
+  font-size:12px;line-height:1.45;text-align:start;letter-spacing:0;padding:8px 11px;
+  width:216px;max-width:35vw;border-radius:12px
+}
+#lastCard{margin-top:3px;color:white;white-space:normal}
+#lastDawn{position:absolute;top:8px;inset-inline-end:11px;right:11px;font:700 11px/1.55 BelalKufi,system-ui;color:#81efd7}
+html[dir=rtl] #lastDawn{left:11px;right:auto}
+@media(max-height:390px) and (orientation:landscape){
+  #storyChip.openFare{font-size:11px;line-height:1.42;padding:5px 9px}
+  #lastDawn{top:5px;font-size:10px}
+}
 #acts{flex-flow:row-reverse wrap;max-width:176px;gap:8px}
 #acts .act{height:56px;width:56px}
 #acts .act.buy{width:auto}
@@ -243,7 +261,7 @@ html[dir=ltr] #start h1{font-family:system-ui,sans-serif;font-style:italic;lette
 #phLast{width:90%;margin:6px 5%}
 @media(max-height:360px){.lastPanel .ovh{margin-bottom:3px}.lastPanel h3{font-size:16px}}
 /* Showroom. The 3D canvas draws only on a drag, resize or selection. */
-#garage #mGarage{width:auto;min-width:88px;background:#144452;color:#78f2d9;
+#garage #mGarage{touch-action:manipulation;width:auto;min-width:88px;background:#144452;color:#78f2d9;
   border:1px solid #65efd4a3;font:800 12px BelalKufi,system-ui;padding:3px 12px}
 #showroom{
   position:fixed;inset:0;padding:env(safe-area-inset-top) var(--sr) var(--sb) var(--sl);
@@ -321,7 +339,7 @@ html[dir=rtl] #gChoices{direction:rtl}
 @supports not (width:min(35vw,400px)) {
   #start{padding:0 5vw 0 0}
   #startVer{bottom:10px;left:16px}
-  #launch,#loadStatus{width:37vw;max-width:380px}
+  #launch{width:37vw;max-width:380px}
   #start h1{font:900 5vw/1.5 BelalKufi,system-ui}
   #start .mark{font:bold 12px/1.4 system-ui}
   #start #btnPlay,#start #roam,#start #rallyBtn{min-height:46px;font-size:16px}
@@ -350,3 +368,20 @@ html[dir=rtl] #gChoices{direction:rtl}
     #showroom{grid-template-columns:1fr}
   }
 }
+
+#start.preparing #launch>button,#start.preparing #options{display:none}
+#buildInfo{
+  margin-top:9px;padding:17px;border-radius:16px;background:#041c28e8;
+  color:#f3fffc;border:1px solid #b1ffef69;box-shadow:0 7px 18px #07111f61
+}
+#buildInfo .buildText{display:flex;align-items:center;justify-content:space-between;
+  font:700 14px/1.6 BelalKufi,system-ui;text-align:start}
+#buildCount{flex-shrink:0;margin:0 5px;color:#ffbd69;font:800 14px system-ui}
+#buildTrack{margin-top:14px;background:#315264;border-radius:5px;height:7px;overflow:hidden}
+#buildTrack i{background:#57f4dd;display:block;height:100%;transform-origin:left;transition:transform .13s ease}
+html[dir=rtl] #buildTrack i{transform-origin:right}
+@media(max-width:710px) and (orientation:landscape){
+  #buildInfo{padding:12px 10px}
+  #buildInfo .buildText,#buildCount{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#buildTrack i{transition:none}}

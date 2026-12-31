@@ -32,7 +32,11 @@ const BelalLastRide = (() => {
        فـ«مشيت» = waited >= 2، مش 1. اللي بيتغير هو الاسم على الكارت والنهاية. */
     const gone=()=>waited>=2;
     const late=()=>gone();
-    mission.resolveWith(out=>late()?endings.home:out);
+    // v108 resolved the home ending one dawn early. Never change a scene
+    // already reached by that player, even if they quit during its dialogue.
+    const oldHome=record && (record.phase==='scene'||record.phase==='done') &&
+      record.branch==='mosque' && record.waited===1 && record.outcome==='home';
+    mission.resolveWith(out=>late()||oldHome?endings.home:out);
     mission.start();
     function defer(){
       if(!mission.ignore())return false;

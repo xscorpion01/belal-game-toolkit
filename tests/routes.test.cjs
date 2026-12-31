@@ -37,6 +37,13 @@ test('deferred fare survives a reload and the second dawn changes its outcome',(
   const saved=JSON.parse(JSON.stringify(job.snapshot()));
   assert.equal(saved.waited,1);
   job=end.create(spots,saved);
+  assert.equal(job.waited,1);
+  assert.equal(job.late(),false);
+  assert.equal(job.gone(),false);
+  assert.equal(job.dawn(),true);
+  assert.equal(job.waited,2);
+  assert.equal(job.gone(),true);
+  job=end.create(spots,job.snapshot());
   assert.equal(job.late(),true);
   assert.equal(job.answer('mosque'),true);
   assert.equal(job.answer('home'),false);
@@ -50,6 +57,32 @@ test('deferred fare survives a reload and the second dawn changes its outcome',(
   const restored=end.create(spots,job.snapshot());
   assert.equal(restored.phase,'done');
   assert.ok(restored.outcome.flags.toldMother);
+});
+test('Amina can still be picked up after the first dawn, even after reloading',()=>{
+  let job=end.create(spots);
+  assert.ok(job.defer());
+  assert.ok(job.dawn());
+  job=end.create(spots,job.snapshot());
+  assert.equal(job.gone(),false);
+  assert.equal(job.waited,1);
+  assert.ok(job.answer('mosque'));
+  assert.equal(job.dawn(),false);
+  assert.equal(job.tick(.025,{...spots.mosque,v:0}),'mosque');
+  assert.equal(job.outcome.flags.requestClosed,true);
+  job.finish();
+  const restored=end.create(spots,job.snapshot());
+  assert.equal(restored.outcome.id,'mosque');
+  assert.equal(restored.waited,1);
+});
+test('v108 already reached endings survive the rule change, in-progress rides use two dawns',()=>{
+  const old={phase:'scene',waited:1,branch:'mosque',outcome:'home'};
+  const scene=end.create(spots,old);
+  assert.equal(scene.phase,'scene');
+  assert.ok(scene.outcome.flags.toldMother);
+  scene.finish();
+  assert.equal(end.create(spots,scene.snapshot()).outcome.id,'home');
+  const driving=end.create(spots,{...old,phase:'drive'});
+  assert.equal(driving.tick(.03,{...spots.mosque,v:0}),'mosque');
 });
 test('midnight alone never increments the number of missed dawns',()=>{
   assert.equal(end.crossedDawn(23.98,.01),false);

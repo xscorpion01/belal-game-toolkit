@@ -9,7 +9,10 @@ const BelalMotor = (() => {
     const hz=16000,engine=context.createBuffer(1,hz,hz),grit=context.createBuffer(1,hz,hz);
     const a=engine.getChannelData(0),b=grit.getChannelData(0);
     let state=1431;
-    const noise=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/2147483648)-1;
+    function noise(){
+      state=BelalMobile.add32(Math.imul(state,1664525),1013904223);
+      return BelalMobile.unitFloat(state)*2-1;
+    }
     for(let i=0;i<hz;i++){
       const t=i/hz, cycle=80*t, u=cycle-Math.floor(cycle);
       const fire=[1,.78,.92,.63][Math.floor(cycle)%4];

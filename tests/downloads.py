@@ -12,8 +12,8 @@ archives = root / 'releases/downloads'
 source = Path(sys.argv[1]) if len(sys.argv) > 1 else archives
 expected = {row.split()[1]: row.split()[0] for row in
             (archives / 'SHA256SUMS').read_text().splitlines()}
-web = 'BelalGame-v108-web.zip'
-models = 'Corniche-Models-v108.zip'
+web = 'BelalGame-v109-web.zip'
+models = 'Corniche-Models-v109.zip'
 assert set(expected) == {web, models}
 catalog = Path('assets/models/corniche')
 entries = json.loads((root / catalog / 'models.json').read_text())

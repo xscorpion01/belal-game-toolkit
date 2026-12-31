@@ -491,7 +491,10 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
   <div id="wpChip" class="chip hide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c-3.5 0-6.3 2.8-6.3 6.3 0 4.7 6.3 11.3 6.3 11.3s6.3-6.6 6.3-11.3c0-3.5-2.8-6.3-6.3-6.3Zm0 8.6a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8Z"/></svg><span id="wpTxt"></span><button id="wpX">×</button></div>
   <div id="roomChip" class="chip hide"></div>
   <div id="task" class="chip hide"></div>
-  <div id="storyChip" class="chip hide"><span id="storyTxt">القصة</span></div>
+  <button id="storyChip" type="button" class="chip hide">
+    <span id="storyTxt">القصة</span>
+    <span id="lastCard" style="display:none" aria-live="polite"><span id="lastLine"></span><span id="lastDawn"></span></span>
+  </button>
   <div id="hint" class="chip hide"></div>
 </div>
 <div id="storyMenu" class="hide"><div id="smCard"><div id="smTitle">القصة</div><div id="smBody"></div><button id="smGo">كمّل من هنا</button><button id="smSkip" class="alt hide">تخطّى المشوار</button><button id="smClose" class="x">رجوع</button></div></div>
@@ -515,6 +518,14 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
       <h1 id="brand">شوارع <strong>بلال</strong></h1>
       <p id="startSub"></p>
     </header>
+    <div id="loadError" class="hide">
+      <p id="loadStatus" role="alert"></p>
+      <button id="retryLoad" type="button" aria-describedby="loadStatus"></button>
+    </div>
+    <div id="buildInfo" class="hide" role="status" aria-live="polite">
+      <div class="buildText"><span id="buildLabel"></span><b dir="ltr" id="buildCount"></b></div>
+      <div id="buildTrack" role="progressbar" aria-labelledby="buildLabel" aria-valuemin="0" aria-valuemax="6"><i></i></div>
+    </div>
     <button id="btnPlay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.5Q5 1 7.5 2.5l13 8q2 1.5 0 3l-13 8Q5 23 5 20.5z"/></svg><span id="storyPlay">ابدأ القصة</span></button>
     <button id="roam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M3 17v-5l3-7h12l3 7v5H3zm1-7h16M5 17v2m14-2v2M6 13.5h2m8 0h2"/></svg><span id="roamText">جولة حرة</span></button>
     <button id="rallyBtn"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 22V3Q9 1 13 4T21 4V15Q17 17 13 14T4 14"/><path stroke="none" fill="currentColor" d="M5 4h4v4H5zM9 8h4v5H9zM13 5h4v5h-4zM17 10h4v5h-4z"/></svg><span id="rallyText">رالي الأهرامات</span></button>
@@ -524,7 +535,6 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
     </div>
   </div>
   <div class="tiny" id="startVer">v109</div>
-  <div id="loadStatus" role="status"></div>
 </div>
 <div id="driveMeter" class="hide"><b>0</b><span>KM/H</span><i><em></em></i></div>
 <button id="rideAction" class="hide"></button>
@@ -634,6 +644,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 <div id="toast" class="hide"></div>
 <div id="fps" class="hide"></div>
 <script src="mobile.js"></script>
+<script src="terrain.js"></script>
 <script src="mesh.js"></script>
 <script src="models.js"></script>
 <script src="corniche.js"></script>
@@ -1869,11 +1880,11 @@ function charFrame(mode,phase){
 var WORLD_SEED=20251228;
 var __wseed=WORLD_SEED>>>0;
 function wrnd(){
-  __wseed=(__wseed+0x6D2B79F5)>>>0;
+  __wseed=BelalMobile.add32(__wseed,0x6D2B79F5);
   var t=__wseed;
   t=Math.imul(t^(t>>>15),t|1);
-  t^=t+Math.imul(t^(t>>>7),t|61);
-  return ((t^(t>>>14))>>>0)/4294967296;
+  t^=BelalMobile.add32(t,Math.imul(t^(t>>>7),t|61));
+  return BelalMobile.unitFloat(t^(t>>>14));
 }
 function rndW(a,b){return a+wrnd()*(b-a);}
 /* ============================ world constants ============================ */
@@ -2118,7 +2129,7 @@ var GLASS=[[0.36,0.52,0.66],[0.42,0.58,0.70],[0.30,0.46,0.60],
            [0.30,0.52,0.58],[0.46,0.44,0.36],[0.34,0.40,0.50],
            [0.28,0.42,0.58],[0.36,0.54,0.48],[0.44,0.60,0.72]];
 
-function buildCity(){
+function* buildCity(){
   /* ---- ground base ---- */
   addBox(0,-0.55,0,4200,1.0,4200,0.30,0.30,0.31,0.02);
   /* ---- roads ---- */
@@ -2206,6 +2217,7 @@ function buildCity(){
   })();
   var bi=0;
   for(var bx=0;bx<GRID-1;bx++)for(var bz=0;bz<GRID-1;bz++){
+    if((bi&3)===0)yield .1+.53*bi/((GRID-1)*(GRID-1));
     var cx=blkC(bx), cz=blkC(bz);
     var ring=Math.max(Math.abs(bx-HALF),Math.abs(bz-HALF));
     var downtown=ring<=1, midtown=ring<=3;
@@ -2268,6 +2280,7 @@ function buildCity(){
     pedPaths.push({cx:cx,cz:cz,half:BLK/2-2});
     bi++;
   }
+  yield .64;
   /* ---- traffic lights ---- */
   for(var ti=0;ti<GRID;ti++)for(var tj=0;tj<GRID;tj++){
     if((ti+tj)%2)continue;
@@ -2372,6 +2385,7 @@ function buildCity(){
     if(sk%3===0)addBox(skx,shh+3.5,skz,sw*0.35,7,sw*0.35,hz*0.9,hz*0.97,hz*1.1,0.05);
   }
   /* ---- trees ---- */
+  yield .73;
   try{window.GTA_TREES=trees;}catch(e){}
   try{window.GTA_APTS=apartments;}catch(e){}
   for(var t3=0;t3<trees.length;t3++){
@@ -2441,6 +2455,7 @@ function buildCity(){
   addBox(plx,2.9,plz,1.0,1.8,1.0,0.82,0.82,0.84,0.2);
   addBox(plx,3.9,plz,2.6,0.3,2.6,0.36,0.62,0.72,0.4);
   addCol(plx,plz,9.0,9.0);
+  yield .86;
   /* ---- the city does not end: outer rings of blocks, then a hazy skyline ---- */
   (function(){
     /* green belt between the last real block and the ring road */
@@ -2518,6 +2533,7 @@ function buildCity(){
     }
   })();
   /* ---- ring road: elevated loop round the city, ramps, pillars, and a bridge over the water ---- */
+  yield .95;
   outerCity=false;
   __RINGBUILD=true;
   (function(){
@@ -3114,7 +3130,8 @@ var NOMND=/[?&]nomnd=1/.test(_DQ), NOSWL=/[?&]noswl=1/.test(_DQ), NODUN=/[?&]nod
    he sees and what he stands on are the same thing. ---- */
 var DUNES=(function(){
   var seed=20241224;
-  function R(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+  // Preserve the original double-precision sequence without an oversized int cast.
+  function R(){ seed=(seed*1103515245+12345)%2147483648; return seed/0x7fffffff; }
   var out=[], D=DESERT, rows=0;
   for(var dz2=-905;dz2<-205;dz2+=44){
     var jz=dz2+(R()-0.5)*14;
@@ -3133,15 +3150,9 @@ var DUNES=(function(){
   }
   return out;
 })();
-function duneH(x,z){
-  var best=0;
-  for(var i=0;i<DUNES.length;i++){
-    var d=DUNES[i], ddx=x-d.x, ddz=z-d.z, q=(ddx*ddx+ddz*ddz)/(d.r*d.r);
-    if(q<1){ var f=1-q; var v=d.h*f*f; if(v>best)best=v; }
-  }
-  return best;
-}
-function buildDesert(){
+var duneField=BelalTerrain.field(DUNES);
+function duneH(x,z){return duneField.height(x,z);}
+function* buildDesert(){
   __DESERTBUILD=true;
   var D=DESERT, z=D.z, W2=(D.x1-D.x0)/2;
   /* addBox falls back to CUR_TEX when no texture is passed, and CUR_TEX is global state that
@@ -3162,20 +3173,11 @@ function buildDesert(){
      the old version was a scatter of random boxes: hard-edged rectangles he could count, and no
      collision at all, which is why he stood at y=0 with the sand up to his chest. ---- */
   if(!NOSWL){
-    var CELL=7.0;
-    for(var di=0;di<DUNES.length;di++){
-      var dn=DUNES[di];
-      for(var gx=dn.x-dn.r;gx<dn.x+dn.r;gx+=CELL){
-        for(var gz=dn.z-dn.r;gz<dn.z+dn.r;gz+=CELL){
-          var h00=duneH(gx,gz), h10=duneH(gx+CELL,gz), h01=duneH(gx,gz+CELL), h11=duneH(gx+CELL,gz+CELL);
-          if(h00<0.06&&h10<0.06&&h01<0.06&&h11<0.06)continue;
-          if(Math.abs(gz+CELL*0.5-z)<D.half+5)continue;
-          var sh2=0.995+((di*7)%5)*0.003;
-          STATIC.surf(gx,gz,gx+CELL,gz+CELL,h00-0.02,h10-0.02,h01-0.02,h11-0.02,
-                      sand[0]*sh2,sand[1]*sh2,sand[2]*sh2*0.995,0.02);
-        }
-      }
-    }
+    yield* duneField.patchSteps(z,D.half+5,function(di,gx,gz,CELL,h00,h10,h01,h11){
+      var sh2=0.995+((di*7)%5)*0.003;
+      STATIC.surf(gx,gz,gx+CELL,gz+CELL,h00-0.02,h10-0.02,h01-0.02,h11-0.02,
+                  sand[0]*sh2,sand[1]*sh2,sand[2]*sh2*0.995,0.02);
+    });
   }
   /* the mountains are emitted FIRST, before the road and the pyramids, because this renderer
      paints in buffer order with no depth sort: emitted after the pyramids, a mountain 900 m
@@ -3522,7 +3524,7 @@ function makeTraffic(){
       li=((Math.random()*Math.ceil(GRID/3))|0)*3;
       if(li>GRID-1)li=GRID-1;
     }else{
-      do{ li=(Math.random()*GRID)|0; }while(li%3===0);
+      li=BelalMobile.sideStreet(GRID,i,Math.random);
     }
     var line=(li-HALF)*SP;
     var pos=rnd(-SPAN+10,SPAN-10);
@@ -5280,6 +5282,7 @@ function qpStoryCanPlay(sc){
 function qpStoryHud(){
   var chip=document.getElementById('storyChip'), txt=document.getElementById('storyTxt');
   if(!chip||!txt)return;
+  lastCardUpdate();
   var sc=freeMode?null:qpStoryAt();
   var busy=(typeof QP!=='undefined'&&QP&&QP.on)||(typeof STORY!=='undefined'&&STORY&&STORY.on);
   var menu=document.getElementById('storyMenu');
@@ -5937,7 +5940,7 @@ function nextPrayer(ps){
   return {key:'fajr',at:tm.fajr,tomorrow:true};
 }
 function currentSlot(ps){
-  var now=Date.now(), cur='isha';
+  var now=gameNow().getTime(), cur='isha';
   for(var i=0;i<PRAYER_ORDER.length;i++){
     var d=ps[PRAYER_ORDER[i]];
     if(d&&d.getTime()<=now)cur=PRAYER_ORDER[i];
@@ -6050,24 +6053,26 @@ function prayerTick(now){
   if(!started)return;
   if(now-lastPrayerCheck<4000)return;
   lastPrayerCheck=now;
-  var ps=computePrayers(gameNow());
-  var dk=dayKey(new Date());
-  for(var i=0;i<PRAYER_ORDER.length;i++){
+  // The frame timestamp is relative to startup. Compare the appointments
+  // to the same in-game clock used by the HUD and the mosque.
+  var clock=gameNow(),ps=computePrayers(clock),dk=dayKey(clock);
+  var announce=!QP.on&&!STORY.on&&!sprint;
+  for(var i=0;announce&&i<PRAYER_ORDER.length;i++){
     var k=PRAYER_ORDER[i], d=ps[k];
     if(!d)continue;
-    var diff=now-d.getTime();
+    var diff=clock.getTime()-d.getTime();
     if(diff>=0&&diff<20*60*1000){
       var id=dk+':'+k;
       if(!G.adhan[id]){
+        if(Object.keys(G.adhan).length>=40)G.adhan={};
         G.adhan[id]=1;
-        if(Object.keys(G.adhan).length>40)G.adhan={};
         save();
         showAdhan(k,d);
       }
     }
   }
   var nx=nextPrayer(ps);
-  var ck=nx.key+':'+fmtT(nx.at);
+  var ck=LANG+':'+nx.key+':'+fmtT(nx.at);
   if(ck!==lastChipKey){
     lastChipKey=ck;
     var el=$('prayer');
@@ -13674,10 +13679,8 @@ function lastPrompt(){
   }
   if(lastRide.phase==='scene'){lastScene();return;}
   releaseControls();
-  var late=lastRide.late();
   var title=local('آخر مشوار','The last fare');
-  var status=late?local('راكبة واحدة · من شارع تسعة للجامع الكبير','One rider · Street 9 to the grand mosque'):
-    local('أمينة مستنية عند القاعة','Amina is waiting outside the hall');
+  var status=lastCardText();
   openOverlay('<section data-pause class="lastPanel">'+
     '<div class="ovh"><h2>'+title+'</h2><small>'+local('طلب مفتوح','Open request')+'</small></div>'+
     '<p>'+status+'</p><h3>'+local('الجامع الكبير ولا البيت؟','Grand mosque or home?')+'</h3>'+
@@ -13735,7 +13738,7 @@ function lastStart(record){
   if(lastRide.phase==='drive')lastPin();
   if(lastRide.phase==='waiting'&&shiftResume){resumeFare(shiftResume);shiftResume=null;}
   if(lastRide.phase==='choice')lastShow=true;
-  lastCardUpdate();qpStoryHud();save();
+  qpStoryHud();save();
 }
 function lastComplete(){
   if(!lastPending())return;
@@ -13755,28 +13758,25 @@ function lastComplete(){
 }
 /* كارت الطلب المفتوح: الاسم بيفضل لحد الفجر التاني، وبعدها الكارت بيرجع
    زي ما يزن لقاه على التليفون — راكبة ومسافة، ومفيش اسم. (docs/14-act-three.md) */
-var lastCardEl=null;
+var lastCardKey=null;
 function lastCardText(){
   if(!lastRide)return '';
-  return lastRide.waited>=2?local('راكبة واحدة. من شارع تسعة للجامع الكبير.','One passenger. From Street Nine to the Grand Mosque.')
+  return lastRide.gone()?local('راكبة واحدة. من شارع تسعة للجامع الكبير.','One passenger. From Street Nine to the Grand Mosque.')
                            :local('أمينة مستنية في القاعة.','Amina is waiting in the hall.');
 }
 function lastCardUpdate(){
   var show=!!(lastRide&&lastRide.phase==='waiting');
-  if(!show){if(lastCardEl)lastCardEl.style.display='none';return;}
-  if(!lastCardEl){
-    lastCardEl=document.createElement('div');
-    lastCardEl.id='lastCard';
-    lastCardEl.style.cssText='position:fixed;bottom:31%;inset-inline-start:14px;z-index:82;max-width:62vw;padding:8px 13px;border-radius:11px;background:rgba(8,12,20,.86);border:1px solid rgba(255,255,255,.45);color:#fff;font-size:15px;font-weight:900;direction:rtl;pointer-events:none;display:none';
-    document.body.appendChild(lastCardEl);
-  }
-  lastCardEl.innerHTML=lastCardText()+'<span style="display:block;margin-top:3px;font-size:12px;font-weight:800;color:#ffdc8a">'+
-    local('فجر ','Dawn ')+lastRide.waited+'</span>';
-  lastCardEl.style.display='block';
+  var key=show?LANG+':'+lastRide.waited:'';
+  if(lastCardKey===key)return;
+  lastCardKey=key;
+  $('storyChip').classList.toggle('openFare',show);
+  $('lastCard').style.display=show?'block':'none';
+  if(!show)return;
+  $('lastLine').textContent=lastCardText();
+  $('lastDawn').textContent=lastRide.waited?local('فجر ','Dawn ')+lastRide.waited:local('الليلة','Tonight');
 }
 
 function lastTick(dt){
-  lastCardUpdate();
   if(!lastPending()||QP.on||STORY.on)return;
   if(lastRide.phase==='waiting'&&BelalLastRide.crossedDawn(lastHour,TOD)){
     lastRide.dawn();save();qpStoryHud();
@@ -15759,6 +15759,7 @@ function applyLang(){
   $('steerR').setAttribute('aria-label',local('يمين','Right'));
 
   launchLabels();
+  qpStoryHud();
   if($('mapBtnTxt'))$('mapBtnTxt').textContent=t('map');
   $('btnLang2').textContent=local('English','العربية');
   var bnum=String(BUILD).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[+d];});
@@ -15767,6 +15768,8 @@ function applyLang(){
   $('startVer').textContent=vtxt;
   if($('stickBtnTxt'))$('stickBtnTxt').textContent=G.invStick?t('stickOn'):t('stickOff');
   $('btnEk').textContent=LANG==='ar'?'تفاعل':'Use';
+  $('musicTxt').textContent=t('music');
+  lastPrayerCheck=-1e6;
   if($('thrTxt'))$('thrTxt').textContent=t('gas');
   if($('brkTxt'))$('brkTxt').textContent=t('brake');
   if($('driftTxt'))$('driftTxt').textContent=t('drift');
@@ -15783,39 +15786,114 @@ function applyLang(){
 /* ============================ boot ============================ */
 var DBG=/[?&](debug|fps)/.test(location.search);
 if(DBG)$('fps').classList.remove('hide');
-var built=false;
-function buildWorld(){
-  if(built)return;built=true;
+var built=false,building=false;
+var buildLabelsByStage=[
+  ['بنجهّز البيوت','Preparing interiors'],
+  ['بنرسم الشوارع والعمارات','Building the city'],
+  ['بنجهّز الصحرا والكورنيش','Preparing the desert and coast'],
+  ['بنحمّل المجسّمات','Loading geometry'],
+  ['بنجهّز الخريطة','Indexing the map'],
+  ['بننزّل الناس والعربيات','Adding people and traffic']
+];
+
+function* worldSteps(){
+  yield [0,0];
   STATIC=new Buf(1650000*STRIDE);
-  /* the entire build runs on one seeded stream: the city, the desert, the shops, the traffic it
-     starts with and the people on the street. a seeded Math.random for the duration of the build
-     is what makes the city the same city every launch, and it is why a saved destination pin is
-     still standing where it was chosen. restored to the real one the moment the build is done. */
-  var __mr=Math.random;
-  if(typeof wrnd==='function'){__wseed=WORLD_SEED>>>0;Math.random=wrnd;}
-  var t0=performance.now();
   priceIndex();
   buildRooms();
-  buildCity();
-  if(typeof buildDesert==='function')buildDesert();
+  yield [1,0];
+  for(var part of buildCity())yield [1,part];
+  yield [2,0];
+  for(var part of buildDesert())yield [2,part*.91];
   if(freeMode)BelalCoast.build(STATIC,BelalModels,addBox,addCol,TEXID);
+  yield [3,0];
   STATIC.upload(staticBuf);
-  cityTiles=BelalMobile.cityIndex(gl,STATIC,STRIDE);
+  yield [4,0];
+  var index=BelalMobile.cityIndexSteps(gl,STATIC,STRIDE),next=index.next();
+  while(!next.done){yield [4,next.value];next=index.next();}
+  cityTiles=next.value;
+  yield [5,0];
   buildJobs();
   makeTraffic();
   if(freeMode)cars.push({x:461,z:-301,v:0,yaw:Math.PI,col:[1,.71,.1],variant:'taxi',parked:true,kind:'parked',coastTaxi:true});
   if(typeof makeDesertTraffic==='function')makeDesertTraffic();
   makePeds();
-  if(typeof makeGang==='function')makeGang();   /* عرسان الجنة hold a corner of their own */
+  if(typeof makeGang==='function')makeGang();
   if(typeof makeKids==='function')makeKids();
   buildLabels();
-  Math.random=__mr;
+}
+
+function loadingStep(stage,part){
+  var label=buildLabelsByStage[stage],track=$('buildTrack');
+  var text=local(label[0],label[1]);
+  if($('buildLabel').textContent!==text){
+    $('buildLabel').textContent=text;
+    $('buildCount').textContent=(stage+1)+' / '+buildLabelsByStage.length;
+  }
+  track.firstElementChild.style.transform='scaleX('+((stage+part)/buildLabelsByStage.length)+')';
+  track.setAttribute('aria-valuenow',(stage+part).toFixed(2));
+}
+
+async function buildWorld(){
+  if(built)return;
+  var steps=worldSteps(),stage=-1,t0=performance.now(),paint=t0,worldSeed=WORLD_SEED>>>0;
+  // Never leave the seeded stream installed while showing a loading frame.
+  // Other callbacks can run at that point, including WebView lifecycle events.
+  while(true){
+    var savedRandom=Math.random,step;
+    __wseed=worldSeed;
+    try{Math.random=wrnd;step=steps.next();}
+    finally{worldSeed=__wseed;Math.random=savedRandom;}
+    if(step.done)break;
+    if(step.value[0]!==stage||performance.now()-paint>=50){
+      stage=step.value[0];
+      loadingStep(stage,step.value[1]);
+      await new Promise(function(done){requestAnimationFrame(function(){setTimeout(done,0);});});
+      if(gl.isContextLost())throw Error('WebGL context lost during loading');
+      paint=performance.now();
+    }
+  }
+  built=true;
   console.log('world built in',Math.round(performance.now()-t0),'ms; verts',STATIC.n/STRIDE,'colliders',colliders.length);
 }
 var freeMode=false,starting=false;
-function startGame(loopRunning){
-  if(!PT.length)ptInit();
-  buildWorld();
+function showLoadError(message){
+  started=false;
+  $('start').classList.remove('hide','preparing');
+  $('start').classList.add('interrupted');
+  $('buildInfo').classList.add('hide');
+  $('loadError').classList.remove('hide');
+  $('loadStatus').textContent=message;
+  var retry=$('retryLoad');
+  retry.disabled=false;
+  retry.textContent=local('إعادة التشغيل','Restart game');
+  retry.onclick=function(){location.reload();};
+  retry.focus();
+}
+async function startGame(loopRunning){
+  if(building||started)return;
+  building=true;
+  $('start').classList.remove('hide');
+  $('start').classList.add('preparing');
+  $('buildInfo').classList.remove('hide');
+  $('loadStatus').textContent='';
+  $('launch').querySelectorAll('button').forEach(function(b){b.disabled=true;});
+  try{
+    if(!PT.length)ptInit();
+    await buildWorld();
+    finishLaunch(loopRunning);
+    quickSlot=null;
+  }catch(error){
+    console.error(error);
+    showLoadError(gl.isContextLost()?local('الرسومات توقفت','Graphics stopped'):
+      local('تعذّر تحميل المدينة','Could not load the city'));
+  }finally{
+    building=false;
+    $('buildInfo').classList.add('hide');
+    $('start').classList.remove('preparing');
+  }
+}
+function finishLaunch(loopRunning){
   load();
   if(freeMode){
     spawnCoupe();
@@ -15868,26 +15946,18 @@ function launchLabels(){
   $('quality').setAttribute('aria-label',local('تغيير جودة الرسومات','Change graphics')+' · '+qualityName());
 }
 function startMode(roam){
-  if(started||starting)return;
+  if(started||starting||building)return;
   starting=true;
   freeMode=roam;
   if(roam)SAVE_KEY=FREE_KEY;
-  $('loadStatus').textContent=local('بنجهّز المدينة…','Building the city…');
-  $('launch').querySelectorAll('button').forEach(function(b){b.disabled=true;});
   wantLandscape();
   ensureAudio();
-  requestAnimationFrame(function(){requestAnimationFrame(function(){
-    try{startGame();}catch(error){
-      console.error(error);
-      $('loadStatus').textContent=local('تعذر تشغيل اللعبة. اضغط هنا للمحاولة تاني.','Could not start. Tap here to retry.');
-      $('loadStatus').onclick=function(){location.reload();};
-    }
-  });});
+  startGame(false);
 }
 $('btnPlay').addEventListener('click',function(){startMode(false);});
 $('roam').addEventListener('click',function(){startMode(true);});
 $('rallyBtn').addEventListener('click',function(){
-  if(started||starting)return;
+  if(started||starting||building)return;
   var data=null;
   try{
     data=JSON.parse(localStorage.getItem(FREE_KEY));
@@ -15935,10 +16005,8 @@ document.addEventListener('visibilitychange',function(){
   else {lastFrame=last=performance.now();fpsAcc=fpsN=0;}
 });
 cvs.addEventListener('webglcontextlost',function(e){
-  e.preventDefault();parkSession();started=false;
-  $('start').classList.remove('hide');
-  $('loadStatus').textContent=local('اضغط هنا لإعادة تشغيل الرسومات','Tap to reload graphics');
-  $('loadStatus').onclick=function(){location.reload();};
+  e.preventDefault();parkSession();
+  showLoadError(local('الرسومات توقفت','Graphics stopped'));
 });
 cvs.addEventListener('webglcontextrestored',function(){location.reload();});
 function paintCoupe(i){
@@ -16201,17 +16269,7 @@ function leaveRally(){
   BelalMotor.quiet();
   if(!built){
     started=false;
-    $('start').classList.remove('hide');
-    $('launch').querySelectorAll('button').forEach(function(b){b.disabled=true;});
-    $('loadStatus').textContent=local('بنجهّز المدينة…','Building the city…');
-    requestAnimationFrame(function(){requestAnimationFrame(function(){
-      try{startGame(true);quickSlot=null;}
-      catch(e){
-        console.error(e);
-        $('loadStatus').textContent=local('اضغط هنا لإعادة المحاولة','Tap to retry');
-        $('loadStatus').onclick=function(){location.reload();};
-      }
-    });});
+    startGame(true);
     return;
   }
   applyLang();gearSet(GEAR);resize();
@@ -16280,20 +16338,23 @@ function garagePreview(){
   });
   garageViewer.show(name,garagePaint);
 }
-function hideGarage(){
+function hideGarage(returnToMenu){
   $('showroom').classList.add('hide');
+  if(returnToMenu)elOverlay.classList.remove('hide');
+  else closeOverlay();
   last=lastFrame=performance.now();
 }
 function openGarage(){
   if(!playerCoupe||P.car!==playerCoupe||sprint||rally)return;
-  closeOverlay();releaseControls();BelalMotor.quiet();
+  // Preserve the pause menu and scroll position when previewing a car.
+  elOverlay.classList.add('hide');releaseControls();BelalMotor.quiet();
   $('showroom').classList.remove('hide');
   garageTruck=useBarq;garagePaint=playerCoupe.paint||0;
   $('gBack').textContent=local('رجوع','Back');
   $('gTruck').textContent=local('برق 4×4','Barq 4×4');
   $('gCoupe').textContent=local('كوبيه','Coupé');
   $('gCaption').textContent=local('جراج بلال','Garage');
-  $('gBack').onclick=function(){hideGarage();$('menuBtn').click();};
+  $('gBack').onclick=function(){hideGarage(true);};
   $('gTruck').onclick=function(){garageTruck=true;garagePreview();};
   $('gCoupe').onclick=function(){garageTruck=false;garagePreview();};
   $('gLeft').onclick=function(){garageViewer.turn(-.54);};
@@ -16316,7 +16377,7 @@ function openGarage(){
     garagePreview();
   }catch(error){
     console.warn('Vehicle preview unavailable',error);
-    hideGarage();$('menuBtn').click();
+    hideGarage(true);
     toast(local('معاينة العربية مش متاحة على الجهاز ده','Vehicle preview unavailable'));
   }
 }
@@ -16902,7 +16963,7 @@ var _coreUpdateCar=updateCar; updateCar=function(dt){
   }
   window.addEventListener('keydown',function(e){if(!rally&&(e.key==='f'||e.key==='F'))doAttack();});
 })();
-console.log('Belal Streets v108 ready');
+console.log('Belal Streets v109 ready');
 /* ---- Android system back / Escape -------------------------------------------------------
    The APK's onBackPressed calls window.GTABack(): true means it closed something and the
    activity stays, false means nothing was open and the activity may finish. history.pushState
@@ -16956,7 +17017,7 @@ console.log('Belal Streets v108 ready');
     return false;
   }
   window.GTABack=function(){if(closeTop())return true;if(started)save();return false;};
-window.LastRideDebug={start:function(){lastStart(null);},ride:function(){return lastRide;},tick:lastTick,
+window.LastRideDebug={start:function(){lastStart(null);},ride:function(){return lastRide;},tick:function(dt){lastTick(dt);lastCardUpdate();},
   card:lastCardText,phase:function(){return lastRide?lastRide.phase:null;},
   shown:function(){var e=document.getElementById('lastCard');return e?e.style.display:'none';}};
   window.GTABackState=openPanel;

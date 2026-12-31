@@ -57,6 +57,7 @@ def run():
     page.wait_for_function('GTA.mobileStats().car')
     page.tap('#menuBtn')
     shot('menu')
+    garage_button = page.query_selector('#mGarage')
     page.tap('#mGarage')
     page.wait_for_selector('#gCanvas:visible')
     page.tap('#gTruck')
@@ -68,8 +69,9 @@ def run():
     assert after!=before
     shot('spare')
     assert page.evaluate("GTABackState()")=='garage'
-    for _ in range(3):
+    for _ in range(12):
         assert page.evaluate("GTABack()")
+        assert garage_button.is_visible()
         assert page.evaluate("localStorage.getItem('belalCity.paint')")== '0'
         page.tap('#mGarage')
         page.wait_for_selector('#gCanvas:visible')
