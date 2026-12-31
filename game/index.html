@@ -16817,7 +16817,7 @@ window.GTA={
       }}
     return {total:colliders.length,bad:bad.length,centreInRoad:cen,deepOver4:deep,maxDepth:+maxd.toFixed(2),sample:bad.slice(0,12)};},
   trees:function(){return trees.slice(0,40);},
-  sweepInfo:function(){return {boxes:QP_SWEEP.n,hidden:(cityTiles&&typeof cityTiles.hiddenCount==='number')?cityTiles.hiddenCount:-1,hasHide:!!(cityTiles&&cityTiles.hide),keys:cityTiles?Object.keys(cityTiles):null};},
+  sweepInfo:function(){return {live:(cityTiles&&cityTiles.stats?cityTiles.stats.live:null),boxes:QP_SWEEP.n,hidden:(cityTiles&&typeof cityTiles.hiddenCount==='number')?cityTiles.hiddenCount:-1,hasHide:!!(cityTiles&&cityTiles.hide),keys:cityTiles?Object.keys(cityTiles):null};},
   wantedSet:function(n){WANT.heat=Math.max(0,Math.min(10,n));startPursuit();updStars();if(!WANT.stars)clearPolice();return WANT.stars;},
   roadblock:function(){return RB.on?{x:RB.on.x,z:RB.on.z,cars:RB.on.cars.length,cops:WANT.cops.length}:null;},
   roadblockSpawn:function(){RB.cool=0;return spawnRoadblock()?{x:RB.on.x,z:RB.on.z,cars:RB.on.cars.length}:null;},
@@ -16919,6 +16919,7 @@ window.GTA={
   qpSkip:function(){if(!QP.on)return 0;qpLine(QP.i+1);return QP.i;},
   cityMemory:function(){return {commands:STATIC.count,commandBytes:STATIC.bytes,
     scratchBytes:STATIC.batchSize*4,vertexBytes:STATIC.n*4};},
+  posNow:function(){return {x:+P.x.toFixed(1),z:+P.z.toFixed(1),car:!!(P.car)};},
   worldStats:function(){return {verts:Math.round(STATIC.n/STRIDE),capVerts:Math.round(STATIC.n/STRIDE),
     cols:colliders.length,shops:shops.length,houses:houses.length,jobs:jobs.length,peds:peds.length,cars:cars.length,
     lbls:lbls.length,span:SPAN,sp:SP,blocks:GRID*GRID,staticMB:+(STATIC.n*4/1048576).toFixed(2)};},

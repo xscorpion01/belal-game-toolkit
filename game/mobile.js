@@ -146,7 +146,7 @@
        and patch them back with bufferSubData, which made the vertex buffer mutable and
        ruled out ever streaming it. This keeps the vertices immutable. */
     const hidden=new Uint8Array(ids.length);
-    function rebuild(){
+    function rebuild(full){
       let offset=0;
       for(const b of tiles){b.first=b.next=offset;offset+=b.n;}
       for(let t=0;t<ids.length;t++){
@@ -158,16 +158,16 @@
         indices[b.next++]=t*3+2;
       }
       /* b.n is the number of live indices now, and b.first already points at the range */
-      for(const b of tiles) b.n=b.next-b.first;
+      let live=0;
+      for(const b of tiles){b.n=b.next-b.first;live+=b.n;}
+      stats.live=live;
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,element);
-      gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,indices);
+      if(full) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+      else gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,indices);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null);
     }
     stats.tiles=tiles.length;
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,element);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null);
-    rebuild();
+    rebuild(true);
 
     function draw(matrix,x,z,shadow,desert) {
       const mode=modes[quality];

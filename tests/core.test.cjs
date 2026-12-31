@@ -52,6 +52,7 @@ test('spatial index draws complete triangles and supports WebGL1 without 32-bit 
   const calls=[];
   const gl={getExtension:()=>true,createBuffer:()=>({}),bindBuffer:()=>{},
     bufferData:(_,data)=>{uploaded=data;},
+    bufferSubData:(_,offset,data)=>{uploaded=new Uint32Array(data.length);uploaded.set(data);},
     drawElements:(_,count,kind,offset)=>calls.push(...uploaded.slice(offset/4,offset/4+count))};
   const city=mobile.cityIndex(gl,{a,n:a.length},3);
   city.draw(identity,0,0,false);
@@ -66,6 +67,17 @@ test('spatial index draws complete triangles and supports WebGL1 without 32-bit 
   const fallback=mobile.cityIndex(gl,{a,n:a.length},3);
   fallback.draw(identity,0,0,false);
   assert.equal(fallback.stats.submitted,12);
+  /* a scene hides its boxes by dropping their triangles from the index: the vertices never
+     move, which is what keeps the static buffer streamable */
+  const live=city.stats.live;
+  assert.equal(city.hide([[0,3]]),1);
+  assert.equal(city.stats.live,live-3);
+  city.draw(identity,0,0,false);
+  assert.deepEqual(calls.slice(-3),[6,7,8]);
+  assert.equal(city.clearHidden(),1);
+  assert.equal(city.stats.live,live);
+  city.draw(identity,0,0,false);
+  assert.deepEqual(calls.slice(-6),[0,1,2,6,7,8]);
 });
 
 test('Corniche counts each gate once and awards the perfect run bonus only at the finish',()=>{
