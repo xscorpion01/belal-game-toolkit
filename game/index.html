@@ -523,7 +523,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
       <button id="btnLang2">English</button>
     </div>
   </div>
-  <div class="tiny" id="startVer">v108</div>
+  <div class="tiny" id="startVer">v109</div>
   <div id="loadStatus" role="status"></div>
 </div>
 <div id="driveMeter" class="hide"><b>0</b><span>KM/H</span><i><em></em></i></div>
@@ -5007,7 +5007,7 @@ var BUILD=359;
 /* the number the PLAYER sees. it has to be the number the package is built with, not my build
    counter: he was reading «نسخة ١٩٠» off a v94 install. set this to the release string each
    time the packager names one. */
-var APPVER='v108';
+var APPVER='v109';
 
 /* --- map / stick strings (assigned after the STR literal) --- */
 STR.ar.map='الخريطة';STR.ar.goHere='روح هنا';STR.ar.tapPlace='اضغط على أي مكان في الخريطة تحدد مسار';
@@ -13735,7 +13735,7 @@ function lastStart(record){
   if(lastRide.phase==='drive')lastPin();
   if(lastRide.phase==='waiting'&&shiftResume){resumeFare(shiftResume);shiftResume=null;}
   if(lastRide.phase==='choice')lastShow=true;
-  qpStoryHud();save();
+  lastCardUpdate();qpStoryHud();save();
 }
 function lastComplete(){
   if(!lastPending())return;
@@ -13753,10 +13753,33 @@ function lastComplete(){
   $('returnAfter').onclick=closeOverlay;
   $('tryEnding').onclick=function(){closeOverlay();lastStart(null);};
 }
+/* كارت الطلب المفتوح: الاسم بيفضل لحد الفجر التاني، وبعدها الكارت بيرجع
+   زي ما يزن لقاه على التليفون — راكبة ومسافة، ومفيش اسم. (docs/14-act-three.md) */
+var lastCardEl=null;
+function lastCardText(){
+  if(!lastRide)return '';
+  return lastRide.waited>=2?local('راكبة واحدة. من شارع تسعة للجامع الكبير.','One passenger. From Street Nine to the Grand Mosque.')
+                           :local('أمينة مستنية في القاعة.','Amina is waiting in the hall.');
+}
+function lastCardUpdate(){
+  var show=!!(lastRide&&lastRide.phase==='waiting');
+  if(!show){if(lastCardEl)lastCardEl.style.display='none';return;}
+  if(!lastCardEl){
+    lastCardEl=document.createElement('div');
+    lastCardEl.id='lastCard';
+    lastCardEl.style.cssText='position:fixed;bottom:31%;inset-inline-start:14px;z-index:82;max-width:62vw;padding:8px 13px;border-radius:11px;background:rgba(8,12,20,.86);border:1px solid rgba(255,255,255,.45);color:#fff;font-size:15px;font-weight:900;direction:rtl;pointer-events:none;display:none';
+    document.body.appendChild(lastCardEl);
+  }
+  lastCardEl.innerHTML=lastCardText()+'<span style="display:block;margin-top:3px;font-size:12px;font-weight:800;color:#ffdc8a">'+
+    local('فجر ','Dawn ')+lastRide.waited+'</span>';
+  lastCardEl.style.display='block';
+}
+
 function lastTick(dt){
+  lastCardUpdate();
   if(!lastPending()||QP.on||STORY.on)return;
   if(lastRide.phase==='waiting'&&BelalLastRide.crossedDawn(lastHour,TOD)){
-    lastRide.dawn();save();
+    lastRide.dawn();save();qpStoryHud();
   }
   lastHour=TOD;
   if(lastRide.phase!=='drive'||INDOOR||PTRIDE)return;
@@ -16933,6 +16956,9 @@ console.log('Belal Streets v108 ready');
     return false;
   }
   window.GTABack=function(){if(closeTop())return true;if(started)save();return false;};
+window.LastRideDebug={start:function(){lastStart(null);},ride:function(){return lastRide;},tick:lastTick,
+  card:lastCardText,phase:function(){return lastRide?lastRide.phase:null;},
+  shown:function(){var e=document.getElementById('lastCard');return e?e.style.display:'none';}};
   window.GTABackState=openPanel;
   window.addEventListener('popstate',function(){if(closeTop())arm();});
   window.addEventListener('hashchange',function(){if(closeTop())arm();});

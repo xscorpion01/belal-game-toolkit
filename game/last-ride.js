@@ -28,7 +28,10 @@ const BelalLastRide = (() => {
     });
     const pending=new PendingRequests();
     let request=null,waited=0,phase='choice';
-    const late=()=>waited>=1;
+    /* الفصل بيقول: بعد الفجر الأول أمينة لسه قاعدة، وبعد التاني بتقوم وتمشي.
+       فـ«مشيت» = waited >= 2، مش 1. اللي بيتغير هو الاسم على الكارت والنهاية. */
+    const gone=()=>waited>=2;
+    const late=()=>gone();
     mission.resolveWith(out=>late()?endings.home:out);
     mission.start();
     function defer(){
@@ -75,7 +78,8 @@ const BelalLastRide = (() => {
         if(record.phase==='done')finish();
       }
     }
-    return {answer,defer,dawn,tick,snapshot,finish,late,
+    return {answer,defer,dawn,tick,snapshot,finish,late,gone,
+      get waited(){return waited;},
       get options(){return mission.options();},
       get phase(){return phase;},
       get branch(){return mission.branchId;},
