@@ -429,7 +429,13 @@ function render(){
    puts it back. buildings are left to the camera clearance test, ground plates are left alone so
    the pavement does not open a hole. */
 var QP_HID=[], QP_SWEEP={n:0,list:[]};
-function uploadChangedBoxes(restore){
+/* The sweep used to move boxes to -900 inside the static vertex array and patch them back
+   with bufferSubData, which made that buffer mutable at fixed offsets and ruled out ever
+   streaming it. It now hides the same triangles through the index instead, so the vertex
+   buffer is written once at build and never again. */
+function uploadChangedBoxes(){
+  /* kept for callers that still patch a range; the sweep no longer uses it */
+  if(!QP_HID.length)return;
   gl.bindBuffer(gl.ARRAY_BUFFER,staticBuf);
   for(var i=0;i<QP_HID.length;i++){
     var h=QP_HID[i];
@@ -439,7 +445,7 @@ function uploadChangedBoxes(restore){
 }
 function qpStaticRestore(){
   if(!QP_HID.length)return;
-  uploadChangedBoxes(true);
+  if(cityTiles&&cityTiles.clearHidden)cityTiles.clearHidden();
   QP_HID.length=0;
 }
 function qpStaticSweep(cx,cz,R,cx2,cz2){
@@ -469,15 +475,13 @@ function qpStaticSweep(cx,cz,R,cx2,cz2){
       var g2=gx*gx+gz*gz; if(g2<d2)d2=g2;
     }
     if(d2>R*R)continue;
-    var a=STATIC.original(b.s0,b.s1),hidden=a.slice();
-    for(var o=0;o<hidden.length;o+=S){hidden[o]=cx;hidden[o+1]=-900;hidden[o+2]=cz;}
-    QP_HID.push({s0:b.s0,a:a,hidden:hidden});
+    QP_HID.push([b.s0/STRIDE,b.s1/STRIDE]);   /* vertex indices, not float offsets */
     if(QP_SWEEP.list.length<24)QP_SWEEP.list.push({x:+b.x.toFixed(1),y:+b.y.toFixed(1),z:+b.z.toFixed(1),
       sx:+b.sx.toFixed(1),sy:+b.sy.toFixed(1),sz:+b.sz.toFixed(1),col:[+a[6].toFixed(2),+a[7].toFixed(2),+a[8].toFixed(2)]});
     n++;
   }
   QP_SWEEP.n=n;
-  if(n)uploadChangedBoxes(false);
+  if(n&&cityTiles&&cityTiles.hide)cityTiles.hide(QP_HID);
   return n;
 }
 window.qpStaticSweep=qpStaticSweep;

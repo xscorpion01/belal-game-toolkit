@@ -141,20 +141,33 @@
     }
 
     const indices=new Uint32Array(count);
-    let offset=0;
-    for(const b of tiles){b.first=b.next=offset;offset+=b.n;}
-    for(let t=0;t<ids.length;t++){
-      if (t && (t & 65535)===0) yield .8+.2*t/ids.length;
-      const b=tiles[ids[t]];
-      if(!b) continue;
-      indices[b.next++]=t*3;
-      indices[b.next++]=t*3+1;
-      indices[b.next++]=t*3+2;
+    /* Triangles can be hidden without touching the vertex buffer: the index is rebuilt
+       without them. A cutscene used to write its boxes to -900 inside the static array
+       and patch them back with bufferSubData, which made the vertex buffer mutable and
+       ruled out ever streaming it. This keeps the vertices immutable. */
+    const hidden=new Uint8Array(ids.length);
+    function rebuild(){
+      let offset=0;
+      for(const b of tiles){b.first=b.next=offset;offset+=b.n;}
+      for(let t=0;t<ids.length;t++){
+        if(hidden[t]) continue;
+        const b=tiles[ids[t]];
+        if(!b) continue;
+        indices[b.next++]=t*3;
+        indices[b.next++]=t*3+1;
+        indices[b.next++]=t*3+2;
+      }
+      /* b.n is the number of live indices now, and b.first already points at the range */
+      for(const b of tiles) b.n=b.next-b.first;
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,element);
+      gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,indices);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null);
     }
     stats.tiles=tiles.length;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,element);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null);
+    rebuild();
 
     function draw(matrix,x,z,shadow,desert) {
       const mode=modes[quality];
@@ -173,7 +186,27 @@
       if(shadow) stats.shadow=vertices;
       else {stats.submitted=vertices;stats.calls=calls;}
     }
-    return {stats,draw};
+    /* ranges: [[vertexStart, vertexEnd), ...] - every triangle starting inside one is hidden */
+    function hide(ranges){
+      let n=0;
+      for(const [s0,s1] of ranges){
+        /* a box owns a whole number of triangles: vertex range [s0,s1) is triangles
+           s0/3 .. s1/3, and nothing past the end of the range belongs to it */
+        const t0=Math.round(s0/3), t1=Math.min(ids.length,Math.round(s1/3));
+        for(let t=t0;t<t1;t++){
+          if(!hidden[t]){hidden[t]=1;n++;}
+        }
+      }
+      if(n) rebuild();
+      return n;
+    }
+    function clearHidden(){
+      let n=0;
+      for(let t=0;t<hidden.length;t++) if(hidden[t]){hidden[t]=0;n++;}
+      if(n) rebuild();
+      return n;
+    }
+    return {stats,draw,hide,clearHidden,get hiddenCount(){let n=0;for(let t=0;t<hidden.length;t++)n+=hidden[t];return n;}};
   }
 
   // Callers building a small map off screen can still use the synchronous API.
