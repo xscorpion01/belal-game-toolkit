@@ -534,7 +534,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
       <button id="btnLang2">English</button>
     </div>
   </div>
-  <div class="tiny" id="startVer">v109</div>
+  <div class="tiny" id="startVer">v110</div>
 </div>
 <div id="driveMeter" class="hide"><b>0</b><span>KM/H</span><i><em></em></i></div>
 <button id="rideAction" class="hide"></button>
@@ -5009,7 +5009,7 @@ var BUILD=359;
 /* the number the PLAYER sees. it has to be the number the package is built with, not my build
    counter: he was reading «نسخة ١٩٠» off a v94 install. set this to the release string each
    time the packager names one. */
-var APPVER='v109';
+var APPVER='v110';
 
 /* --- map / stick strings (assigned after the STR literal) --- */
 STR.ar.map='الخريطة';STR.ar.goHere='روح هنا';STR.ar.tapPlace='اضغط على أي مكان في الخريطة تحدد مسار';
@@ -9610,7 +9610,9 @@ STR.ar.wanted='مطلوب';STR.en.wanted='Wanted';
 var WANT={heat:0,stars:0,quiet:0,police:[],cops:[],heli:null,blink:0};
 function updStars(){
   var st=Math.min(5,Math.ceil(WANT.heat/2));
-  if(st!==WANT.stars){WANT.stars=st;showStars();}
+  if(st!==WANT.stars){WANT.stars=st;showStars();
+    if(!st&&typeof clearRoadblock==='function')clearRoadblock();
+  }
 }
 function showStars(){
   var e=$('stars'); if(!e)return;
@@ -9645,6 +9647,8 @@ function makePolice(){
   cars.push(c);WANT.police.push(c);return c;
 }
 function clearPolice(){
+  if(typeof clearRoadblock==='function')clearRoadblock();
+  RB.on=null;
   for(var i=0;i<WANT.police.length;i++){
     var c=WANT.police[i];
     if(c.dead)continue;
@@ -9652,6 +9656,61 @@ function clearPolice(){
   }
   WANT.police.length=0;WANT.cops.length=0;WANT.heli=null;
 }
+/* ============================ roadblock ============================ */
+/* A block is a place, not a timer: probe ahead along his heading, snap the probe to the
+   nearest grid road, refuse the snap when the road bends away, then straddle the road so
+   the cruisers cover both lanes instead of parking in one. */
+var RB={on:null,cool:0,every:18};
+function rbRoadAt(x,z){
+  var nx=Math.round(x/SP)*SP, nz=Math.round(z/SP)*SP;
+  var dx=Math.abs(x-nx), dz=Math.abs(z-nz);
+  if(dx<=dz&&dx<=RW*0.9)return {x:nx,z:z,alongX:false};
+  if(dz<dx&&dz<=RW*0.9)return {x:x,z:nz,alongX:true};
+  return null;
+}
+function planRoadblock(dist){
+  var fx=Math.sin(P.ry), fz=Math.cos(P.ry);
+  for(var k=0;k<8;k++){
+    var d=dist+k*14;
+    var px=P.x+fx*d, pz=P.z+fz*d;
+    if(Math.abs(px)>SPAN-24||Math.abs(pz)>SPAN-24)continue;
+    var r=rbRoadAt(px,pz); if(!r)continue;
+    /* a block on the crossing itself is a block in the middle of a junction: skip it */
+    var gx=Math.abs(r.x-Math.round(r.x/SP)*SP), gz=Math.abs(r.z-Math.round(r.z/SP)*SP);
+    if(gx<RW&&gz<RW)continue;
+    if(blocked(r.x,r.z,2.4))continue;
+    return r;
+  }
+  return null;
+}
+function clearRoadblock(){
+  if(!RB.on)return;
+  /* the officers that manned it go with it */
+  for(var k=WANT.cops.length-1;k>=0;k--)if(WANT.cops[k].rb)WANT.cops.splice(k,1);
+  for(var i=0;i<RB.on.cars.length;i++){
+    var c=RB.on.cars[i];
+    c.dead=1;c.kind='parked';c.parked=true;c.police=false;
+  }
+  RB.on=null;
+}
+function spawnRoadblock(){
+  var r=planRoadblock(120);
+  if(!r)return null;
+  var faceYaw=Math.atan2(P.x-r.x,P.z-r.z);
+  var off=RW*0.24, list=[];
+  for(var i=-1;i<=1;i+=2){
+    var cx=r.alongX?r.x:r.x+i*off;
+    var cz=r.alongX?r.z+i*off:r.z;
+    if(blocked(cx,cz,2.2))continue;
+    var c={x:cx,z:cz,yaw:faceYaw,v:0,col:[0.94,0.95,0.98],variant:'sedan',parked:true,rb:true,
+           kind:'police',police:true,cruise:0,stuck:0,rev:0,released:1};
+    cars.push(c);WANT.police.push(c);list.push(c);
+  }
+  if(!list.length)return null;
+  RB.on={x:r.x,z:r.z,cars:list,man:0,faceYaw:faceYaw};
+  return RB.on;
+}
+
 function wantedTick(dt){
   WANT.blink+=dt;
   /* decay when he keeps out of sight */
@@ -9676,10 +9735,26 @@ function wantedTick(dt){
   for(var j=0;j<WANT.police.length;j++)if(!WANT.police[j].dead)alive++;
   WANT.spawnT=(WANT.spawnT||0)+dt;
   if(alive<want&&WANT.spawnT>1.1){WANT.spawnT=0;makePolice();}
+  /* a block from three stars up: ahead of him, on a road, and never more than one */
+  RB.cool-=dt;
+  if(WANT.stars>=3&&!RB.on&&RB.cool<=0)RB.cool=spawnRoadblock()?RB.every:3;
+  if(RB.on){
+    var rbd=Math.hypot(RB.on.x-P.x,RB.on.z-P.z);
+    if(!WANT.stars||rbd>260){clearRoadblock();}
+    else if(!RB.on.man&&rbd<55){
+      /* the officers come out when he is close enough for them to be a threat */
+      for(var q=0;q<2&&q<RB.on.cars.length;q++){
+        var base=RB.on.cars[q];
+        var bx=base.x-Math.sin(RB.on.faceYaw)*2.4, bz=base.z-Math.cos(RB.on.faceYaw)*2.4;
+        if(!blocked(bx,bz,0.5))WANT.cops.push({x:bx,z:bz,yaw:RB.on.faceYaw,down:0,ph:0,rb:1});
+      }
+      RB.on.man=1;
+    }
+  }
   /* pursuit */
   for(var k=0;k<WANT.police.length;k++){
     var pc=WANT.police[k];
-    if(pc.dead||pc.kind!=='police')continue;
+    if(pc.dead||pc.kind!=='police'||pc.parked)continue;
     var dx=P.x-pc.x, dz=P.z-pc.z, dd=Math.hypot(dx,dz);
     /* box him in: far out, aim at a point ahead of him and off to one side, so the cruisers
        converge from both sides instead of queueing behind his bumper */
@@ -16522,6 +16597,9 @@ window.GTA={
       }}
     return {total:colliders.length,bad:bad.length,centreInRoad:cen,deepOver4:deep,maxDepth:+maxd.toFixed(2),sample:bad.slice(0,12)};},
   trees:function(){return trees.slice(0,40);},
+  wantedSet:function(n){WANT.heat=Math.max(0,Math.min(10,n));WANT.quiet=0;updStars();return WANT.stars;},
+  roadblock:function(){return RB.on?{x:RB.on.x,z:RB.on.z,cars:RB.on.cars.length,cops:WANT.cops.length}:null;},
+  roadblockSpawn:function(){RB.cool=0;return spawnRoadblock()?{x:RB.on.x,z:RB.on.z,cars:RB.on.cars.length}:null;},
   policeState:function(){return {stars:WANT.stars,heat:Math.round(WANT.heat*10)/10,
     police:WANT.police.map(function(c){return {x:Math.round(c.x),z:Math.round(c.z),v:Math.round(c.v),yaw:Math.round(c.yaw*100)/100,dead:!!c.dead,rel:!!c.released};}),
     cops:WANT.cops.map(function(q){return {x:Math.round(q.x),z:Math.round(q.z),down:Math.round((q.down||0)*10)/10};}),
