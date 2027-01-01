@@ -10,7 +10,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 releases=Path(__file__).resolve().parents[1]/'releases'
-new=Path(sys.argv[1]) if len(sys.argv)>1 else releases/'BelalGame-v110.apk'
+new=Path(sys.argv[1]) if len(sys.argv)>1 else releases/'BelalGame-v112.apk'
 version=os.environ.get('UPGRADE_FROM','v107')
 assert version in ('v107','v108','v109')
 base='https://game.local/index.html'
@@ -38,7 +38,7 @@ def switch():
     global active
     active=updated
     page.goto(base)
-    page.wait_for_function("document.getElementById('startVer').textContent==='v110'")
+    page.wait_for_function("document.getElementById('startVer').textContent==='v112'")
 
 
 def check():
