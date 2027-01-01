@@ -1309,7 +1309,7 @@ var _coreUpdateCar=updateCar; updateCar=function(dt){
   }
   window.addEventListener('keydown',function(e){if(!rally&&(e.key==='f'||e.key==='F'))doAttack();});
 })();
-console.log('Belal Streets v111 ready');
+console.log('Belal Streets v112 ready');
 /* ---- Android system back / Escape -------------------------------------------------------
    The APK's onBackPressed calls window.GTABack(): true means it closed something and the
    activity stays, false means nothing was open and the activity may finish. history.pushState

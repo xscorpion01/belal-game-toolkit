@@ -9,3 +9,9 @@ __pycache__/
 
 /screenshots/
 /releases/.build-*/
+
+# from v112 on, builds ship as GitHub release assets and are not committed into the tree.
+# the artifacts already tracked under releases/ stay exactly where they are.
+releases/*.apk
+releases/*.zip
+releases/downloads/*.zip

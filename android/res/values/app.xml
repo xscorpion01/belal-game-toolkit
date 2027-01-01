@@ -1,5 +1,5 @@
 <resources>
-  <string name="app_name">شوارع بلال 109</string>
+  <string name="app_name">شوارع بلال 112</string>
   <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar.Fullscreen">
     <item name="android:windowBackground">@android:color/black</item>
     <item name="android:windowNoTitle">true</item>
