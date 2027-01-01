@@ -233,4 +233,6 @@ function misMarker(){
   var tt=performance.now()*0.001, y=groundY(x,z), pulse=0.5+0.5*Math.sin(tt*3);
   DYN.box(x,y+1.4+pulse*0.5,z,1.0,1.0,1.0,tt*1.4,0.30,0.80,1.0,0.45);
   DYN.box(x,y+0.22,z,1.8,0.44,1.8,0,0.22,0.55,0.95,0.25);
+  /* the bag itself, so there is something to pick up and not just a light on the pavement */
+  if(MIS.kind==='pickup'&&MIS.step===1)DYN.box(x,y+0.26,z,0.46,0.52,0.30,tt*0.7,0.52,0.34,0.16,0.95);
 }
