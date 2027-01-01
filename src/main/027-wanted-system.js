@@ -47,7 +47,7 @@ function pursuitSeen(){
   return false;
 }
 function startPursuit(){
-  WANT.quiet=0;WANT.sightT=0;
+  WANT.quiet=0;WANT.sightT=0;WANT.wasActive=true;
   if(!INDOOR){WANT.lastX=P.x;WANT.lastZ=P.z;WANT.lastOk=true;}
   if(WANT.searching){
     WANT.searching=false;WANT.seconds=0;
@@ -75,7 +75,9 @@ function trackPursuit(dt){
       /* the chase is over, but the street does not forget it in the same second: the spot where
          the police last had him stays hot, and the shops around it keep their shutters down for
          a few minutes. a city that forgets the moment the stars go out is scenery, not a place */
-      markHot();
+      /* only a pursuit that actually ran leaves an aftermath. this branch is also reached when
+         nothing was going on at all, and marking that hot would shut shops for no reason */
+      if(WANT.wasActive){markHot();WANT.wasActive=false;}
       clearPolice();return;
     }
   }
@@ -111,9 +113,10 @@ var SHOP_SHUT=240, SHOP_SHUT_R=110;
 WANT.hot=[];
 function markHot(){
   /* lastX/lastZ only mean something once a pursuit has actually put them there */
-  var ok=WANT.lastOk;
-  var x=ok?WANT.lastX:P.x;
-  var z=ok?WANT.lastZ:P.z;
+  var x,z;
+  if(typeof WANT.crimeX==='number'){x=WANT.crimeX;z=WANT.crimeZ;}
+  else if(WANT.lastOk){x=WANT.lastX;z=WANT.lastZ;}
+  else {x=P.x;z=P.z;}
   WANT.hot.push({x:x,z:z,t:crimeClock()});
   if(WANT.hot.length>3)WANT.hot.shift();
 }
@@ -184,6 +187,8 @@ function commitCrime(name){
   CRIME_COOL[name]=now;
   CRIME_LAST=name;
   CRIME_COUNT++;
+  /* where it happened, not where he ended up: the aftermath belongs to the street he did it in */
+  WANT.crimeX=P.x; WANT.crimeZ=P.z;
   if(!c.witness){onChaos(c.heat);return c.heat;}
   if(INDOOR)return 0;
   if(copWitness()||WANT.stars>0){onChaos(c.heat);return c.heat;}
