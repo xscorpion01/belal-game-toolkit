@@ -16189,11 +16189,11 @@ function applyLang(){
   if(!elOverlay.classList.contains('hide'))closeOverlay();
 }
 
-/* ============================ the first real mission ============================
-   A job with an objective, a marker, a clock, a fail state and a payoff. Everything it uses is
-   already in the game - the waypoint and its arrow, the task chip, the parked cars, the shops as
-   destinations on real streets - so this is the wiring that turns free roam into something that
-   asks him to do a thing. */
+/* ============================ the jobs ============================
+   Two shapes, not one repeated: carry a car across town, or grab a bag and run it back
+   against a tighter clock. Everything they use is already in the game - the waypoint and its
+   arrow, the task chip, the parked cars, the shops as destinations on real streets - so this is
+   the wiring that turns free roam into something that asks him to do a thing. */
 STR.ar.misTitle='شغل: وصّل العربية';
 STR.en.misTitle='Job: deliver the car';
 STR.ar.misGoPick='روح للعربية';
@@ -16211,13 +16211,19 @@ STR.en.misWrecked='The car is wrecked';
 STR.ar.misWrongCar='دي مش العربية · ارجع للعربية';STR.en.misWrongCar='Wrong car · get back to it';
 STR.ar.misPay='+$';
 STR.en.misPay='+$';
+/* the pickup: no car to fetch, just a bag with a clock on it */
+STR.ar.misTitle2='شغل: هات الشنطة';
+STR.en.misTitle2='Job: the pickup';
+STR.ar.misGoBag='روح للشنطة';
+STR.en.misGoBag='Get to the bag';
+STR.ar.misGotBag='خدت الشنطة · اجرى بيها';
+STR.en.misGotBag='Bag in hand · run it back';
+STR.ar.misDropBag='وصّل الشنطة';
+STR.en.misDropBag='Drop the bag';
 
-var MIS={on:false,step:0,t:0,limit:0,car:null,from:null,to:null,pay:350,cool:0,offers:0};
+var MIS={on:false,step:0,kind:'car',title:'',t:0,limit:0,car:null,from:null,to:null,pay:350,cool:0,offers:0,force:null,tight:70};
 function misDist(x,z){var p=(typeof cityPos==='function')?cityPos():{x:P.x,z:P.z};return Math.hypot(p.x-x,p.z-z);}
-function misStart(){
-  if(MIS.on)return false;
-  /* the pickup is a real parked car on a real street; the drop is a shop door a few streets
-     away, so the drive is on roads the player already knows how to use */
+function misPickCar(){
   var cand=[],sh=(typeof shops!=='undefined')?shops:[];
   for(var i=0;i<cars.length;i++){
     var c=cars[i];
@@ -16233,11 +16239,47 @@ function misStart(){
     if(d>180&&d<420&&d<bd){bd=d;best=sh[s];}
   }
   if(!best)return false;
-  MIS.on=true;MIS.step=1;MIS.t=0;MIS.limit=150;MIS.car=car;
-  MIS.from={x:car.x,z:car.z};MIS.to={x:best.x,z:best.z,key:best.key};
-  setWaypoint(MIS.from.x,MIS.from.z,t('misGoPick'),true);
-  setTask(t('misTitle')+' · '+t('misGoPick'));
-  toast(t('misTitle'));
+  MIS.car=car;MIS.from={x:car.x,z:car.z};MIS.to={x:best.x,z:best.z,key:best.key};
+  return true;
+}
+function misPickBag(){
+  var sh=(typeof shops!=='undefined')?shops:[];
+  if(sh.length<2)return false;
+  var me=(typeof cityPos==='function')?cityPos():{x:P.x,z:P.z};
+  /* the bag is a couple of streets away, and the drop is a short run from it: close enough
+     that seventy seconds is a real clock and not a formality */
+  var from=null,bd=1e9;
+  for(var i=0;i<sh.length;i++){
+    var d=Math.hypot(sh[i].x-me.x,sh[i].z-me.z);
+    if(d>90&&d<300&&d<bd){bd=d;from=sh[i];}
+  }
+  if(!from)return false;
+  var to=null,td=1e9;
+  for(var j=0;j<sh.length;j++){
+    var dd=Math.hypot(sh[j].x-from.x,sh[j].z-from.z);
+    if(dd>110&&dd<320&&dd<td){td=dd;to=sh[j];}
+  }
+  if(!to)return false;
+  MIS.car=null;MIS.from={x:from.x,z:from.z,key:from.key};MIS.to={x:to.x,z:to.z,key:to.key};
+  return true;
+}
+function misStart(){
+  if(MIS.on)return false;
+  var kind=MIS.force||((MIS.offers%2===0)?'pickup':'car');
+  MIS.force=null;
+  if(kind==='car'){
+    if(!misPickCar())return false;
+    MIS.title=t('misTitle');MIS.limit=150;
+    setWaypoint(MIS.from.x,MIS.from.z,t('misGoPick'),true);
+    setTask(MIS.title+' · '+t('misGoPick'));
+  }else{
+    if(!misPickBag())return false;
+    MIS.title=t('misTitle2');MIS.limit=0;
+    setWaypoint(MIS.from.x,MIS.from.z,t('misGoBag'),true);
+    setTask(MIS.title+' · '+t('misGoBag'));
+  }
+  MIS.on=true;MIS.step=1;MIS.kind=kind;MIS.t=0;
+  toast(MIS.title);
   return true;
 }
 function misEnd(ok,why){
@@ -16266,35 +16308,52 @@ function updateMission(dt){
   }
   MIS.t+=dt;
   if(MIS.step===1){
-    if(!MIS.car||MIS.car.dead){misEnd(false,t('misWrecked'));return;}
-    if(misDist(MIS.from.x,MIS.from.z)<7){
-      MIS.step=2;
-      /* no waypoint here on purpose: the car is at his feet, and a route set to something four
-         metres away is cancelled by the arrival check the moment it is set. the marker column
-         points at the car instead. */
-      clearWaypoint(true);
-      setTask(t('misTitle')+' · '+t('misGetIn'));
+    if(MIS.kind==='car'){
+      if(!MIS.car||MIS.car.dead){misEnd(false,t('misWrecked'));return;}
+      if(misDist(MIS.from.x,MIS.from.z)<7){
+        MIS.step=2;
+        /* no waypoint here on purpose: the car is at his feet, and a route set to something four
+           metres away is cancelled by the arrival check the moment it is set. the marker column
+           points at the car instead. */
+        clearWaypoint(true);
+        setTask(MIS.title+' · '+t('misGetIn'));
+      }
+      return;
+    }
+    /* the pickup: walk or drive to the bag, then the clock starts on the way back */
+    if(misDist(MIS.from.x,MIS.from.z)<6){
+      MIS.step=2;MIS.t=0;MIS.limit=MIS.tight;
+      setWaypoint(MIS.to.x,MIS.to.z,t('misDropBag'),true);
+      setTask(MIS.title+' · '+t('misDropBag')+' · '+MIS.limit+'s');
+      toast(t('misGotBag'));
     }
     return;
   }
   if(MIS.step===2){
-    if(!MIS.car||MIS.car.dead){misEnd(false,t('misWrecked'));return;}
-    if(P.car&&P.car===MIS.car){
-      MIS.step=3;MIS.t=0;
-      setWaypoint(MIS.to.x,MIS.to.z,t('misDeliver'),true);
-      setTask(t('misTitle')+' · '+t('misDeliver'));
+    if(MIS.kind==='car'){
+      if(!MIS.car||MIS.car.dead){misEnd(false,t('misWrecked'));return;}
+      if(P.car&&P.car===MIS.car){
+        MIS.step=3;MIS.t=0;
+        setWaypoint(MIS.to.x,MIS.to.z,t('misDeliver'),true);
+        setTask(MIS.title+' · '+t('misDeliver'));
+      }
+      return;
     }
+    if(MIS.limit>0&&MIS.t>MIS.limit){misEnd(false,t('misTimeUp'));return;}
+    if(misDist(MIS.to.x,MIS.to.z)<8){misEnd(true);return;}
+    var left=Math.max(0,Math.ceil(MIS.limit-MIS.t));
+    setTask(MIS.title+' · '+t('misDropBag')+' · '+left+'s');
     return;
   }
   if(MIS.step===3){
     if(!MIS.car||MIS.car.dead||(MIS.car.dmg||0)>0.95){misEnd(false,t('misWrecked'));return;}
     if(MIS.limit>0&&MIS.t>MIS.limit){misEnd(false,t('misTimeUp'));return;}
     if(P.car===MIS.car&&misDist(MIS.to.x,MIS.to.z)<8){misEnd(true);return;}
-    var left=Math.max(0,Math.ceil(MIS.limit-MIS.t));
+    var left3=Math.max(0,Math.ceil(MIS.limit-MIS.t));
     /* he can climb into any car he likes, but the job is that car: say so rather than leaving the
        chip asking for something the car he is sitting in cannot satisfy */
     var wrong=(P.car&&P.car!==MIS.car);
-    setTask(t('misTitle')+' · '+(wrong?t('misWrongCar'):t('misDeliver'))+' · '+left+'s');
+    setTask(MIS.title+' · '+(wrong?t('misWrongCar'):t('misDeliver'))+' · '+left3+'s');
   }
 }
 /* the objective marker: a pulsing blue column where he has to be next */
@@ -16302,7 +16361,8 @@ function misMarker(){
   if(!MIS.on)return;
   var x,z;
   if(MIS.step===1){x=MIS.from.x;z=MIS.from.z;}
-  else if(MIS.step===2){x=MIS.car.x;z=MIS.car.z;}
+  else if(MIS.step===2&&MIS.kind==='car'){x=MIS.car.x;z=MIS.car.z;}
+  else if(MIS.step===2){x=MIS.to.x;z=MIS.to.z;}
   else if(MIS.step===3){x=MIS.to.x;z=MIS.to.z;}
   else return;
   var tt=performance.now()*0.001, y=groundY(x,z), pulse=0.5+0.5*Math.sin(tt*3);
@@ -17271,12 +17331,12 @@ window.GTA={
       }}
     return {total:colliders.length,bad:bad.length,centreInRoad:cen,deepOver4:deep,maxDepth:+maxd.toFixed(2),sample:bad.slice(0,12)};},
   trees:function(){return trees.slice(0,40);},
-  misNow:function(){return {on:MIS.on,step:MIS.step,t:+MIS.t.toFixed(1),car:!!MIS.car,
+  misNow:function(){return {on:MIS.on,step:MIS.step,kind:MIS.kind,title:MIS.title,offers:MIS.offers,t:+MIS.t.toFixed(1),car:!!MIS.car,
     carDead:MIS.car?!!MIS.car.dead:null,carKind:MIS.car?MIS.car.kind:null,pay:MIS.pay,
     from:MIS.from?{x:Math.round(MIS.from.x),z:Math.round(MIS.from.z)}:null,
     to:MIS.to?{x:Math.round(MIS.to.x),z:Math.round(MIS.to.z)}:null,task:(document.getElementById('task')||{}).textContent};},
   misStart:function(){return misStart();},
-  misSet:function(o){o=o||{};if(o.limit!==undefined)MIS.limit=o.limit;if(o.cool!==undefined)MIS.cool=o.cool;return {limit:MIS.limit,cool:MIS.cool};},
+  misSet:function(o){o=o||{};if(o.limit!==undefined)MIS.limit=o.limit;if(o.cool!==undefined)MIS.cool=o.cool;if(o.tight!==undefined)MIS.tight=o.tight;if(o.force!==undefined)MIS.force=o.force;return {limit:MIS.limit,cool:MIS.cool,tight:MIS.tight,force:MIS.force};},
   pcarIdx:function(){for(var i=0;i<cars.length;i++)if(P.car&&cars[i]===P.car)return i;return -1;},
   misCarIdx:function(){for(var i=0;i<cars.length;i++)if(cars[i]===MIS.car)return i;return -1;},
   actNow:function(){return {on:ACT.on,peds:ACT.peds,pedsTotal:ACT.pedsTotal,cars:ACT.cars,carsTotal:ACT.carsTotal,pedMs:+ACT.pedMs.toFixed(2),carMs:+ACT.carMs.toFixed(2),pedAct:PED_ACT,carAct:CAR_ACT};},
