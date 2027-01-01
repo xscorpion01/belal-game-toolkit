@@ -10,14 +10,14 @@ import zipfile
 root = Path(__file__).resolve().parents[1]
 web = root / 'game'
 release = root / 'releases'
-apk = Path(sys.argv[1]) if len(sys.argv) > 1 else release / 'BelalGame-v112.apk'
+apk = Path(sys.argv[1]) if len(sys.argv) > 1 else release / 'BelalGame-v113.apk'
 expected, name = (release / 'SHA256SUMS').read_text().split()
 actual = sha256(apk.read_bytes()).hexdigest()
-assert actual == expected and name == 'BelalGame-v112.apk', (actual, expected)
+assert actual == expected and name == 'BelalGame-v113.apk', (actual, expected)
 manifest = ET.parse(root / 'android' / 'AndroidManifest.xml').getroot()
 android = '{http://schemas.android.com/apk/res/android}'
 assert manifest.attrib['package'] == 'com.belal.game.mobile.v112'
-assert manifest.attrib[android + 'versionCode'] == '112'
+assert manifest.attrib[android + 'versionCode'] == '113'
 assert manifest.find('application/activity').attrib[android + 'name'] == 'com.belal.game.MainActivity'
 
 files = {p.relative_to(web).as_posix(): p for p in sorted(web.rglob('*')) if p.is_file()}
