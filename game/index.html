@@ -5072,6 +5072,7 @@ var BUILD=359;
 var APPVER='v113';
 
 /* --- map / stick strings (assigned after the STR literal) --- */
+STR.ar.shopShut='المحل قافل لحد ما الدنيا تهدى';
 STR.ar.map='الخريطة';STR.ar.goHere='روح هنا';STR.ar.tapPlace='اضغط على أي مكان في الخريطة تحدد مسار';
 STR.ar.pointOnMap='نقطة على الخريطة';STR.ar.routeSet='المسار اشتغل';STR.ar.routeClear='المسار اتلغى';
 STR.ar.clearRoute='إلغاء المسار';STR.ar.youHere='أنت هنا';STR.ar.route='المسار';STR.ar.arrived3='وصلت';
@@ -5083,6 +5084,7 @@ STR.ar.restaurantjob='شغل في المطعم';STR.ar.restaurantjobD='خد 5 أ
 STR.ar.job4='شغل: ويتر في المطعم';STR.ar.workHere='اشتغل شفت · تفاعل';
 STR.en.restaurantjob='Restaurant shift';STR.en.restaurantjobD='Serve 5 orders correctly and take $130';
 STR.en.job4='Job: restaurant waiter';STR.en.workHere='Tap Use to work a shift';
+STR.en.shopShut='Shop is shut until things calm down';
 STR.en.map='Map';STR.en.goHere='Go here';STR.en.tapPlace='Tap anywhere on the map to set a route';
 STR.en.pointOnMap='Point on the map';STR.en.routeSet='Route set';STR.en.routeClear='Route cleared';
 STR.en.clearRoute='Clear route';STR.en.youHere='You are here';STR.en.route='Route';STR.en.arrived3='Arrived';
@@ -5479,6 +5481,7 @@ function closeOverlay(){elOverlay.classList.add('hide');elOvCard.classList.remov
 
 /* ============================ overlays ============================ */
 function openShop(s){
+  if(typeof shopClosed==='function'&&shopClosed(s)){toast(t('shopShut'));return;}
   var items=CATALOG[s.key]||[];
   var h='<div class="ovh"><h2>'+t(s.key)+'</h2><button class="x" onclick="GTA.close()">'+SVG.x+'</button></div>';
   h+='<div class="ovsub">'+t('money')+': <b style="color:#8ef7a8">$'+G.money.toLocaleString()+'</b></div>';
@@ -9806,7 +9809,7 @@ function pursuitSeen(){
 }
 function startPursuit(){
   WANT.quiet=0;WANT.sightT=0;
-  if(!INDOOR){WANT.lastX=P.x;WANT.lastZ=P.z;}
+  if(!INDOOR){WANT.lastX=P.x;WANT.lastZ=P.z;WANT.lastOk=true;}
   if(WANT.searching){
     WANT.searching=false;WANT.seconds=0;
     showStars();
@@ -9819,7 +9822,7 @@ function trackPursuit(dt){
     WANT.sightT=.2;
     var seen=pursuitSeen();
     if(seen){
-      WANT.lastX=P.x;WANT.lastZ=P.z;
+      WANT.lastX=P.x;WANT.lastZ=P.z;WANT.lastOk=true;
       if(WANT.searching){WANT.searching=false;WANT.seconds=0;showStars();}
     }else if(WANT.quiet>=4){
       WANT.searching=true;
@@ -9829,7 +9832,13 @@ function trackPursuit(dt){
   if(WANT.quiet>POLICE_QUIET){
     WANT.heat=Math.max(0,WANT.heat-dt*HEAT_DECAY);
     updStars();
-    if(!WANT.stars){clearPolice();return;}
+    if(!WANT.stars){
+      /* the chase is over, but the street does not forget it in the same second: the spot where
+         the police last had him stays hot, and the shops around it keep their shutters down for
+         a few minutes. a city that forgets the moment the stars go out is scenery, not a place */
+      markHot();
+      clearPolice();return;
+    }
   }
   var seconds=Math.ceil(Math.max(0,POLICE_QUIET-WANT.quiet)+WANT.heat/HEAT_DECAY);
   if(WANT.seconds!==seconds){WANT.seconds=seconds;showStars();}
@@ -9858,6 +9867,27 @@ var CRIME={
   attack_helicopter:     {heat:2, witness:false, cool:6,  label:['ضرب الهليكوبتر','Attacking the helicopter']}
 };
 var CRIME_COOL={}, CRIME_LAST='', CRIME_COUNT=0;
+/* ---- aftermath ---- */
+var SHOP_SHUT=240, SHOP_SHUT_R=110;
+WANT.hot=[];
+function markHot(){
+  /* lastX/lastZ only mean something once a pursuit has actually put them there */
+  var ok=WANT.lastOk;
+  var x=ok?WANT.lastX:P.x;
+  var z=ok?WANT.lastZ:P.z;
+  WANT.hot.push({x:x,z:z,t:crimeClock()});
+  if(WANT.hot.length>3)WANT.hot.shift();
+}
+function shopClosed(s){
+  if(!s||!WANT.hot||!WANT.hot.length)return false;
+  var now=crimeClock();
+  for(var i=WANT.hot.length-1;i>=0;i--){
+    var h=WANT.hot[i];
+    if(!h||now-h.t>SHOP_SHUT)continue;
+    if(Math.hypot(s.x-h.x,s.z-h.z)<SHOP_SHUT_R)return true;
+  }
+  return false;
+}
 function crimeClock(){return (typeof performance!=='undefined'&&performance.now)?performance.now()/1000:Date.now()/1000;}
 /* who saw it: an officer looking at him answers at once, a walker has to decide to call, and
    the call takes time, which is the window the player gets to leave. */
@@ -17578,6 +17608,10 @@ window.GTA={
   shadowCut:function(on){SHADOW_CUT=on?1:0;return SHADOW_CUT;},
   lampList:function(){var a=lamps.map(function(l){return {x:l.x,z:l.z,d:+Math.hypot(l.x-P.x,l.z-P.z).toFixed(1)};});a.sort(function(p,q){return p.d-q.d;});return a.slice(0,6);},
   carList:function(){return cars.map(function(c,i){return {i:i,v:c.variant,x:c.x,z:c.z,yaw:c.yaw,kind:c.kind};});},
+  markHotNow:function(){markHot();return (WANT.hot||[]).length;},
+  hotNow:function(){return (WANT.hot||[]).map(function(h){return {x:Math.round(h.x),z:Math.round(h.z),age:Math.round(crimeClock()-h.t)};});},
+  shopClosedAt:function(i){var s=shops[i];return s?!!shopClosed(s):null;},
+  openShopAt:function(i){var s=shops[i];if(!s)return null;openShop(s);return !elOverlay.classList.contains('hide');},
   wreckCar:function(i){if(!cars[i])return null;explodeCar(cars[i]);return cars[i].kind;},
   wrecks:function(){return (typeof WRECKS!=='undefined'?WRECKS.slice():[]);},
   carSet:function(i,k,v){if(cars[i]){cars[i][k]=v;return cars[i][k];}return null;},

@@ -1,5 +1,6 @@
 /* ============================ overlays ============================ */
 function openShop(s){
+  if(typeof shopClosed==='function'&&shopClosed(s)){toast(t('shopShut'));return;}
   var items=CATALOG[s.key]||[];
   var h='<div class="ovh"><h2>'+t(s.key)+'</h2><button class="x" onclick="GTA.close()">'+SVG.x+'</button></div>';
   h+='<div class="ovsub">'+t('money')+': <b style="color:#8ef7a8">$'+G.money.toLocaleString()+'</b></div>';

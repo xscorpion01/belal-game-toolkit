@@ -48,7 +48,7 @@ function pursuitSeen(){
 }
 function startPursuit(){
   WANT.quiet=0;WANT.sightT=0;
-  if(!INDOOR){WANT.lastX=P.x;WANT.lastZ=P.z;}
+  if(!INDOOR){WANT.lastX=P.x;WANT.lastZ=P.z;WANT.lastOk=true;}
   if(WANT.searching){
     WANT.searching=false;WANT.seconds=0;
     showStars();
@@ -61,7 +61,7 @@ function trackPursuit(dt){
     WANT.sightT=.2;
     var seen=pursuitSeen();
     if(seen){
-      WANT.lastX=P.x;WANT.lastZ=P.z;
+      WANT.lastX=P.x;WANT.lastZ=P.z;WANT.lastOk=true;
       if(WANT.searching){WANT.searching=false;WANT.seconds=0;showStars();}
     }else if(WANT.quiet>=4){
       WANT.searching=true;
@@ -71,7 +71,13 @@ function trackPursuit(dt){
   if(WANT.quiet>POLICE_QUIET){
     WANT.heat=Math.max(0,WANT.heat-dt*HEAT_DECAY);
     updStars();
-    if(!WANT.stars){clearPolice();return;}
+    if(!WANT.stars){
+      /* the chase is over, but the street does not forget it in the same second: the spot where
+         the police last had him stays hot, and the shops around it keep their shutters down for
+         a few minutes. a city that forgets the moment the stars go out is scenery, not a place */
+      markHot();
+      clearPolice();return;
+    }
   }
   var seconds=Math.ceil(Math.max(0,POLICE_QUIET-WANT.quiet)+WANT.heat/HEAT_DECAY);
   if(WANT.seconds!==seconds){WANT.seconds=seconds;showStars();}
@@ -100,6 +106,27 @@ var CRIME={
   attack_helicopter:     {heat:2, witness:false, cool:6,  label:['ضرب الهليكوبتر','Attacking the helicopter']}
 };
 var CRIME_COOL={}, CRIME_LAST='', CRIME_COUNT=0;
+/* ---- aftermath ---- */
+var SHOP_SHUT=240, SHOP_SHUT_R=110;
+WANT.hot=[];
+function markHot(){
+  /* lastX/lastZ only mean something once a pursuit has actually put them there */
+  var ok=WANT.lastOk;
+  var x=ok?WANT.lastX:P.x;
+  var z=ok?WANT.lastZ:P.z;
+  WANT.hot.push({x:x,z:z,t:crimeClock()});
+  if(WANT.hot.length>3)WANT.hot.shift();
+}
+function shopClosed(s){
+  if(!s||!WANT.hot||!WANT.hot.length)return false;
+  var now=crimeClock();
+  for(var i=WANT.hot.length-1;i>=0;i--){
+    var h=WANT.hot[i];
+    if(!h||now-h.t>SHOP_SHUT)continue;
+    if(Math.hypot(s.x-h.x,s.z-h.z)<SHOP_SHUT_R)return true;
+  }
+  return false;
+}
 function crimeClock(){return (typeof performance!=='undefined'&&performance.now)?performance.now()/1000:Date.now()/1000;}
 /* who saw it: an officer looking at him answers at once, a walker has to decide to call, and
    the call takes time, which is the window the player gets to leave. */
