@@ -543,7 +543,7 @@ function* buildCity(){
     addFoliage(ex,0.16+3.25*s3,ez,1.7*s3,1.5*s3);
   }
   /* ---- sea + corniche on the east edge ---- */
-  var seaX=SPAN+76, seaW=520;
+  var seaX=SPAN+76, seaW=1500;   /* the sheet used to end 520 m out and the cut showed as a white strip at the horizon */
   addBox(seaX+seaW/2,-0.16,0,seaW,0.5,SPAN*2+340,0.09,0.34,0.55,0.75);
   addBox(seaX+seaW/2,-0.02,0,seaW,0.12,SPAN*2+340,0.13,0.42,0.62,0.65);
   addBox(seaX-14,-0.05,0,34,0.24,SPAN*2+340,1.0,0.96,0.86,0.05,0,TEXID.sand);

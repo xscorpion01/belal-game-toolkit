@@ -71,27 +71,52 @@ function drawBoat(c){
   var t=performance.now()*0.0016;
   var bob=Math.sin(t+(c._bob||0))*0.05+Math.sin(t*1.7)*0.02;
   var y=BOAT_SEA_Y+bob;
-  /* hull: a long box with a narrower bow and a raised stern, a red band at the waterline and a
-     pale deck on top. it is drawn from the boat's own transform, so it follows exactly. */
-  DYN.box(c.x,y+0.34,c.z,2.30,0.66,6.40,c.yaw,0.93,0.94,0.96,0.12);
-  DYN.box(c.x,y+0.02,c.z,2.34,0.22,6.46,c.yaw,0.60,0.15,0.13,0.05);
   var fx=Math.sin(c.yaw), fz=Math.cos(c.yaw);
-  DYN.box(c.x+fx*3.55,y+0.34,c.z+fz*3.55,1.55,0.60,0.90,c.yaw,0.90,0.91,0.94,0.12);
-  DYN.box(c.x-fx*3.30,y+0.42,c.z-fz*3.30,2.10,0.74,0.60,c.yaw,0.88,0.89,0.92,0.12);
-  DYN.box(c.x,y+0.70,c.z,2.06,0.14,5.70,c.yaw,0.70,0.52,0.33,0.04);
-  /* a dark rub rail along the gunwale so the hull edge reads against the sea and the sky */
-  DYN.box(c.x,y+0.66,c.z,2.36,0.09,6.44,c.yaw,0.16,0.26,0.42,0.16);
-  /* cabin and windscreen */
-  DYN.box(c.x-fx*1.05,y+0.98,c.z-fz*1.05,1.70,0.56,2.10,c.yaw,0.90,0.91,0.94,0.14);
-  DYN.box(c.x+fx*0.12,y+1.02,c.z+fz*0.12,1.50,0.40,0.16,c.yaw,0.42,0.58,0.72,0.55);
-  /* mast, boom and the two sails. the sails are thin plates across the hull, not along it:
-     a plate along the boat is edge-on from the driver's seat and the boat reads as a bare box. */
-  DYN.box(c.x+fx*0.55,y+2.30,c.z+fz*0.55,0.14,3.60,0.14,c.yaw,0.86,0.84,0.80,0.10);
-  DYN.box(c.x+fx*0.55,y+2.05,c.z+fz*0.55,0.10,0.10,2.40,c.yaw,0.80,0.78,0.74,0.10);
-  DYN.box(c.x+fx*0.55,y+2.55,c.z+fz*0.55,2.20,2.60,0.07,c.yaw,0.97,0.94,0.84,0.06);
-  DYN.box(c.x+fx*0.55,y+1.72,c.z+fz*0.55,2.22,0.34,0.08,c.yaw,0.80,0.22,0.20,0.06);
-  DYN.box(c.x+fx*2.05,y+1.85,c.z+fz*2.05,1.30,1.70,0.06,c.yaw,0.96,0.95,0.91,0.06);
-  /* a small flag so it is findable from the shore */
-  DYN.box(c.x-fx*0.55,y+4.05,c.z-fz*0.55,0.05,0.44,0.72,c.yaw,0.86,0.24,0.22,0.10);
+  /* the hull is the game's own sailboat model - the one the Corniche scenery already uses - so
+     the boat he drives has a real bow, a sheer line and a stern instead of a crate on the water.
+     the wheelhouse is boxes on top of it, because a hull with nothing in it reads as a toy. */
+  if(typeof BelalModels!=='undefined'&&BelalModels.place){
+    BelalModels.place(DYN,'sailboat',c.x,y-0.55,c.z,c.yaw,1.35);
+    /* the model's own sails are single quads and vanish edge-on, so the sail is drawn here as
+       two thin plates across the hull: it is what makes the silhouette read as a boat. */
+    DYN.box(c.x+fx*0.30,y+3.10,c.z+fz*0.30,1.90,3.10,0.07,c.yaw,0.97,0.94,0.84,0.06);
+    DYN.box(c.x+fx*0.30,y+1.95,c.z+fz*0.30,1.92,0.30,0.08,c.yaw,0.80,0.22,0.20,0.06);
+    DYN.box(c.x+fx*1.95,y+2.30,c.z+fz*1.95,1.05,2.30,0.06,c.yaw,0.96,0.95,0.90,0.06);
+    DYN.box(c.x-fx*1.35,y+0.92,c.z-fz*1.35,1.28,0.60,1.70,c.yaw,0.90,0.91,0.94,0.12);
+    DYN.box(c.x-fx*0.62,y+1.00,c.z-fz*0.62,1.06,0.42,0.14,c.yaw,0.34,0.50,0.66,0.55);
+    DYN.box(c.x-fx*1.35,y+1.26,c.z-fz*1.35,1.34,0.10,1.78,c.yaw,0.16,0.26,0.42,0.16);
+    DYN.box(c.x+fx*0.15,y+0.72,c.z+fz*0.15,1.10,0.10,2.60,c.yaw,0.70,0.52,0.33,0.04);
+  }else{
+    DYN.box(c.x,y+0.34,c.z,2.30,0.66,6.40,c.yaw,0.93,0.94,0.96,0.12);
+    DYN.box(c.x,y+0.02,c.z,2.34,0.22,6.46,c.yaw,0.60,0.15,0.13,0.05);
+    DYN.box(c.x+fx*3.55,y+0.34,c.z+fz*3.55,1.55,0.60,0.90,c.yaw,0.90,0.91,0.94,0.12);
+    DYN.box(c.x-fx*1.05,y+0.98,c.z-fz*1.05,1.70,0.56,2.10,c.yaw,0.90,0.91,0.94,0.14);
+  }
+}
+/* the sea used to be a flat sheet with a hard edge where the plane ended. these are a handful of
+   foam lines that drift and bob around the camera: cheap, and it gives the water movement. */
+var SEA_FOAM=[];
+function seaFoamInit(){
+  if(SEA_FOAM.length)return;
+  var r=1234567;
+  for(var i=0;i<26;i++){
+    r=(r*1103515245+12345)&0x7fffffff;
+    var a=(r%1000)/1000*Math.PI*2;
+    r=(r*1103515245+12345)&0x7fffffff;
+    var d=12+(r%1000)/1000*85;
+    SEA_FOAM.push({x:Math.cos(a)*d,z:Math.sin(a)*d,w:1.4+(r%700)/1000*2.2,p:(r%628)/100});
+  }
+}
+function drawSeaFoam(){
+  if(typeof onWater!=='function')return;
+  seaFoamInit();
+  var t=performance.now()*0.001;
+  for(var i=0;i<SEA_FOAM.length;i++){
+    var f=SEA_FOAM[i];
+    var x=cam.ex+f.x+Math.sin(t*0.35+f.p)*2.4, z=cam.ez+f.z+Math.cos(t*0.29+f.p)*2.4;
+    if(!onWater(x,z))continue;
+    var y=0.09+Math.sin(t*1.4+f.p)*0.035;
+    DYN.box(x,y,z,f.w*1.6,0.04,0.55,f.p+t*0.05,0.88,0.95,0.99,0.5);
+  }
 }
 spawnBoat();
