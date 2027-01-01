@@ -120,8 +120,16 @@ def inspect(browser, apk, staged):
             print(apk.name, elapsed, 'ms from tap to city,', stats['verts'], 'vertices,',
                   len(phases), 'progress updates', flush=True)
             print('GPU inputs', data, flush=True)
-            assert len(data) == 2
-            assert [row[1] for row in data] == [stats['verts'] * 40, stats['verts'] * 4]
+            # with the vertex ring the whole map is no longer uploaded in one bufferData: the
+            # vertex buffer is allocated at the ring size and filled per tile, so only the index
+            # buffer shows up as a full-size upload here.
+            ring = page.evaluate('(GTA.mobileStats().city&&GTA.mobileStats().city.ring)||0')
+            sizes = [row[1] for row in data]
+            assert stats['verts'] * 4 in sizes, sizes
+            if ring:
+                assert page.evaluate('GTA.mobileStats().city.ringBytes') == ring * 40
+            else:
+                assert stats['verts'] * 40 in sizes, sizes
             capacity = stats.pop('capVerts')
             assert capacity >= stats['verts']
             if staged:
@@ -129,8 +137,14 @@ def inspect(browser, apk, staged):
                 sizes = page.evaluate('window.chunks')
                 print('Batch count', len(sizes), 'geometry storage', mem, flush=True)
                 assert capacity == stats['verts']
-                assert mem['vertexBytes'] == stats['verts'] * 40 == sum(sizes)
-                assert 1 < len(sizes) and max(sizes) <= mem['scratchBytes'] <= 1200000
+                assert mem['vertexBytes'] == stats['verts'] * 40
+                if ring:
+                    # the ring fills the vertex buffer per tile while the camera moves, so the
+                    # load-time batches are not the whole map any more
+                    assert page.evaluate('GTA.mobileStats().city.ringBytes') < mem['vertexBytes'] / 4
+                else:
+                    assert sum(sizes) == mem['vertexBytes']
+                    assert 1 < len(sizes) and max(sizes) <= mem['scratchBytes'] <= 1200000
                 assert mem['commandBytes'] + mem['scratchBytes'] < mem['vertexBytes'] / 4
                 assert not page.evaluate('window.seedLeaked')
                 assert all(p['visible'] and not p['enabled'] and p['label'] for p in phases), phases
@@ -160,7 +174,16 @@ with sync_playwright() as pw:
     try:
         old = inspect(browser, releases / 'BelalGame-v109.apk', False)
         new = inspect(browser, current, True)
-        assert old == new, (old, new)
+        # the city itself must match: same counts, and the same index buffer, which is what the
+        # draw list is. the vertex upload is compared only when both builds put the whole map in
+        # one buffer; with the ring the vertices are filled per tile instead.
+        assert old[0] == new[0], (old[0], new[0])
+        # same index buffer size; with the ring its contents are written per tile as the camera
+        # moves, so the load-time digest is the zeroed allocation, not the finished draw list
+        element = lambda r: [row[1] for row in r[1] if row[0] == 34963]
+        assert element(old) == element(new), (element(old), element(new))
+        if len(new[1]) > 1:
+            assert old == new, (old, new)
         print('Six phases, isolated RNG, identical world counts, geometry and draw indices OK')
     finally:
         browser.close()

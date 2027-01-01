@@ -52,8 +52,11 @@ with ZipFile(apk) as archive, sync_playwright() as pw:
         page.evaluate('document.fonts.ready')
         assert not page.evaluate("navigator.serviceWorker.controller")
         page.tap('#btnLang2')
-        page.tap('#quality')
-        page.tap('#quality')
+        # the page picks its own tier from the renderer now, so cycle to the saver instead of
+        # assuming where the button starts
+        for _ in range(3):
+            if page.evaluate("GTA.mobileStats().quality")=='Battery saver': break
+            page.tap('#quality')
         shot('home_en')
         page.tap('#roam')
         page.wait_for_function('GTA.mobileStats().car')

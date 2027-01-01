@@ -47,8 +47,11 @@ with sync_playwright() as pw:
     assert page.evaluate('!!navigator.serviceWorker.controller')
     assert page.evaluate("localStorage.getItem('belalCity.raceCamera')==='1'")
     print('Offline coast time trial, camera and menu reload OK',flush=True)
-    page.tap('#quality')
-    page.tap('#quality')
+    # the page now picks its own tier from the renderer, so the button is cycled until it lands
+    # on the saver rather than assumed to start on the middle tier
+    for _ in range(3):
+        if page.evaluate("GTA.mobileStats().quality==='Battery saver'"): break
+        page.tap('#quality')
     assert page.evaluate("GTA.mobileStats().quality==='Battery saver'")
     page.tap('#btnPlay')
     page.wait_for_function("GTA.qpNow().i>=1 && GTA.qpNow().on && getComputedStyle(document.querySelector('#qpFade')).opacity==='0'")
