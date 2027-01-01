@@ -16269,12 +16269,14 @@ function misStart(){
   MIS.force=null;
   if(kind==='car'){
     if(!misPickCar())return false;
-    MIS.title=t('misTitle');MIS.limit=150;
+    MIS.title=t('misTitle');MIS.limit=150;MIS.pay=350;
     setWaypoint(MIS.from.x,MIS.from.z,t('misGoPick'),true);
     setTask(MIS.title+' · '+t('misGoPick'));
   }else{
     if(!misPickBag())return false;
-    MIS.title=t('misTitle2');MIS.limit=0;
+    /* the bag run pays more: the clock is tighter and it starts the moment he picks it up,
+       so paying both the same would teach him there is no reason to prefer one */
+    MIS.title=t('misTitle2');MIS.limit=0;MIS.pay=500;
     setWaypoint(MIS.from.x,MIS.from.z,t('misGoBag'),true);
     setTask(MIS.title+' · '+t('misGoBag'));
   }
