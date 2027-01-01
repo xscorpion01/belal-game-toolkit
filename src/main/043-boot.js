@@ -998,6 +998,7 @@ window.GTA={
   shadowCut:function(on){SHADOW_CUT=on?1:0;return SHADOW_CUT;},
   lampList:function(){var a=lamps.map(function(l){return {x:l.x,z:l.z,d:+Math.hypot(l.x-P.x,l.z-P.z).toFixed(1)};});a.sort(function(p,q){return p.d-q.d;});return a.slice(0,6);},
   carList:function(){return cars.map(function(c,i){return {i:i,v:c.variant,x:c.x,z:c.z,yaw:c.yaw,kind:c.kind};});},
+  ageHot:function(sec){var n=0;for(var i=0;i<WANT.hot.length;i++){WANT.hot[i].t-=sec;n++;}return n;},
   markHotNow:function(){markHot();return (WANT.hot||[]).length;},
   hotNow:function(){return (WANT.hot||[]).map(function(h){return {x:Math.round(h.x),z:Math.round(h.z),age:Math.round(crimeClock()-h.t)};});},
   shopClosedAt:function(i){var s=shops[i];return s?!!shopClosed(s):null;},
