@@ -9,12 +9,38 @@
     {name:['متوازن','Balanced'], fps:60, dpr:1.5, pixels:1050000, near:155, far:340, shadows:true},
     {name:['جودة عالية','High quality'], fps:60, dpr:1.75, pixels:2000000, near:210, far:490, shadows:true}
   ];
-  let quality=1, arrows=false;
+  let quality=1, arrows=false, stored=false;
   try {
     const s=JSON.parse(localStorage.getItem(settingsKey));
-    if(s && Number.isInteger(s.quality) && modes[s.quality]) quality=s.quality;
+    if(s && Number.isInteger(s.quality) && modes[s.quality]){quality=s.quality;stored=true;}
     arrows=!!(s && s.arrows);
   } catch(e) {}
+
+  // Which tier a phone can carry, from the renderer string. This is the idea behind
+  // pmndrs/detect-gpu (MIT) cut down to a table: three buckets, no model file, no dependency.
+  // Unknown renderers get the middle tier, which is the one that already runs everywhere.
+  const RENDERER_RULES=[
+    [/swiftshader|llvmpipe|software|basic render|angle \(/i, 0],
+    [/mali-[4t]|mali-400|adreno.{0,6}[23]\d\d|powervr sgx|intel.{0,12}hd graphics [23]|tegra/i, 0],
+    [/mali-g[1-6]|adreno.{0,6}[4-6]\d\d|powervr rogue|apple a[89]|apple gpu/i, 1],
+    [/mali-g[7-9]|adreno.{0,6}[7-8]\d\d|apple a1[0-9]|apple m[1-9]|rtx|geforce|radeon|arc a/i, 2]
+  ];
+  function qualityFor(renderer){
+    const r=String(renderer||'');
+    for(const [re,q] of RENDERER_RULES) if(re.test(r)) return q;
+    return 1;
+  }
+  // Only when the player has never chosen: a saved setting always wins.
+  function autoQuality(gl){
+    if(stored||!gl) return quality;
+    let name='';
+    try {
+      const ext=gl.getExtension('WEBGL_debug_renderer_info');
+      name=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
+    } catch(e) {}
+    quality=qualityFor(name);
+    return quality;
+  }
 
   function remember() {
     try {localStorage.setItem(settingsKey,JSON.stringify({quality,arrows}));} catch(e) {}
@@ -423,7 +449,7 @@
   }
 
   root.BelalMobile={
-    collisionGrid,cityIndex,cityIndexSteps,cityRingSteps,visible,add32,unitFloat,sideStreet,
+    collisionGrid,cityIndex,cityIndexSteps,cityRingSteps,visible,add32,unitFloat,sideStreet,qualityFor,autoQuality,
     get mode(){return modes[quality];},
     get arrows(){return arrows;},
     cycle(){quality=(quality+1)%modes.length;remember();},

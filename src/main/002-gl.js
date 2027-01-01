@@ -3,6 +3,8 @@ var cvs=document.getElementById('gl');
 var IS_MOBILE=/Android|iPhone|iPad|iPod|Mobile|Opera Mini/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&window.innerWidth<1000);
 var gl=cvs.getContext('webgl',{antialias:!IS_MOBILE,alpha:false,depth:true,powerPreference:'high-performance',preserveDrawingBuffer:false});
 if(!gl){document.getElementById('start').innerHTML='<h1>WebGL</h1><p>المتصفح مش بيدعم WebGL</p>';return;}
+/* pick a quality tier from the renderer string, unless the player already chose one */
+if(typeof BelalMobile!=='undefined'&&BelalMobile.autoQuality)BelalMobile.autoQuality(gl);
 
 function mkShader(type,src){
   var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
