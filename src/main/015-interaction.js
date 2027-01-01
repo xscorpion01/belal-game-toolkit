@@ -15,7 +15,7 @@ function findNear(){
     var c=cars[i];
     if(c.kind==='player')continue;
     var d=Math.hypot(c.x-P.x,c.z-P.z);
-    var rr=c.parked?4.2:5.0;
+    var rr=c.boat?7.0:(c.parked?4.2:5.0);   /* the boat is moored a few metres off the pier end */
     if(d<rr&&d<bd){bd=d;best={type:'car',car:c};}
   }
   for(var s=0;s<shops.length;s++){
@@ -214,6 +214,16 @@ function forceOnFoot(){
 }
 function exitCar(){
   var c=P.car;if(!c)return;
+  if(c.boat){
+    /* he cannot step off a boat in the middle of the sea: the water would refuse the step and
+       leave him stuck in the hull. the berth is the only place it makes sense. */
+    if(typeof boatAtBerth==='function'&&!boatAtBerth(c)){toast(t('boatBackToPier'));return;}
+    c.parked=true;c.v=0;c.kind='parked';
+    P.x=BOAT_PIER.x1-1.6;P.z=(BOAT_PIER.z0+BOAT_PIER.z1)/2;P.y=BOAT_PIER.y;P.baseY=BOAT_PIER.y;
+    P.car=null;P.sp=0;P.ry=Math.PI/2;cam.yaw=-Math.PI/2;cam.init=false;
+    setDriveUI(false);
+    return;
+  }
   c.parked=true;c.v=0;c.kind='parked';
   var nx=c.x+Math.cos(c.yaw)*2.2, nz=c.z-Math.sin(c.yaw)*2.2;
   if(blocked(nx,nz,0.5)){nx=c.x-Math.cos(c.yaw)*2.2;nz=c.z+Math.sin(c.yaw)*2.2;}

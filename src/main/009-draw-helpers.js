@@ -326,6 +326,7 @@ function bikeFall(c){
   save();
 }
 function drawCar(c){
+  if(c.boat){drawBoat(c);return;}
   if(c.pt==='tuktuk'){drawTukTuk(c);return;}
   if(c.variant==='bike'){drawBike(c);return;}
   var y=groundY(c.x,c.z);

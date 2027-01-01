@@ -547,6 +547,18 @@ function* buildCity(){
   addBox(seaX+seaW/2,-0.16,0,seaW,0.5,SPAN*2+340,0.09,0.34,0.55,0.75);
   addBox(seaX+seaW/2,-0.02,0,seaW,0.12,SPAN*2+340,0.13,0.42,0.62,0.65);
   addBox(seaX-14,-0.05,0,34,0.24,SPAN*2+340,1.0,0.96,0.86,0.05,0,TEXID.sand);
+  /* a small pier he can walk out on, and the only place the sea stops being a wall. it sits
+     between two of the sailboats (those run every 48 m from z=-354) so it does not cut through
+     one, and its outer end is where the boat is moored. */
+  var pierX0=seaX-8, pierX1=seaX+11, pierZ0=-190, pierZ1=-182;
+  addBox((pierX0+pierX1)/2,0.30,(pierZ0+pierZ1)/2,(pierX1-pierX0),0.44,8.0,0.62,0.55,0.44,0.05,0,TEXID.wood);
+  addBox((pierX0+pierX1)/2,0.55,(pierZ0+pierZ1)/2,(pierX1-pierX0)-0.6,0.06,7.4,0.72,0.64,0.50,0.05,0,TEXID.wood);
+  for(var pp=0;pp<4;pp++){
+    var ppx=pierX0+1.4+pp*5.0;
+    addBox(ppx,-0.45,pierZ0+0.8,0.30,1.7,0.30,0.42,0.32,0.22,0.02,0,TEXID.wood);
+    addBox(ppx,-0.45,pierZ1-0.8,0.30,1.7,0.30,0.42,0.32,0.22,0.02,0,TEXID.wood);
+  }
+  DECKS.push({x0:pierX0,x1:pierX1,z0:pierZ0,z1:pierZ1,y:0.52});
   for(var pw=0;pw<26;pw++){
     var pz=-SPAN+30+pw*(SPAN*2-60)/25;
     var px2=seaX-30+rndW(-2,2);
@@ -727,6 +739,11 @@ function* buildCity(){
       var tx2=bx0+60+tw*(bx1-bx0-120);
       addBox(tx2,RY+13,-hw-1.2,3.2,26,3.2,0.80,0.80,0.78,0.10);
       addBox(tx2,RY+13, hw+1.2,3.2,26,3.2,0.80,0.80,0.78,0.10);
+      /* the bridge towers stand in the water, so they are the one thing a boat has to steer
+         round: the boat's own physics reads this list. the deck above is 26 m up and a boat
+         passes under it. */
+      window.BOAT_OBSTACLES=window.BOAT_OBSTACLES||[];
+      window.BOAT_OBSTACLES.push({x:tx2,z:-hw-1.2,r:2.7},{x:tx2,z:hw+1.2,r:2.7});
       addBox(tx2,RY+26.4,0,3.6,1.4,RWd+3.4,0.86,0.85,0.82,0.10);
       for(var cb=1;cb<=9;cb++){
         addBox(tx2+cb*9,RY+26.0-cb*1.15,-hw-1.2,0.22,0.22,0.22,0.92,0.92,0.90,0.4);

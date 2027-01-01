@@ -142,7 +142,9 @@ function updatePlayer(dt){
     var nx=P.x+dx*step, nz=P.z+dz*step;
     /* if we are somehow inside geometry, walk out instead of freezing */
     var inside=blocked(P.x,P.z,0.35);
-    var wetX=onWater(nx,P.z), wetZ=onWater(P.x,nz);
+    /* the sea stops him at the waterline, except on the pier deck, which is the one place he
+       is meant to walk out over it */
+    var wetX=onWater(nx,P.z)&&!(typeof onPier==='function'&&onPier(nx,P.z)), wetZ=onWater(P.x,nz)&&!(typeof onPier==='function'&&onPier(P.x,nz));
     /* a car is a solid body: if he is somehow inside one, come out first, then test each axis
        separately so a car's flank stops him on one axis and lets him slide along the other */
     var stuck=carAt(P.x,P.z,0.34);
@@ -205,7 +207,15 @@ function clearanceAt(x,z){
   return best;
 }
 function updateCar(dt){
-  var c=P.car, v=inputVec(), f=v[0], s=v[1];
+  var c=P.car;
+  /* the boat has no wheels and the sea is its road: it gets its own movement instead of the
+     road physics below, and the driving HUD, camera and exit path stay exactly as they are. */
+  if(c&&c.boat){
+    updateBoat(c,dt);
+    P.x=c.x;P.z=c.z;P.ry=c.yaw;P.baseY=BOAT_SEA_Y;P.jy=0;P.air=false;P.y=BOAT_SEA_Y;P.sp=Math.abs(c.v);
+    return;
+  }
+  var v=inputVec(), f=v[0], s=v[1];
   /* analogue throttle: the pedal's travel sets the pull, 0..1.
      it has a floor: a thumb that lands at the bottom of the pedal must still move the car,
      at walking pace, or on a phone it just reads as broken. above the floor it ramps with travel. */

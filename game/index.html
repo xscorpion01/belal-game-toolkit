@@ -2454,6 +2454,18 @@ function* buildCity(){
   addBox(seaX+seaW/2,-0.16,0,seaW,0.5,SPAN*2+340,0.09,0.34,0.55,0.75);
   addBox(seaX+seaW/2,-0.02,0,seaW,0.12,SPAN*2+340,0.13,0.42,0.62,0.65);
   addBox(seaX-14,-0.05,0,34,0.24,SPAN*2+340,1.0,0.96,0.86,0.05,0,TEXID.sand);
+  /* a small pier he can walk out on, and the only place the sea stops being a wall. it sits
+     between two of the sailboats (those run every 48 m from z=-354) so it does not cut through
+     one, and its outer end is where the boat is moored. */
+  var pierX0=seaX-8, pierX1=seaX+11, pierZ0=-190, pierZ1=-182;
+  addBox((pierX0+pierX1)/2,0.30,(pierZ0+pierZ1)/2,(pierX1-pierX0),0.44,8.0,0.62,0.55,0.44,0.05,0,TEXID.wood);
+  addBox((pierX0+pierX1)/2,0.55,(pierZ0+pierZ1)/2,(pierX1-pierX0)-0.6,0.06,7.4,0.72,0.64,0.50,0.05,0,TEXID.wood);
+  for(var pp=0;pp<4;pp++){
+    var ppx=pierX0+1.4+pp*5.0;
+    addBox(ppx,-0.45,pierZ0+0.8,0.30,1.7,0.30,0.42,0.32,0.22,0.02,0,TEXID.wood);
+    addBox(ppx,-0.45,pierZ1-0.8,0.30,1.7,0.30,0.42,0.32,0.22,0.02,0,TEXID.wood);
+  }
+  DECKS.push({x0:pierX0,x1:pierX1,z0:pierZ0,z1:pierZ1,y:0.52});
   for(var pw=0;pw<26;pw++){
     var pz=-SPAN+30+pw*(SPAN*2-60)/25;
     var px2=seaX-30+rndW(-2,2);
@@ -2634,6 +2646,11 @@ function* buildCity(){
       var tx2=bx0+60+tw*(bx1-bx0-120);
       addBox(tx2,RY+13,-hw-1.2,3.2,26,3.2,0.80,0.80,0.78,0.10);
       addBox(tx2,RY+13, hw+1.2,3.2,26,3.2,0.80,0.80,0.78,0.10);
+      /* the bridge towers stand in the water, so they are the one thing a boat has to steer
+         round: the boat's own physics reads this list. the deck above is 26 m up and a boat
+         passes under it. */
+      window.BOAT_OBSTACLES=window.BOAT_OBSTACLES||[];
+      window.BOAT_OBSTACLES.push({x:tx2,z:-hw-1.2,r:2.7},{x:tx2,z:hw+1.2,r:2.7});
       addBox(tx2,RY+26.4,0,3.6,1.4,RWd+3.4,0.86,0.85,0.82,0.10);
       for(var cb=1;cb<=9;cb++){
         addBox(tx2+cb*9,RY+26.0-cb*1.15,-hw-1.2,0.22,0.22,0.22,0.92,0.92,0.90,0.4);
@@ -4322,6 +4339,7 @@ function bikeFall(c){
   save();
 }
 function drawCar(c){
+  if(c.boat){drawBoat(c);return;}
   if(c.pt==='tuktuk'){drawTukTuk(c);return;}
   if(c.variant==='bike'){drawBike(c);return;}
   var y=groundY(c.x,c.z);
@@ -5704,7 +5722,7 @@ function findNear(){
     var c=cars[i];
     if(c.kind==='player')continue;
     var d=Math.hypot(c.x-P.x,c.z-P.z);
-    var rr=c.parked?4.2:5.0;
+    var rr=c.boat?7.0:(c.parked?4.2:5.0);   /* the boat is moored a few metres off the pier end */
     if(d<rr&&d<bd){bd=d;best={type:'car',car:c};}
   }
   for(var s=0;s<shops.length;s++){
@@ -5903,6 +5921,16 @@ function forceOnFoot(){
 }
 function exitCar(){
   var c=P.car;if(!c)return;
+  if(c.boat){
+    /* he cannot step off a boat in the middle of the sea: the water would refuse the step and
+       leave him stuck in the hull. the berth is the only place it makes sense. */
+    if(typeof boatAtBerth==='function'&&!boatAtBerth(c)){toast(t('boatBackToPier'));return;}
+    c.parked=true;c.v=0;c.kind='parked';
+    P.x=BOAT_PIER.x1-1.6;P.z=(BOAT_PIER.z0+BOAT_PIER.z1)/2;P.y=BOAT_PIER.y;P.baseY=BOAT_PIER.y;
+    P.car=null;P.sp=0;P.ry=Math.PI/2;cam.yaw=-Math.PI/2;cam.init=false;
+    setDriveUI(false);
+    return;
+  }
   c.parked=true;c.v=0;c.kind='parked';
   var nx=c.x+Math.cos(c.yaw)*2.2, nz=c.z-Math.sin(c.yaw)*2.2;
   if(blocked(nx,nz,0.5)){nx=c.x-Math.cos(c.yaw)*2.2;nz=c.z+Math.sin(c.yaw)*2.2;}
@@ -14437,7 +14465,9 @@ function updatePlayer(dt){
     var nx=P.x+dx*step, nz=P.z+dz*step;
     /* if we are somehow inside geometry, walk out instead of freezing */
     var inside=blocked(P.x,P.z,0.35);
-    var wetX=onWater(nx,P.z), wetZ=onWater(P.x,nz);
+    /* the sea stops him at the waterline, except on the pier deck, which is the one place he
+       is meant to walk out over it */
+    var wetX=onWater(nx,P.z)&&!(typeof onPier==='function'&&onPier(nx,P.z)), wetZ=onWater(P.x,nz)&&!(typeof onPier==='function'&&onPier(P.x,nz));
     /* a car is a solid body: if he is somehow inside one, come out first, then test each axis
        separately so a car's flank stops him on one axis and lets him slide along the other */
     var stuck=carAt(P.x,P.z,0.34);
@@ -14500,7 +14530,15 @@ function clearanceAt(x,z){
   return best;
 }
 function updateCar(dt){
-  var c=P.car, v=inputVec(), f=v[0], s=v[1];
+  var c=P.car;
+  /* the boat has no wheels and the sea is its road: it gets its own movement instead of the
+     road physics below, and the driving HUD, camera and exit path stay exactly as they are. */
+  if(c&&c.boat){
+    updateBoat(c,dt);
+    P.x=c.x;P.z=c.z;P.ry=c.yaw;P.baseY=BOAT_SEA_Y;P.jy=0;P.air=false;P.y=BOAT_SEA_Y;P.sp=Math.abs(c.v);
+    return;
+  }
+  var v=inputVec(), f=v[0], s=v[1];
   /* analogue throttle: the pedal's travel sets the pull, 0..1.
      it has a floor: a thumb that lands at the bottom of the pedal must still move the car,
      at walking pace, or on a phone it just reads as broken. above the floor it ramps with travel. */
@@ -16142,6 +16180,103 @@ function applyLang(){
   if(!elOverlay.classList.contains('hide'))closeOverlay();
 }
 
+/* ============================ the boat at the corniche ============================
+   One rideable boat and one pier to board it from. The sea is a wall everywhere else: a car
+   still cannot drive onto the water, and he can only walk out over it on the pier deck. That
+   is deliberate. A hole in the water barrier everywhere would let a car be driven out to sea,
+   which is worse than having no boat at all. */
+STR.ar.boat='مركب';STR.en.boat='Boat';
+STR.ar.boatBackToPier='رجّع المركب للرصيف الأول';STR.en.boatBackToPier='Bring the boat back to the pier first';
+STR.ar.boatBoard='اركب المركب';STR.en.boatBoard='Board the boat';
+
+/* the pier deck and the berth beside it. these numbers match the pier built in the world
+   (005-world-constants, the sea block) and the boat spawned below. */
+var BOAT_PIER={x0:464,x1:483,z0:-190,z1:-182,y:0.52};
+var BOAT_BERTH={x0:483,x1:494,z0:-192,z1:-180};
+var BOAT_SEA_Y=0.16;
+
+function onPier(x,z){
+  var p=BOAT_PIER;
+  return x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1;
+}
+function boatAtBerth(c){
+  var b=BOAT_BERTH;
+  return c.x>=b.x0&&c.x<=b.x1&&c.z>=b.z0&&c.z<=b.z1;
+}
+/* the boat is a vehicle like any other, so enterCar, the camera and the driving HUD all work
+   unchanged. what it does not have is wheels: updateBoat replaces the road physics below. */
+function spawnBoat(){
+  if(typeof cars==='undefined')return;
+  for(var i=0;i<cars.length;i++)if(cars[i].boat)return;
+  cars.push({x:488,z:-186,yaw:Math.PI/2,v:0,col:[0.94,0.95,0.97],variant:'boat',
+             boat:true,parked:true,kind:'parked',dmg:0,_bob:0});
+}
+function updateBoat(c,dt){
+  var v=inputVec(), f=v[0], s=v[1];
+  if(typeof driveUI!=='undefined'&&driveUI)s=clamp(s+IN.steer,-1,1);
+  var gear=(typeof GEAR!=='undefined')?GEAR:'D';
+  var gIn=(IN.gas>0.04)?IN.gas:0;
+  var gasIn=0, revIn=0;
+  if(gear==='D'||gear==='S')gasIn=(gIn>0)?(0.12+0.88*Math.pow(gIn,1.4)):Math.max(0,f);
+  else if(gear==='R')revIn=(gIn>0)?-gIn:Math.min(0,f);
+  /* a hull is heavy: it pulls away slowly and coasts for a long time */
+  c.v+=(gasIn+revIn)*9.5*dt;
+  var bk=clamp(Math.max(+IN.brake||0,GP.brake||KEYS[' ']||((gear==='D'||gear==='S')&&f<0)?1:0),0,1);
+  if(bk>0)c.v=Math.sign(c.v)*Math.max(0,Math.abs(c.v)-bk*7.5*dt);
+  c.v*=Math.pow(0.88,dt);
+  c.v=clamp(c.v,-5,17);
+  c._st=lerp(c._st||0,s,1-Math.exp(-9*dt));
+  if(Math.abs(c.v)>0.25){
+    var turn=1.15*clamp(Math.abs(c.v)/8,0,1);
+    c.yaw-=c._st*turn*dt*(c.v>0?1:-1);
+  }
+  var nx=c.x+Math.sin(c.yaw)*c.v*dt, nz=c.z+Math.cos(c.yaw)*c.v*dt;
+  /* the sea is its road. land, the bridge and the edge of the world stop it, the water does not */
+  var wet=onWater(nx,nz), berth=(nx>=BOAT_BERTH.x0&&nx<=BOAT_BERTH.x1&&nz>=BOAT_BERTH.z0&&nz<=BOAT_BERTH.z1);
+  var solid=vehBlocked(nx,nz,1.55);
+  /* the bridge towers stand in the water: the hull stops against them */
+  var obs=(typeof window!=='undefined'&&window.BOAT_OBSTACLES)||[];
+  for(var oi=0;oi<obs.length;oi++){
+    var ob=obs[oi];
+    if(Math.hypot(nx-ob.x,nz-ob.z)<ob.r+1.3){solid=true;break;}
+  }
+  var edge=(Math.abs(nx)>SPAN+168||Math.abs(nz)>SPAN+158);
+  if((!wet&&!berth)||solid||edge){
+    if(c.v>1.2&&typeof toast==='function'){/* a soft bump, not a crash: the hull just stops */}
+    c.v*=0.2;
+    return;
+  }
+  c.x=nx;c.z=nz;
+  c._bob=(c._bob||0)+dt;
+}
+function drawBoat(c){
+  var t=performance.now()*0.0016;
+  var bob=Math.sin(t+(c._bob||0))*0.05+Math.sin(t*1.7)*0.02;
+  var y=BOAT_SEA_Y+bob;
+  /* hull: a long box with a narrower bow and a raised stern, a red band at the waterline and a
+     pale deck on top. it is drawn from the boat's own transform, so it follows exactly. */
+  DYN.box(c.x,y+0.34,c.z,2.30,0.66,6.40,c.yaw,0.93,0.94,0.96,0.12);
+  DYN.box(c.x,y+0.02,c.z,2.34,0.22,6.46,c.yaw,0.60,0.15,0.13,0.05);
+  var fx=Math.sin(c.yaw), fz=Math.cos(c.yaw);
+  DYN.box(c.x+fx*3.55,y+0.34,c.z+fz*3.55,1.55,0.60,0.90,c.yaw,0.90,0.91,0.94,0.12);
+  DYN.box(c.x-fx*3.30,y+0.42,c.z-fz*3.30,2.10,0.74,0.60,c.yaw,0.88,0.89,0.92,0.12);
+  DYN.box(c.x,y+0.70,c.z,2.06,0.14,5.70,c.yaw,0.70,0.52,0.33,0.04);
+  /* a dark rub rail along the gunwale so the hull edge reads against the sea and the sky */
+  DYN.box(c.x,y+0.66,c.z,2.36,0.09,6.44,c.yaw,0.16,0.26,0.42,0.16);
+  /* cabin and windscreen */
+  DYN.box(c.x-fx*1.05,y+0.98,c.z-fz*1.05,1.70,0.56,2.10,c.yaw,0.90,0.91,0.94,0.14);
+  DYN.box(c.x+fx*0.12,y+1.02,c.z+fz*0.12,1.50,0.40,0.16,c.yaw,0.42,0.58,0.72,0.55);
+  /* mast, boom and the two sails. the sails are thin plates across the hull, not along it:
+     a plate along the boat is edge-on from the driver's seat and the boat reads as a bare box. */
+  DYN.box(c.x+fx*0.55,y+2.30,c.z+fz*0.55,0.14,3.60,0.14,c.yaw,0.86,0.84,0.80,0.10);
+  DYN.box(c.x+fx*0.55,y+2.05,c.z+fz*0.55,0.10,0.10,2.40,c.yaw,0.80,0.78,0.74,0.10);
+  DYN.box(c.x+fx*0.55,y+2.55,c.z+fz*0.55,2.20,2.60,0.07,c.yaw,0.97,0.94,0.84,0.06);
+  DYN.box(c.x+fx*0.55,y+1.72,c.z+fz*0.55,2.22,0.34,0.08,c.yaw,0.80,0.22,0.20,0.06);
+  DYN.box(c.x+fx*2.05,y+1.85,c.z+fz*2.05,1.30,1.70,0.06,c.yaw,0.96,0.95,0.91,0.06);
+  /* a small flag so it is findable from the shore */
+  DYN.box(c.x-fx*0.55,y+4.05,c.z-fz*0.55,0.05,0.44,0.72,c.yaw,0.86,0.24,0.22,0.10);
+}
+spawnBoat();
 /* ============================ boot ============================ */
 var DBG=/[?&](debug|fps)/.test(location.search);
 if(DBG)$('fps').classList.remove('hide');
