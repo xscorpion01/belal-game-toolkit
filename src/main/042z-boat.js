@@ -72,20 +72,15 @@ function drawBoat(c){
   var bob=Math.sin(t+(c._bob||0))*0.05+Math.sin(t*1.7)*0.02;
   var y=BOAT_SEA_Y+bob;
   var fx=Math.sin(c.yaw), fz=Math.cos(c.yaw);
-  /* the hull is the game's own sailboat model - the one the Corniche scenery already uses - so
-     the boat he drives has a real bow, a sheer line and a stern instead of a crate on the water.
-     the wheelhouse is boxes on top of it, because a hull with nothing in it reads as a toy. */
+  /* the hull is the game's own yacht model - the one the Corniche already floats offshore - so
+     the boat he drives has a real bow, sheer and cabin instead of a crate on the water. it is a
+     motor yacht rather than the sailing one on purpose: its rig is short, so nothing runs off the
+     top of the frame, and it has a wheelhouse he is standing in. */
   if(typeof BelalModels!=='undefined'&&BelalModels.place){
-    BelalModels.place(DYN,'sailboat',c.x,y-0.55,c.z,c.yaw,1.35);
-    /* the model's own sails are single quads and vanish edge-on, so the sail is drawn here as
-       two thin plates across the hull: it is what makes the silhouette read as a boat. */
-    DYN.box(c.x+fx*0.30,y+3.10,c.z+fz*0.30,1.90,3.10,0.07,c.yaw,0.97,0.94,0.84,0.06);
-    DYN.box(c.x+fx*0.30,y+1.95,c.z+fz*0.30,1.92,0.30,0.08,c.yaw,0.80,0.22,0.20,0.06);
-    DYN.box(c.x+fx*1.95,y+2.30,c.z+fz*1.95,1.05,2.30,0.06,c.yaw,0.96,0.95,0.90,0.06);
-    DYN.box(c.x-fx*1.35,y+0.92,c.z-fz*1.35,1.28,0.60,1.70,c.yaw,0.90,0.91,0.94,0.12);
-    DYN.box(c.x-fx*0.62,y+1.00,c.z-fz*0.62,1.06,0.42,0.14,c.yaw,0.34,0.50,0.66,0.55);
-    DYN.box(c.x-fx*1.35,y+1.26,c.z-fz*1.35,1.34,0.10,1.78,c.yaw,0.16,0.26,0.42,0.16);
-    DYN.box(c.x+fx*0.15,y+0.72,c.z+fz*0.15,1.10,0.10,2.60,c.yaw,0.70,0.52,0.33,0.04);
+    BelalModels.place(DYN,'yacht',c.x,y-0.30,c.z,c.yaw,1.15);
+    /* a short spar with a flag, ending where the rig ends */
+    DYN.box(c.x-fx*0.9,y+4.35,c.z-fz*0.9,0.16,2.20,0.16,c.yaw,0.90,0.90,0.88,0.10);
+    DYN.box(c.x-fx*1.15,y+5.30,c.z-fz*1.15,0.05,0.36,0.62,c.yaw,0.86,0.24,0.22,0.10);
   }else{
     DYN.box(c.x,y+0.34,c.z,2.30,0.66,6.40,c.yaw,0.93,0.94,0.96,0.12);
     DYN.box(c.x,y+0.02,c.z,2.34,0.22,6.46,c.yaw,0.60,0.15,0.13,0.05);
