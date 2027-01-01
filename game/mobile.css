@@ -173,7 +173,12 @@ html[dir=rtl] #lastDawn{left:11px;right:auto}
 /* Separate the route, the clock and status messages even on a 320 px display. */
 #prayer{top:calc(10px + env(safe-area-inset-top));min-height:34px;pointer-events:none;white-space:nowrap}
 #navArrow{top:calc(55px + env(safe-area-inset-top))}
-#toast{top:calc(101px + env(safe-area-inset-top));max-width:50vw;width:max-content}
+/* the toast sat at 101px on phones, which is the strip right above the player's own nameplate:
+   it covered the spot he was standing on at the exact moment a pickup told him what he had. it
+   now sits in the free band under the prayer chip and above the nameplate. the route arrow is
+   the only thing it can briefly share that band with, and the arrow is on screen for minutes
+   while a toast is on screen for a second and a half. */
+#toast{top:calc(62px + env(safe-area-inset-top));max-width:50vw;width:max-content}
 #hud:has(#task:not(.hide)) #prayer{display:none}
 .atWheel #task{max-width:35vw}
 #task{max-width:31vw}
