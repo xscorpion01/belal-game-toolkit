@@ -112,6 +112,7 @@ var BUILD=359;
 var APPVER='v113';
 
 /* --- map / stick strings (assigned after the STR literal) --- */
+STR.ar.gymTrain='اتمرن · تفاعل';STR.ar.gymBusy='بتتمرن…';STR.ar.gymFit='بقيت في الفورمة · جري أسرع ٣ دقايق';STR.ar.gymAlready='انت لسه في الفورمة';
 STR.ar.shopShut='المحل قافل لحد ما الدنيا تهدى';
 STR.ar.map='الخريطة';STR.ar.goHere='روح هنا';STR.ar.tapPlace='اضغط على أي مكان في الخريطة تحدد مسار';
 STR.ar.pointOnMap='نقطة على الخريطة';STR.ar.routeSet='المسار اشتغل';STR.ar.routeClear='المسار اتلغى';
@@ -124,6 +125,7 @@ STR.ar.restaurantjob='شغل في المطعم';STR.ar.restaurantjobD='خد 5 أ
 STR.ar.job4='شغل: ويتر في المطعم';STR.ar.workHere='اشتغل شفت · تفاعل';
 STR.en.restaurantjob='Restaurant shift';STR.en.restaurantjobD='Serve 5 orders correctly and take $130';
 STR.en.job4='Job: restaurant waiter';STR.en.workHere='Tap Use to work a shift';
+STR.en.gymTrain='Train · Use';STR.en.gymBusy='Training…';STR.en.gymFit='In shape · faster running for 3 minutes';STR.en.gymAlready='Still in shape';
 STR.en.shopShut='Shop is shut until things calm down';
 STR.en.map='Map';STR.en.goHere='Go here';STR.en.tapPlace='Tap anywhere on the map to set a route';
 STR.en.pointOnMap='Point on the map';STR.en.routeSet='Route set';STR.en.routeClear='Route cleared';

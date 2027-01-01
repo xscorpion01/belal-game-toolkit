@@ -1306,3 +1306,25 @@ function openCashier(){
     if(healSum&&typeof healPlayer==='function')healPlayer(healSum,true);
   };
 }
+
+/* ---------------- the gym earns its room ----------------
+   the treadmills, benches and mats were modelled and did nothing, so the gym was a corridor with
+   a mirror in it. five seconds on the floor, and he leaves in shape: health back to full and a
+   faster run for three minutes of play. game time, so a paused phone does not spend it. */
+var FIT={on:false,until:0,t:0};
+function doWorkout(){
+  if(FIT.t>0)return;
+  if(FIT.on&&GAME_SEC<FIT.until){toast(t('gymAlready'));return;}
+  FIT.t=5.0;toast(t('gymBusy'));
+}
+function updateFit(dt){
+  if(FIT.t>0){
+    FIT.t-=dt;
+    if(FIT.t<=0){
+      FIT.t=0;FIT.on=true;FIT.until=GAME_SEC+180;
+      if(typeof healPlayer==='function')healPlayer(100,true);
+      toast(t('gymFit'));
+    }
+  }
+  if(FIT.on&&GAME_SEC>=FIT.until)FIT.on=false;
+}

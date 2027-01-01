@@ -130,7 +130,7 @@ function updatePlayer(dt){
   }
   var v=inputVec(), f=v[0], s=v[1];
   var running=IN.run||KEYS['shift']||GP.run;
-  var sp=running?7.4:4.1;
+  var sp=running?((typeof FIT!=='undefined'&&FIT.on)?8.8:7.4):4.1;
   var moving=(f!==0||s!==0);
   if(moving){
     var cy=Math.cos(cam.yaw), sy=Math.sin(cam.yaw);

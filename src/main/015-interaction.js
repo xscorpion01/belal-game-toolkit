@@ -110,6 +110,9 @@ function hintFor(n){
     var wd=P.car.dmg||0;
     return wd<0.02?t('carFine'):(t('repair')+' · $'+repairPrice(wd));
   }
+  /* the gym is the one room whose equipment is the point: standing anywhere in it offers
+     the workout, and the door still wins when he is on it */
+  if(INDOOR&&INDOOR.kind==='gym'&&(!n||n.type!=='exit'))return t('gymTrain');
   if(!n)return '';
   if(n.type==='exit')return INDOOR?t('exitHint'):t('exit');
   if(n.type==='car')return n.car.pt?(ptName(n.car.pt)+' · '+t('ride')):t('ride');
@@ -140,7 +143,7 @@ function interact(){
   var n=findNear();
   if(INDOOR&&(!n||n.type==='exit')){
     if(nearRoomExit(7.0)){exitInterior();return;}
-    if(!n)return;
+    if(!n){if(INDOOR.kind==='gym'){doWorkout();return;}return;}
   }
   if(!n)return;
   if(INDOOR){
