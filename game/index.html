@@ -5072,7 +5072,7 @@ var BUILD=359;
 var APPVER='v113';
 
 /* --- map / stick strings (assigned after the STR literal) --- */
-STR.ar.gymTrain='اتمرن · تفاعل';STR.ar.gymBusy='بتتمرن…';STR.ar.gymFit='بقيت في الفورمة · جري أسرع ٣ دقايق';STR.ar.gymAlready='انت لسه في الفورمة';
+STR.ar.restMeal='اتعشى · تفاعل';STR.ar.restDone='اكلت وارتاحيت · الشرطة بتنسى';STR.ar.restNo='معاكش فلوس كفاية';STR.ar.restPrice='الأكلة بـ';STR.ar.gymTrain='اتمرن · تفاعل';STR.ar.gymBusy='بتتمرن…';STR.ar.gymFit='بقيت في الفورمة · جري أسرع ٣ دقايق';STR.ar.gymAlready='انت لسه في الفورمة';
 STR.ar.shopShut='المحل قافل لحد ما الدنيا تهدى';
 STR.ar.map='الخريطة';STR.ar.goHere='روح هنا';STR.ar.tapPlace='اضغط على أي مكان في الخريطة تحدد مسار';
 STR.ar.pointOnMap='نقطة على الخريطة';STR.ar.routeSet='المسار اشتغل';STR.ar.routeClear='المسار اتلغى';
@@ -5085,7 +5085,7 @@ STR.ar.restaurantjob='شغل في المطعم';STR.ar.restaurantjobD='خد 5 أ
 STR.ar.job4='شغل: ويتر في المطعم';STR.ar.workHere='اشتغل شفت · تفاعل';
 STR.en.restaurantjob='Restaurant shift';STR.en.restaurantjobD='Serve 5 orders correctly and take $130';
 STR.en.job4='Job: restaurant waiter';STR.en.workHere='Tap Use to work a shift';
-STR.en.gymTrain='Train · Use';STR.en.gymBusy='Training…';STR.en.gymFit='In shape · faster running for 3 minutes';STR.en.gymAlready='Still in shape';
+STR.en.restMeal='Eat · Use';STR.en.restDone='Fed and rested · the police lose interest';STR.en.restNo='Not enough money';STR.en.restPrice='Meal';STR.en.gymTrain='Train · Use';STR.en.gymBusy='Training…';STR.en.gymFit='In shape · faster running for 3 minutes';STR.en.gymAlready='Still in shape';
 STR.en.shopShut='Shop is shut until things calm down';
 STR.en.map='Map';STR.en.goHere='Go here';STR.en.tapPlace='Tap anywhere on the map to set a route';
 STR.en.pointOnMap='Point on the map';STR.en.routeSet='Route set';STR.en.routeClear='Route cleared';
@@ -5728,6 +5728,7 @@ function updMusicBtn(){
 var near=null, nearHint='';
 /* the gym is a shop interior with its own room: the room is chosen by the shop's key, so that
    is what says he is in the gym, not the kind of building he walked into */
+function inRest(){return !!(INDOOR&&INDOOR.kind==='shop'&&INDOOR.src&&INDOOR.src.key==='restaurant');}
 function inGym(){return !!(INDOOR&&INDOOR.kind==='shop'&&INDOOR.src&&INDOOR.src.key==='gym');}
 function findNear(){
   var best=null,bd=1e9;
@@ -5842,6 +5843,7 @@ function hintFor(n){
   /* the gym is the one room whose equipment is the point: standing anywhere in it offers
      the workout, and the door still wins when he is on it */
   if(inGym()&&(!n||n.type!=='exit'))return t('gymTrain');
+  if(inRest()&&(!n||n.type!=='exit'))return t('restMeal');
   if(!n)return '';
   if(n.type==='exit')return INDOOR?t('exitHint'):t('exit');
   if(n.type==='car')return n.car.pt?(ptName(n.car.pt)+' · '+t('ride')):t('ride');
@@ -5872,7 +5874,7 @@ function interact(){
   var n=findNear();
   if(INDOOR&&(!n||n.type==='exit')){
     if(nearRoomExit(7.0)){exitInterior();return;}
-    if(!n){if(inGym()){doWorkout();return;}return;}
+    if(!n){if(inGym()){doWorkout();return;}if(inRest()){doMeal();return;}return;}
   }
   if(!n)return;
   if(INDOOR){
@@ -7518,6 +7520,24 @@ function updateFit(dt){
     }
   }
   if(FIT.on&&GAME_SEC>=FIT.until)FIT.on=false;
+}
+
+/* ---------------- the restaurant: a meal that cools the street ----------------
+   not a second gym. the gym gives health and speed; the table gives him what a city with a
+   five-star police system actually needs: a few minutes where they stop looking. it costs money
+   he earned, and it only helps when there is heat to lose. */
+var MEAL_PRICE=120;
+function doMeal(){
+  if(G.money<MEAL_PRICE){toast(t('restNo'));return;}
+  var hadHeat=(typeof WANT!=='undefined'&&WANT.heat>0);
+  G.money-=MEAL_PRICE;updMoney();save();
+  if(typeof WANT!=='undefined'){
+    WANT.heat=Math.max(0,WANT.heat-2);
+    if(WANT.heat<=0){WANT.quiet=Math.max(WANT.quiet||0,typeof POLICE_QUIET==='number'?POLICE_QUIET:14);}
+    if(typeof updStars==='function')updStars();
+  }
+  if(typeof healPlayer==='function')healPlayer(25,true);
+  toast(hadHeat?t('restDone'):t('restDone'));
 }
 /* ================= public transport: tuk-tuk, minibus ================= */
 var PT=[], PTRIDE=null;
@@ -17653,6 +17673,8 @@ window.GTA={
   hintNow:function(){return hintFor(findNear());},
   gotoShop:function(k){for(var i=0;i<shops.length;i++){if(shops[i].key===k){GTA.teleport(shops[i].x+1.5,shops[i].z+1.5);return {x:Math.round(shops[i].x),z:Math.round(shops[i].z)};}}return null;},
   hp:function(){return Math.round(HP.v);},
+  heatTo:function(n){WANT.heat=Math.max(0,Math.min(10,n));if(WANT.heat>0)startPursuit();updStars();return {heat:WANT.heat,stars:WANT.stars};},
+  mealNow:function(){doMeal();return {money:G.money,heat:WANT.heat,stars:WANT.stars};},
   workoutNow:function(){doWorkout();return FIT.t;},
   fitNow:function(){return {on:!!FIT.on,left:Math.max(0,Math.round(FIT.until-GAME_SEC)),work:Math.round(FIT.t*10)/10};},
   ageHot:function(sec){var n=0;for(var i=0;i<WANT.hot.length;i++){WANT.hot[i].t-=sec;n++;}return n;},

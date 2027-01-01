@@ -1328,3 +1328,21 @@ function updateFit(dt){
   }
   if(FIT.on&&GAME_SEC>=FIT.until)FIT.on=false;
 }
+
+/* ---------------- the restaurant: a meal that cools the street ----------------
+   not a second gym. the gym gives health and speed; the table gives him what a city with a
+   five-star police system actually needs: a few minutes where they stop looking. it costs money
+   he earned, and it only helps when there is heat to lose. */
+var MEAL_PRICE=120;
+function doMeal(){
+  if(G.money<MEAL_PRICE){toast(t('restNo'));return;}
+  var hadHeat=(typeof WANT!=='undefined'&&WANT.heat>0);
+  G.money-=MEAL_PRICE;updMoney();save();
+  if(typeof WANT!=='undefined'){
+    WANT.heat=Math.max(0,WANT.heat-2);
+    if(WANT.heat<=0){WANT.quiet=Math.max(WANT.quiet||0,typeof POLICE_QUIET==='number'?POLICE_QUIET:14);}
+    if(typeof updStars==='function')updStars();
+  }
+  if(typeof healPlayer==='function')healPlayer(25,true);
+  toast(hadHeat?t('restDone'):t('restDone'));
+}

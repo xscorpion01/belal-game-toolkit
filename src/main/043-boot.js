@@ -1003,6 +1003,8 @@ window.GTA={
   hintNow:function(){return hintFor(findNear());},
   gotoShop:function(k){for(var i=0;i<shops.length;i++){if(shops[i].key===k){GTA.teleport(shops[i].x+1.5,shops[i].z+1.5);return {x:Math.round(shops[i].x),z:Math.round(shops[i].z)};}}return null;},
   hp:function(){return Math.round(HP.v);},
+  heatTo:function(n){WANT.heat=Math.max(0,Math.min(10,n));if(WANT.heat>0)startPursuit();updStars();return {heat:WANT.heat,stars:WANT.stars};},
+  mealNow:function(){doMeal();return {money:G.money,heat:WANT.heat,stars:WANT.stars};},
   workoutNow:function(){doWorkout();return FIT.t;},
   fitNow:function(){return {on:!!FIT.on,left:Math.max(0,Math.round(FIT.until-GAME_SEC)),work:Math.round(FIT.t*10)/10};},
   ageHot:function(sec){var n=0;for(var i=0;i<WANT.hot.length;i++){WANT.hot[i].t-=sec;n++;}return n;},
