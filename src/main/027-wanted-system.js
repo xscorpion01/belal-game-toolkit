@@ -101,36 +101,68 @@ var CRIME={
 };
 var CRIME_COOL={}, CRIME_LAST='', CRIME_COUNT=0;
 function crimeClock(){return (typeof performance!=='undefined'&&performance.now)?performance.now()/1000:Date.now()/1000;}
-function crimeSeen(){
-  if(WANT.stars>0)return true;
-  if(INDOOR)return false;
-  for(var i=0;i<peds.length;i++){
-    var pd=peds[i];
-    if(pd.mode==='gone'||pd.mode==='dead')continue;
-    var dx=pd.x-P.x, dz=pd.z-P.z;
-    if(dx*dx+dz*dz<=28*28)return true;
-  }
+/* who saw it: an officer looking at him answers at once, a walker has to decide to call, and
+   the call takes time, which is the window the player gets to leave. */
+function copWitness(){
   for(var k=0;k<WANT.cops.length;k++){
     var q=WANT.cops[k];
-    if(!q.down&&Math.hypot(q.x-P.x,q.z-P.z)<=45)return true;
+    if(!q.down&&Math.hypot(q.x-P.x,q.z-P.z)<=45)return q;
   }
   for(var j=0;j<WANT.police.length;j++){
     var c=WANT.police[j];
-    if(!c.dead&&Math.hypot(c.x-P.x,c.z-P.z)<=45)return true;
+    if(!c.dead&&Math.hypot(c.x-P.x,c.z-P.z)<=45)return c;
   }
-  return false;
+  return null;
 }
-/* Returns the heat actually added: 0 when nobody saw it or when the crime is on cooldown. */
+function pedWitness(){
+  var best=null, bd=28*28;
+  for(var i=0;i<peds.length;i++){
+    var pd=peds[i];
+    if(pd.mode==='gone'||pd.mode==='dead'||pd.mode==='down')continue;
+    var dx=pd.x-P.x, dz=pd.z-P.z, d2=dx*dx+dz*dz;
+    if(d2<bd){bd=d2;best=pd;}
+  }
+  return best;
+}
+function crimeSeen(){return !!(copWitness()||pedWitness())||WANT.stars>0;}
+
+/* a call in flight: the crime's heat lands when it connects, at the place it happened */
+var CALLS=[];
+function callDelay(){return (typeof rnd==='function')?rnd(3.2,9.0):3.2+Math.random()*5.8;}
+function queueCall(name,heat,ped,x,z){
+  CALLS.push({crime:name,heat:heat,t:callDelay(),x:x,z:z,ped:ped||null});
+  if(ped&&ped.mode==='walk')ped.mode='calling';
+  return CALLS[CALLS.length-1].t;
+}
+function crimeCallTick(dt){
+  for(var i=CALLS.length-1;i>=0;i--){
+    var c=CALLS[i];
+    c.t-=dt;
+    if(c.t>0)continue;
+    CALLS.splice(i,1);
+    if(c.ped&&c.ped.mode==='calling')c.ped.mode='walk';
+    /* the police go to where it happened, not to where he is now */
+    WANT.lastX=c.x; WANT.lastZ=c.z;
+    onChaos(c.heat);
+  }
+}
+/* Returns the heat the crime is worth: 0 when nobody saw it or when it is on cooldown.
+   A crime an officer saw, or one that needs no witness, lands immediately; a walker's report
+   lands after the call. */
 function commitCrime(name){
   var c=CRIME[name];
   if(!c)return 0;
   var now=crimeClock();
   if(c.cool&&CRIME_COOL[name]&&now-CRIME_COOL[name]<c.cool)return 0;
-  if(c.witness&&!crimeSeen()){CRIME_COOL[name]=now;CRIME_LAST=name;CRIME_COUNT++;return 0;}
   CRIME_COOL[name]=now;
   CRIME_LAST=name;
   CRIME_COUNT++;
-  onChaos(c.heat);
+  if(!c.witness){onChaos(c.heat);return c.heat;}
+  if(INDOOR)return 0;
+  if(copWitness()||WANT.stars>0){onChaos(c.heat);return c.heat;}
+  var ped=pedWitness();
+  if(!ped)return 0;
+  queueCall(name,c.heat,ped,P.x,P.z);
   return c.heat;
 }
 

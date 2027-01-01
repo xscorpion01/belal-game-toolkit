@@ -168,6 +168,11 @@ function chaosPeds(dt){
       if(!INDOOR&&d<18){pd.mode='fight';pd.swingT=rnd(0.15,0.9);}
       continue;
     }
+    if(pd.mode==='calling'){
+      /* on the phone: he stops and talks, then goes back to walking when the call connects */
+      pd.ph+=dt*2.2;
+      continue;
+    }
     if(pd.mode==='walk'){
       // Walkers outside interaction range run one in four frames, but keep
       // the time between updates. Story actors and fights stay full rate.

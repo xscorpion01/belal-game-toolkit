@@ -49,6 +49,7 @@ function frame(now){
   LT.t+=dt;
   checkDoors();
   updateTraffic(dt);
+  if(typeof crimeCallTick==='function')crimeCallTick(dt);
   if(typeof updateDesert==='function')updateDesert(dt);
   updatePT(dt);
   updateTransport(dt);
