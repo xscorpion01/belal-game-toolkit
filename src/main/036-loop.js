@@ -54,6 +54,7 @@ function frame(now){
   updatePT(dt);
   updateTransport(dt);
   updatePeds(dt);
+  if(typeof updateMission==='function')updateMission(dt);
   if(typeof updateKids==='function')updateKids(dt);
   hpTick(dt);
   updateCamera(dt);

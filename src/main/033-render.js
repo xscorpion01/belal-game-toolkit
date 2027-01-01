@@ -564,6 +564,7 @@ function drawMarkers(){
     var aa2=apartments[ap2], ya=groundY(aa2.x,aa2.z);
     DYN.box(aa2.sx,ya+3.6,aa2.sz,0.6,0.6,0.6,tt*0.8,0.45,0.85,1.0,0.5);
   }
+  if(typeof misMarker==='function')misMarker();
   if(G.job){
     var g=G.job, yy=groundY(g.x,g.z);
     var c=G.job.key==='taxi'?[1.0,0.85,0.2]:[0.35,1.0,0.55];
