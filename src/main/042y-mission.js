@@ -17,10 +17,11 @@ STR.ar.misTimeUp='الوقت خلص';
 STR.en.misTimeUp='Out of time';
 STR.ar.misWrecked='العربية باظت';
 STR.en.misWrecked='The car is wrecked';
+STR.ar.misWrongCar='دي مش العربية · ارجع للعربية';STR.en.misWrongCar='Wrong car · get back to it';
 STR.ar.misPay='+$';
 STR.en.misPay='+$';
 
-var MIS={on:false,step:0,t:0,limit:0,car:null,from:null,to:null,pay:350,tried:false};
+var MIS={on:false,step:0,t:0,limit:0,car:null,from:null,to:null,pay:350,cool:0,offers:0};
 function misDist(x,z){var p=(typeof cityPos==='function')?cityPos():{x:P.x,z:P.z};return Math.hypot(p.x-x,p.z-z);}
 function misStart(){
   if(MIS.on)return false;
@@ -53,6 +54,9 @@ function misEnd(ok,why){
   MIS.on=false;MIS.step=0;MIS.car=null;
   clearWaypoint(true);
   setTask('');
+  /* the offer comes back after a beat either way: a job that can only happen once is a demo,
+     and a job that ends without the chip clearing leaves him holding a task he cannot finish */
+  MIS.cool=ok?18:10;
   if(ok){
     G.money+=MIS.pay;updMoney();save();
     toast(t('misDone')+' · '+t('misPay')+MIS.pay);
@@ -62,8 +66,11 @@ function misEnd(ok,why){
 }
 function updateMission(dt){
   if(!MIS.on){
-    /* one offer, a few seconds after he is on his feet, so the game asks him for something */
-    if(!MIS.tried&&started&&!QP.on&&!STORY.on&&!P.car&&!INDOOR){MIS.t=0;MIS.tried=true;misStart();}
+    /* offered again after every job, win or lose, once he is back on his feet */
+    if(MIS.cool>0)MIS.cool-=dt;
+    if(MIS.cool<=0&&started&&!QP.on&&!STORY.on&&!INDOOR&&elOverlay.classList.contains('hide')){
+      MIS.t=0;MIS.offers++;misStart();
+    }
     return;
   }
   MIS.t+=dt;
@@ -93,7 +100,10 @@ function updateMission(dt){
     if(MIS.limit>0&&MIS.t>MIS.limit){misEnd(false,t('misTimeUp'));return;}
     if(P.car===MIS.car&&misDist(MIS.to.x,MIS.to.z)<8){misEnd(true);return;}
     var left=Math.max(0,Math.ceil(MIS.limit-MIS.t));
-    setTask(t('misTitle')+' · '+t('misDeliver')+' · '+left+'s');
+    /* he can climb into any car he likes, but the job is that car: say so rather than leaving the
+       chip asking for something the car he is sitting in cannot satisfy */
+    var wrong=(P.car&&P.car!==MIS.car);
+    setTask(t('misTitle')+' · '+(wrong?t('misWrongCar'):t('misDeliver'))+' · '+left+'s');
   }
 }
 /* the objective marker: a pulsing blue column where he has to be next */

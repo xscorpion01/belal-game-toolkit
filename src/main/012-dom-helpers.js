@@ -110,7 +110,10 @@ function syncTaskVis(){
   if(!elTask)return;
   var chip=document.getElementById('wpChip');
   var chipOn=!!WP||!!(chip&&!chip.classList.contains('hide'));
-  if(chipOn)elTask.classList.add('hide');
+  /* a running mission carries a clock, so its chip outranks the route chip: the objective used
+     to vanish the moment the route was set, which is exactly when the countdown matters */
+  var misOn=(typeof MIS!=='undefined'&&MIS&&MIS.on);
+  if(chipOn&&!misOn)elTask.classList.add('hide');
   else if(elTask.textContent)elTask.classList.remove('hide');
 }
 function setTask(txt){

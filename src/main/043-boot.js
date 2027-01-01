@@ -848,6 +848,9 @@ window.GTA={
     from:MIS.from?{x:Math.round(MIS.from.x),z:Math.round(MIS.from.z)}:null,
     to:MIS.to?{x:Math.round(MIS.to.x),z:Math.round(MIS.to.z)}:null,task:(document.getElementById('task')||{}).textContent};},
   misStart:function(){return misStart();},
+  misSet:function(o){o=o||{};if(o.limit!==undefined)MIS.limit=o.limit;if(o.cool!==undefined)MIS.cool=o.cool;return {limit:MIS.limit,cool:MIS.cool};},
+  pcarIdx:function(){for(var i=0;i<cars.length;i++)if(P.car&&cars[i]===P.car)return i;return -1;},
+  misCarIdx:function(){for(var i=0;i<cars.length;i++)if(cars[i]===MIS.car)return i;return -1;},
   actNow:function(){return {on:ACT.on,peds:ACT.peds,pedsTotal:ACT.pedsTotal,cars:ACT.cars,carsTotal:ACT.carsTotal,pedMs:+ACT.pedMs.toFixed(2),carMs:+ACT.carMs.toFixed(2),pedAct:PED_ACT,carAct:CAR_ACT};},
   sweepInfo:function(){return {live:(cityTiles&&cityTiles.stats?cityTiles.stats.live:null),boxes:QP_SWEEP.n,hidden:(cityTiles&&typeof cityTiles.hiddenCount==='number')?cityTiles.hiddenCount:-1,hasHide:!!(cityTiles&&cityTiles.hide),keys:cityTiles?Object.keys(cityTiles):null};},
   crime:function(name){
