@@ -10,6 +10,14 @@ var SHAD=new Buf(60*36*STRIDE);
 
 var P={x:0,z:0,y:0,ry:0,anim:0,sp:0,car:null,run:false,baseY:0,jy:0,vy:0,air:false};
 var cars=[], peds=[];
+/* Only the people and the traffic that can be seen are simulated. A walker past PED_ACT is
+   frozen where he stands and picked up again when the player comes back; the same for traffic
+   past CAR_ACT, which sits just beyond the draw distance. ACT carries what the last frame cost
+   so the phone build can be measured instead of guessed at. */
+var ACT={on:true,peds:0,pedsTotal:0,cars:0,carsTotal:0,pedMs:0,carMs:0};
+var PED_ACT=130, CAR_ACT=380;
+/* ?act=0 simulates every walker and every car again, for comparing the cost */
+ACT.on=!(typeof location!=='undefined'&&/[?&]act=0/.test(location.search));
 var cam={yaw:Math.PI,pitch:0.30,dist:7.2,ex:0,ey:0,ez:0,tx:0,ty:0,tz:0,init:false};
 var sunDir=[0.56,0.33,0.68];
 (function normSun(){var l=Math.hypot(sunDir[0],sunDir[1],sunDir[2]);sunDir[0]/=l;sunDir[1]/=l;sunDir[2]/=l;})();
@@ -262,10 +270,14 @@ function trafficWorld(ax,line,pos,dir){
   return (ax==='x')?[pos,line+(dir>0?LANE:-LANE)]:[line+(dir>0?LANE:-LANE),pos];
 }
 function updateTraffic(dt){
+  var t0=(typeof performance!=='undefined')?performance.now():0;
+  var px=P.x, pz=P.z, r2=CAR_ACT*CAR_ACT, live=0;
   for(var i=0;i<cars.length;i++){
     var c=cars[i];
     if(c.kind!=='traffic')continue;
     if(c.hold)continue;   /* debug: a car pinned in place for a screenshot */
+    if(ACT.on){var cdx=c.x-px, cdz=c.z-pz; if(cdx*cdx+cdz*cdz>r2)continue;}
+    live++;
     /* ---- knocked out of its lane by a hit ----
        a car he hit used to be nudged 0.6 m along its lane and set to zero speed, so it froze in
        the road exactly where he hit it. now the impact gives it a velocity and a spin of its own:
@@ -478,13 +490,17 @@ function updateTraffic(dt){
       }
     }
   }
-  /* last guard: if two traffic cars still share road, the one behind backs off */
+  /* last guard: if two traffic cars still share road, the one behind backs off.
+     two cars that are both outside the simulated radius are frozen, so they cannot have moved
+     into each other since the guard last ran on them: the pair costs nothing. */
   for(var a1=0;a1<cars.length;a1++){
     var ca=cars[a1];
     if(ca.kind!=='traffic'||ca.parked)continue;
+    var farA=ACT.on&&((ca.x-px)*(ca.x-px)+(ca.z-pz)*(ca.z-pz)>r2);
     for(var b1=a1+1;b1<cars.length;b1++){
       var cb=cars[b1];
       if(cb.kind!=='traffic'||cb.parked)continue;
+      if(farA&&(cb.x-px)*(cb.x-px)+(cb.z-pz)*(cb.z-pz)>r2)continue;
       var ddx2=cb.x-ca.x, ddz2=cb.z-ca.z, d2=Math.sqrt(ddx2*ddx2+ddz2*ddz2);
       if(d2<4.4){
         var push=4.4-d2;
@@ -493,6 +509,8 @@ function updateTraffic(dt){
       }
     }
   }
+  ACT.cars=live;ACT.carsTotal=cars.length;
+  if(t0)ACT.carMs=performance.now()-t0;
 }
 function makePeds(){
   for(var i=0;i<pedPaths.length;i++){

@@ -154,6 +154,8 @@ var pedFrame=0;
 function chaosPeds(dt){
   pedFrame++;
   var armed=EQUIPPED>0;
+  var _t0=(typeof performance!=='undefined')?performance.now():0;
+  ACT.pedsTotal=peds.length; ACT.peds=0;
   for(var i=0;i<peds.length;i++){
     var pd=peds[i];
     if(pd.hold)continue;   /* debug: a person pinned in place for a close-up */
@@ -170,6 +172,7 @@ function chaosPeds(dt){
       // Walkers outside interaction range run one in four frames, but keep
       // the time between updates. Story actors and fights stay full rate.
       if(d>90&&((pedFrame+i)&3)){pd.waitDt=(pd.waitDt||0)+dt;continue;}
+      ACT.peds++;
       var elapsed=dt+(pd.waitDt||0);
       pd.waitDt=0;
       var previous=pd.t;
@@ -228,6 +231,7 @@ function chaosPeds(dt){
       pd.x+=pd.kx*dt; pd.z+=pd.kz*dt; pd.kx*=Math.pow(0.02,dt); pd.kz*=Math.pow(0.02,dt);
     }
   }
+  if(_t0)ACT.pedMs=performance.now()-_t0;
 }
 /* the corner empties when they are all down, and fills again three minutes later */
 function gangTick(dt){

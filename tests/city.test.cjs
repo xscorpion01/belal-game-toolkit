@@ -53,26 +53,27 @@ test('streaming keeps vertex bytes, normals, material tags and original offsets 
   assert.equal(empty.bytes+empty.batchSize,0);
 });
 
-test('cutscene sweep hides only nearby props and restores their original GPU bytes',()=>{
+test('cutscene sweep hides nearby props through the index and never writes a vertex',()=>{
   const boxes=[0,1,2047,3699].map((i,k)=>({s0:packed.offset(i),s1:packed.offset(i+1),
     x:k===3?500:2,y:2,z:-1,sx:2,sy:2,sz:2,fol:i===1}));
-  const gpu=reference.slice(),gl={bindBuffer(){},bufferSubData(_,off,data){gpu.set(data,off/4);}};
+  const gl={bindBuffer(){},bufferSubData(){throw Error('the sweep must not write vertex bytes');}};
+  const hid=[],cleared=[];
+  const cityTiles={hide(ranges){hid.push(ranges);return ranges.length;},
+    clearHidden(){cleared.push(1);return 0;}};
   const render=read('src/main/033-render.js');
   const {qpStaticSweep,qpStaticRestore,QP_HID}=runInNewContext(
     render.slice(render.indexOf('var QP_HID='),render.indexOf('window.qpStaticSweep='))+
       '\n({qpStaticSweep,qpStaticRestore,QP_HID})',
-    {gl,staticBuf:{},SHADOW:{},STATIC:packed,BOXES:boxes,STRIDE});
+    {gl,staticBuf:{},SHADOW:{},STATIC:packed,BOXES:boxes,STRIDE,cityTiles});
   assert.equal(qpStaticSweep(2,-1,5),3);
   assert.equal(QP_HID.length,3);
-  for(const {s0,s1,x} of boxes){
-    if(x===500)assert.equal(gpu[s0+1],reference[s0+1]);
-    else for(let p=s0;p<s1;p+=STRIDE)assert.equal(gpu[p+1],-900);
-  }
-  for(const {first,a,n} of packed.batches(QP_HID))assert.deepEqual(a.subarray(0,n),gpu.subarray(first,first+n));
+  assert.equal(hid.length,1);
+  assert.deepEqual([...hid[0].map(r=>r[0]*STRIDE)],boxes.slice(0,3).map(b=>b.s0));
+  for(const r of QP_HID)assert.equal(r.length,2);
   assert.equal(qpStaticSweep(500,-1,5),1);
-  assert.equal(gpu[1],reference[1]);
+  assert.deepEqual([...hid[1].map(r=>r[0]*STRIDE)],[boxes[3].s0]);
   qpStaticRestore();
-  assert.deepEqual(gpu,reference);
+  assert.ok(cleared.length>=1);
   assert.equal(QP_HID.length,0);
 });
 

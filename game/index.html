@@ -3416,6 +3416,14 @@ var SHAD=new Buf(60*36*STRIDE);
 
 var P={x:0,z:0,y:0,ry:0,anim:0,sp:0,car:null,run:false,baseY:0,jy:0,vy:0,air:false};
 var cars=[], peds=[];
+/* Only the people and the traffic that can be seen are simulated. A walker past PED_ACT is
+   frozen where he stands and picked up again when the player comes back; the same for traffic
+   past CAR_ACT, which sits just beyond the draw distance. ACT carries what the last frame cost
+   so the phone build can be measured instead of guessed at. */
+var ACT={on:true,peds:0,pedsTotal:0,cars:0,carsTotal:0,pedMs:0,carMs:0};
+var PED_ACT=130, CAR_ACT=380;
+/* ?act=0 simulates every walker and every car again, for comparing the cost */
+ACT.on=!(typeof location!=='undefined'&&/[?&]act=0/.test(location.search));
 var cam={yaw:Math.PI,pitch:0.30,dist:7.2,ex:0,ey:0,ez:0,tx:0,ty:0,tz:0,init:false};
 var sunDir=[0.56,0.33,0.68];
 (function normSun(){var l=Math.hypot(sunDir[0],sunDir[1],sunDir[2]);sunDir[0]/=l;sunDir[1]/=l;sunDir[2]/=l;})();
@@ -3668,10 +3676,14 @@ function trafficWorld(ax,line,pos,dir){
   return (ax==='x')?[pos,line+(dir>0?LANE:-LANE)]:[line+(dir>0?LANE:-LANE),pos];
 }
 function updateTraffic(dt){
+  var t0=(typeof performance!=='undefined')?performance.now():0;
+  var px=P.x, pz=P.z, r2=CAR_ACT*CAR_ACT, live=0;
   for(var i=0;i<cars.length;i++){
     var c=cars[i];
     if(c.kind!=='traffic')continue;
     if(c.hold)continue;   /* debug: a car pinned in place for a screenshot */
+    if(ACT.on){var cdx=c.x-px, cdz=c.z-pz; if(cdx*cdx+cdz*cdz>r2)continue;}
+    live++;
     /* ---- knocked out of its lane by a hit ----
        a car he hit used to be nudged 0.6 m along its lane and set to zero speed, so it froze in
        the road exactly where he hit it. now the impact gives it a velocity and a spin of its own:
@@ -3884,13 +3896,17 @@ function updateTraffic(dt){
       }
     }
   }
-  /* last guard: if two traffic cars still share road, the one behind backs off */
+  /* last guard: if two traffic cars still share road, the one behind backs off.
+     two cars that are both outside the simulated radius are frozen, so they cannot have moved
+     into each other since the guard last ran on them: the pair costs nothing. */
   for(var a1=0;a1<cars.length;a1++){
     var ca=cars[a1];
     if(ca.kind!=='traffic'||ca.parked)continue;
+    var farA=ACT.on&&((ca.x-px)*(ca.x-px)+(ca.z-pz)*(ca.z-pz)>r2);
     for(var b1=a1+1;b1<cars.length;b1++){
       var cb=cars[b1];
       if(cb.kind!=='traffic'||cb.parked)continue;
+      if(farA&&(cb.x-px)*(cb.x-px)+(cb.z-pz)*(cb.z-pz)>r2)continue;
       var ddx2=cb.x-ca.x, ddz2=cb.z-ca.z, d2=Math.sqrt(ddx2*ddx2+ddz2*ddz2);
       if(d2<4.4){
         var push=4.4-d2;
@@ -3899,6 +3915,8 @@ function updateTraffic(dt){
       }
     }
   }
+  ACT.cars=live;ACT.carsTotal=cars.length;
+  if(t0)ACT.carMs=performance.now()-t0;
 }
 function makePeds(){
   for(var i=0;i<pedPaths.length;i++){
@@ -9093,6 +9111,8 @@ var pedFrame=0;
 function chaosPeds(dt){
   pedFrame++;
   var armed=EQUIPPED>0;
+  var _t0=(typeof performance!=='undefined')?performance.now():0;
+  ACT.pedsTotal=peds.length; ACT.peds=0;
   for(var i=0;i<peds.length;i++){
     var pd=peds[i];
     if(pd.hold)continue;   /* debug: a person pinned in place for a close-up */
@@ -9109,6 +9129,7 @@ function chaosPeds(dt){
       // Walkers outside interaction range run one in four frames, but keep
       // the time between updates. Story actors and fights stay full rate.
       if(d>90&&((pedFrame+i)&3)){pd.waitDt=(pd.waitDt||0)+dt;continue;}
+      ACT.peds++;
       var elapsed=dt+(pd.waitDt||0);
       pd.waitDt=0;
       var previous=pd.t;
@@ -9167,6 +9188,7 @@ function chaosPeds(dt){
       pd.x+=pd.kx*dt; pd.z+=pd.kz*dt; pd.kx*=Math.pow(0.02,dt); pd.kz*=Math.pow(0.02,dt);
     }
   }
+  if(_t0)ACT.pedMs=performance.now()-_t0;
 }
 /* the corner empties when they are all down, and fills again three minutes later */
 function gangTick(dt){
@@ -15126,8 +15148,13 @@ function qpStaticSweep(cx,cz,R,cx2,cz2){
     }
     if(d2>R*R)continue;
     QP_HID.push([b.s0/STRIDE,b.s1/STRIDE]);   /* vertex indices, not float offsets */
-    if(QP_SWEEP.list.length<24)QP_SWEEP.list.push({x:+b.x.toFixed(1),y:+b.y.toFixed(1),z:+b.z.toFixed(1),
-      sx:+b.sx.toFixed(1),sy:+b.sy.toFixed(1),sz:+b.sz.toFixed(1),col:[+a[6].toFixed(2),+a[7].toFixed(2),+a[8].toFixed(2)]});
+    if(QP_SWEEP.list.length<24){
+      /* the city no longer keeps a flat vertex array on the CPU: ask the geometry for the box */
+      var col=[0,0,0];
+      try{var cv=STATIC.original(b.s0,b.s1);col=[+cv[6].toFixed(2),+cv[7].toFixed(2),+cv[8].toFixed(2)];}catch(e){}
+      QP_SWEEP.list.push({x:+b.x.toFixed(1),y:+b.y.toFixed(1),z:+b.z.toFixed(1),
+        sx:+b.sx.toFixed(1),sy:+b.sy.toFixed(1),sz:+b.sz.toFixed(1),col:col});
+    }
     n++;
   }
   QP_SWEEP.n=n;
@@ -16817,6 +16844,7 @@ window.GTA={
       }}
     return {total:colliders.length,bad:bad.length,centreInRoad:cen,deepOver4:deep,maxDepth:+maxd.toFixed(2),sample:bad.slice(0,12)};},
   trees:function(){return trees.slice(0,40);},
+  actNow:function(){return {on:ACT.on,peds:ACT.peds,pedsTotal:ACT.pedsTotal,cars:ACT.cars,carsTotal:ACT.carsTotal,pedMs:+ACT.pedMs.toFixed(2),carMs:+ACT.carMs.toFixed(2),pedAct:PED_ACT,carAct:CAR_ACT};},
   sweepInfo:function(){return {live:(cityTiles&&cityTiles.stats?cityTiles.stats.live:null),boxes:QP_SWEEP.n,hidden:(cityTiles&&typeof cityTiles.hiddenCount==='number')?cityTiles.hiddenCount:-1,hasHide:!!(cityTiles&&cityTiles.hide),keys:cityTiles?Object.keys(cityTiles):null};},
   wantedSet:function(n){WANT.heat=Math.max(0,Math.min(10,n));startPursuit();updStars();if(!WANT.stars)clearPolice();return WANT.stars;},
   roadblock:function(){return RB.on?{x:RB.on.x,z:RB.on.z,cars:RB.on.cars.length,cops:WANT.cops.length}:null;},

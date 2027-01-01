@@ -476,8 +476,13 @@ function qpStaticSweep(cx,cz,R,cx2,cz2){
     }
     if(d2>R*R)continue;
     QP_HID.push([b.s0/STRIDE,b.s1/STRIDE]);   /* vertex indices, not float offsets */
-    if(QP_SWEEP.list.length<24)QP_SWEEP.list.push({x:+b.x.toFixed(1),y:+b.y.toFixed(1),z:+b.z.toFixed(1),
-      sx:+b.sx.toFixed(1),sy:+b.sy.toFixed(1),sz:+b.sz.toFixed(1),col:[+a[6].toFixed(2),+a[7].toFixed(2),+a[8].toFixed(2)]});
+    if(QP_SWEEP.list.length<24){
+      /* the city no longer keeps a flat vertex array on the CPU: ask the geometry for the box */
+      var col=[0,0,0];
+      try{var cv=STATIC.original(b.s0,b.s1);col=[+cv[6].toFixed(2),+cv[7].toFixed(2),+cv[8].toFixed(2)];}catch(e){}
+      QP_SWEEP.list.push({x:+b.x.toFixed(1),y:+b.y.toFixed(1),z:+b.z.toFixed(1),
+        sx:+b.sx.toFixed(1),sy:+b.sy.toFixed(1),sz:+b.sz.toFixed(1),col:col});
+    }
     n++;
   }
   QP_SWEEP.n=n;
