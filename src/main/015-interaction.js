@@ -1,5 +1,8 @@
 /* ============================ interaction ============================ */
 var near=null, nearHint='';
+/* the gym is a shop interior with its own room: the room is chosen by the shop's key, so that
+   is what says he is in the gym, not the kind of building he walked into */
+function inGym(){return !!(INDOOR&&INDOOR.kind==='shop'&&INDOOR.src&&INDOOR.src.key==='gym');}
 function findNear(){
   var best=null,bd=1e9;
   if(INDOOR){
@@ -112,7 +115,7 @@ function hintFor(n){
   }
   /* the gym is the one room whose equipment is the point: standing anywhere in it offers
      the workout, and the door still wins when he is on it */
-  if(INDOOR&&INDOOR.kind==='gym'&&(!n||n.type!=='exit'))return t('gymTrain');
+  if(inGym()&&(!n||n.type!=='exit'))return t('gymTrain');
   if(!n)return '';
   if(n.type==='exit')return INDOOR?t('exitHint'):t('exit');
   if(n.type==='car')return n.car.pt?(ptName(n.car.pt)+' · '+t('ride')):t('ride');
@@ -143,7 +146,7 @@ function interact(){
   var n=findNear();
   if(INDOOR&&(!n||n.type==='exit')){
     if(nearRoomExit(7.0)){exitInterior();return;}
-    if(!n){if(INDOOR.kind==='gym'){doWorkout();return;}return;}
+    if(!n){if(inGym()){doWorkout();return;}return;}
   }
   if(!n)return;
   if(INDOOR){
