@@ -845,6 +845,13 @@ window.GTA={
   trees:function(){return trees.slice(0,40);},
   actNow:function(){return {on:ACT.on,peds:ACT.peds,pedsTotal:ACT.pedsTotal,cars:ACT.cars,carsTotal:ACT.carsTotal,pedMs:+ACT.pedMs.toFixed(2),carMs:+ACT.carMs.toFixed(2),pedAct:PED_ACT,carAct:CAR_ACT};},
   sweepInfo:function(){return {live:(cityTiles&&cityTiles.stats?cityTiles.stats.live:null),boxes:QP_SWEEP.n,hidden:(cityTiles&&typeof cityTiles.hiddenCount==='number')?cityTiles.hiddenCount:-1,hasHide:!!(cityTiles&&cityTiles.hide),keys:cityTiles?Object.keys(cityTiles):null};},
+  crime:function(name){
+    var before=WANT.heat, added=commitCrime(name);
+    return {crime:name,added:added,heat:Math.round(WANT.heat*10)/10,stars:WANT.stars,before:Math.round(before*10)/10};
+  },
+  crimeTable:function(){var o={};for(var k in CRIME)o[k]=CRIME[k];return o;},
+  crimeSeen:function(){return crimeSeen();},
+  crimeState:function(){return {last:CRIME_LAST,count:CRIME_COUNT,heat:Math.round(WANT.heat*10)/10,stars:WANT.stars};},
   wantedSet:function(n){WANT.heat=Math.max(0,Math.min(10,n));startPursuit();updStars();if(!WANT.stars)clearPolice();return WANT.stars;},
   roadblock:function(){return RB.on?{x:RB.on.x,z:RB.on.z,cars:RB.on.cars.length,cops:WANT.cops.length}:null;},
   roadblockSpawn:function(){RB.cool=0;return spawnRoadblock()?{x:RB.on.x,z:RB.on.z,cars:RB.on.cars.length}:null;},

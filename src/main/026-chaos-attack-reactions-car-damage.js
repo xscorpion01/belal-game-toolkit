@@ -142,7 +142,7 @@ function pedKnock(pd,power,fx0,fz0,dmg){
   pd.hp-=(dmg===undefined?1:dmg);
   var dx=pd.x-fx0, dz=pd.z-fz0, l=Math.hypot(dx,dz)||1;
   pd.ph=0;
-  if(pd.hp<=0){pd.mode='dead';pd.downT=1e9;pd.kx=dx/l*power*0.5;pd.kz=dz/l*power*0.5;pd.yaw=Math.atan2(-dx,-dz);return;}
+  if(pd.hp<=0){pd.mode='dead';pd.downT=1e9;if(typeof commitCrime==='function')commitCrime('kill_ped');pd.kx=dx/l*power*0.5;pd.kz=dz/l*power*0.5;pd.yaw=Math.atan2(-dx,-dz);return;}
   pd.mode='down'; pd.downT=1.5+power*0.24; pd.kx=dx/l*power; pd.kz=dz/l*power;
   /* he stumbles backwards facing the man who hit him, not feet first in the direction he
      happened to be walking: the model's forward is (sin yaw, cos yaw), and (dx,dz) points away
@@ -387,7 +387,7 @@ function explodeCar(c){
     }
   }
   c.kind='wreck'; c.parked=true;
-  if(typeof onChaos==='function')onChaos(0.5);
+  if(typeof commitCrime==='function')commitCrime('wreck_car');
 }
 function drawCarChaos(c){
   if(c.dead){
@@ -564,7 +564,7 @@ function doAttack(){
     for(var i=0;i<peds.length;i++){
       var pd=peds[i];
       var ax=pd.x-P.x, az=pd.z-P.z, al=Math.hypot(ax,az);
-      if(al<2.6&&(ax*dx+az*dz)/al>0.15){pedKnock(pd,7.5,P.x,P.z,1);onChaos(0.45);}
+      if(al<2.6&&(ax*dx+az*dz)/al>0.15){pedKnock(pd,7.5,P.x,P.z,1);if(typeof commitCrime==='function')commitCrime('hit_ped');}
     }
     for(var c2=0;c2<cars.length;c2++){
       var cc=cars[c2];
@@ -651,7 +651,7 @@ function chaosTick(dt){
         puff(r.x,by,r.z,18,0.20,0.34,0.34,0.36,4.2,2.0,2.2,0.5);
         for(var pg=0;pg<peds.length;pg++){var qg=peds[pg];if(Math.hypot(qg.x-r.x,qg.z-r.z)<5.5)pedKnock(qg,6.5,r.x,r.z);}
         for(var cg=0;cg<cars.length;cg++){var ccg=cars[cg];if(!ccg.dead&&Math.hypot(ccg.x-r.x,ccg.z-r.z)<4)carDamage(ccg,0.35);}
-        if(typeof onChaos==='function')onChaos(0.7);
+        if(typeof commitCrime==='function')commitCrime('explosion');
         ATK.rockets.splice(i,1);
         continue;
       }
@@ -660,7 +660,7 @@ function chaosTick(dt){
       puff(r.x,by,r.z,14,0.34,0.30,0.30,0.34,4.0,2.2,2.4,0.4);
       for(var p=0;p<peds.length;p++){var q=peds[p];if(Math.hypot(q.x-r.x,q.z-r.z)<6)pedKnock(q,8,r.x,r.z);}
       for(var c2=0;c2<cars.length;c2++){var cc2=cars[c2];if(!cc2.dead&&Math.hypot(cc2.x-r.x,cc2.z-r.z)<4.6)carDamage(cc2,0.6);}
-      if(typeof onChaos==='function')onChaos(1.0);
+      if(typeof commitCrime==='function')commitCrime('explosion');
       ATK.rockets.splice(i,1);
     }
   }

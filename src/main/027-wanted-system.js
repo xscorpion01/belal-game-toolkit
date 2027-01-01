@@ -76,6 +76,64 @@ function trackPursuit(dt){
   var seconds=Math.ceil(Math.max(0,POLICE_QUIET-WANT.quiet)+WANT.heat/HEAT_DECAY);
   if(WANT.seconds!==seconds){WANT.seconds=seconds;showStars();}
 }
+/* ---------- the crime table ----------
+   What a crime is worth, whether anyone has to see it, and how long repeats of the same crime
+   are ignored. heat runs 0..10 and a star is 2 heat, so 2 = one star, 4 = two stars.
+
+   Design taken from the leonida project (MIT), numbers rebalanced for this game's heat scale:
+   a crime that needs a witness only counts when somebody is there to see it, or when the
+   police are already after him. Repeats inside the cooldown are free, so ramming a cruiser
+   eight times in a second does not empty the city of police. */
+var CRIME={
+  shot_fired:            {heat:1, witness:true,  cool:0,  label:['إطلاق نار','Gunfire']},
+  hit_ped:               {heat:1, witness:true,  cool:0,  label:['ضرب واحد','Hitting someone']},
+  kill_ped:              {heat:2, witness:true,  cool:0,  label:['قتل واحد','Killing someone']},
+  wreck_car:             {heat:1, witness:true,  cool:0,  label:['تخريب عربية','Wrecking a car']},
+  explosion:             {heat:4, witness:true,  cool:0,  label:['انفجار','Explosion']},
+  carjack:               {heat:2, witness:true,  cool:0,  label:['خطف عربية','Carjacking']},
+  rob_ped:               {heat:2, witness:true,  cool:0,  label:['سرقة واحد','Robbing someone']},
+  rob_store:             {heat:4, witness:false, cool:0,  label:['سرقة محل','Robbing a shop']},
+  kill_cop:              {heat:4, witness:false, cool:0,  label:['قتل شرطي','Killing a cop']},
+  hit_cop:               {heat:1, witness:false, cool:8,  label:['ضرب شرطي','Hitting a cop']},
+  hit_cop_vehicle:       {heat:1, witness:false, cool:8,  label:['خبط عربية شرطة','Hitting a police car']},
+  steal_police_vehicle:  {heat:4, witness:false, cool:5,  label:['سرقة عربية شرطة','Stealing a police car']},
+  attack_helicopter:     {heat:2, witness:false, cool:6,  label:['ضرب الهليكوبتر','Attacking the helicopter']}
+};
+var CRIME_COOL={}, CRIME_LAST='', CRIME_COUNT=0;
+function crimeClock(){return (typeof performance!=='undefined'&&performance.now)?performance.now()/1000:Date.now()/1000;}
+function crimeSeen(){
+  if(WANT.stars>0)return true;
+  if(INDOOR)return false;
+  for(var i=0;i<peds.length;i++){
+    var pd=peds[i];
+    if(pd.mode==='gone'||pd.mode==='dead')continue;
+    var dx=pd.x-P.x, dz=pd.z-P.z;
+    if(dx*dx+dz*dz<=28*28)return true;
+  }
+  for(var k=0;k<WANT.cops.length;k++){
+    var q=WANT.cops[k];
+    if(!q.down&&Math.hypot(q.x-P.x,q.z-P.z)<=45)return true;
+  }
+  for(var j=0;j<WANT.police.length;j++){
+    var c=WANT.police[j];
+    if(!c.dead&&Math.hypot(c.x-P.x,c.z-P.z)<=45)return true;
+  }
+  return false;
+}
+/* Returns the heat actually added: 0 when nobody saw it or when the crime is on cooldown. */
+function commitCrime(name){
+  var c=CRIME[name];
+  if(!c)return 0;
+  var now=crimeClock();
+  if(c.cool&&CRIME_COOL[name]&&now-CRIME_COOL[name]<c.cool)return 0;
+  if(c.witness&&!crimeSeen()){CRIME_COOL[name]=now;CRIME_LAST=name;CRIME_COUNT++;return 0;}
+  CRIME_COOL[name]=now;
+  CRIME_LAST=name;
+  CRIME_COUNT++;
+  onChaos(c.heat);
+  return c.heat;
+}
+
 function onChaos(a){
   WANT.heat=Math.min(10,(WANT.heat||0)+a);
   startPursuit();
