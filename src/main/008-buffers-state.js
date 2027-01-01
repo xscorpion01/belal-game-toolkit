@@ -15,7 +15,10 @@ var cars=[], peds=[];
    past CAR_ACT, which sits just beyond the draw distance. ACT carries what the last frame cost
    so the phone build can be measured instead of guessed at. */
 var ACT={on:true,peds:0,pedsTotal:0,cars:0,carsTotal:0,pedMs:0,carMs:0};
-var PED_ACT=130, CAR_ACT=380;
+/* the draw radius for traffic is 110 m, so simulating cars out to 380 m was paying for three
+   and a half times the ring that can ever be on screen. 210 m keeps a car moving well before it
+   comes into view and takes the per-frame traffic cost down with it. */
+var PED_ACT=170, CAR_ACT=210;
 /* ?act=0 simulates every walker and every car again, for comparing the cost */
 ACT.on=!(typeof location!=='undefined'&&/[?&]act=0/.test(location.search));
 var cam={yaw:Math.PI,pitch:0.30,dist:7.2,ex:0,ey:0,ez:0,tx:0,ty:0,tz:0,init:false};
@@ -515,7 +518,7 @@ function updateTraffic(dt){
 function makePeds(){
   for(var i=0;i<pedPaths.length;i++){
     var p=pedPaths[i];
-    var n=2+((Math.random()*2)|0);
+    var n=3+((Math.random()*3)|0);   /* was 2-3 a path: the pavements read as empty */
     for(var k=0;k<n;k++){
       var pd={p:p,t:rnd(0,p.half*8),dir:Math.random()<0.5?1:-1,v:rnd(1.1,2.0),
         col:[rnd(0.2,0.9),rnd(0.2,0.9),rnd(0.2,0.9)],sz:rnd(0.90,1.08),tint:rnd(0.30,0.60),
