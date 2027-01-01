@@ -112,6 +112,7 @@ var BUILD=359;
 var APPVER='v113';
 
 /* --- map / stick strings (assigned after the STR literal) --- */
+STR.ar.dressTry='غيّر التيشيرت · تفاعل';STR.ar.dressDone='لبست تيشيرت جديد';STR.ar.dressNo='معاكش فلوس كفاية';
 STR.ar.restMeal='اتعشى · تفاعل';STR.ar.restDone='اكلت وارتاحيت · الشرطة بتنسى';STR.ar.restNo='معاكش فلوس كفاية';STR.ar.restPrice='الأكلة بـ';STR.ar.gymTrain='اتمرن · تفاعل';STR.ar.gymBusy='بتتمرن…';STR.ar.gymFit='بقيت في الفورمة · جري أسرع ٣ دقايق';STR.ar.gymAlready='انت لسه في الفورمة';
 STR.ar.shopShut='المحل قافل لحد ما الدنيا تهدى';
 STR.ar.map='الخريطة';STR.ar.goHere='روح هنا';STR.ar.tapPlace='اضغط على أي مكان في الخريطة تحدد مسار';
@@ -125,6 +126,7 @@ STR.ar.restaurantjob='شغل في المطعم';STR.ar.restaurantjobD='خد 5 أ
 STR.ar.job4='شغل: ويتر في المطعم';STR.ar.workHere='اشتغل شفت · تفاعل';
 STR.en.restaurantjob='Restaurant shift';STR.en.restaurantjobD='Serve 5 orders correctly and take $130';
 STR.en.job4='Job: restaurant waiter';STR.en.workHere='Tap Use to work a shift';
+STR.en.dressTry='Change shirt · Use';STR.en.dressDone='New shirt on';STR.en.dressNo='Not enough money';
 STR.en.restMeal='Eat · Use';STR.en.restDone='Fed and rested · the police lose interest';STR.en.restNo='Not enough money';STR.en.restPrice='Meal';STR.en.gymTrain='Train · Use';STR.en.gymBusy='Training…';STR.en.gymFit='In shape · faster running for 3 minutes';STR.en.gymAlready='Still in shape';
 STR.en.shopShut='Shop is shut until things calm down';
 STR.en.map='Map';STR.en.goHere='Go here';STR.en.tapPlace='Tap anywhere on the map to set a route';

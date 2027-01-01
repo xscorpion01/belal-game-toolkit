@@ -1346,3 +1346,15 @@ function doMeal(){
   if(typeof healPlayer==='function')healPlayer(25,true);
   toast(hadHeat?t('restDone'):t('restDone'));
 }
+
+/* ---------------- the clothes shop changes how he looks ----------------
+   the street button sells the same catalogue the shelf does, so the room had nothing of its own.
+   this does: a shirt he picks, worn everywhere he goes, and remembered. */
+var DRESS_PRICE=90;
+function doDress(){
+  if(G.money<DRESS_PRICE){toast(t('dressNo'));return;}
+  G.money-=DRESS_PRICE;G.shirt=((G.shirt||0)+1)%SHIRTS.length;
+  if(typeof applyShirt==='function')applyShirt();
+  updMoney();save();
+  toast(t('dressDone')+' · '+SHIRTS[G.shirt].n);
+}

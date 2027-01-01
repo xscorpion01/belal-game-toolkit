@@ -1,6 +1,6 @@
 /* ============================ state ============================ */
 var START_MONEY=7000;
-var G={money:START_MONEY,gift7000:1,items:{},house:null,apts:{},job:null,saveT:0,prayed:0,praySlots:{},adhan:{},invStick:false,
+var G={money:START_MONEY,shirt:0,gift7000:1,items:{},house:null,apts:{},job:null,saveT:0,prayed:0,praySlots:{},adhan:{},invStick:false,
   /* where he is in the story, in the save: sc is the scene he is due to play next (null when
      the story is finished), rides counts his completed app rides across sessions. */
   story:{sc:'P1',rides:0},goal:null};
@@ -26,7 +26,7 @@ function savePayload(){
     rally:freeMode?rallyTable:undefined,barq:freeMode?selectedCar==='barq':undefined,
     vehicle:freeMode?selectedCar:undefined,
     shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD,
-    wrecks:WRECKS.length?WRECKS.slice(-10):undefined};
+    wrecks:WRECKS.length?WRECKS.slice(-10):undefined,shirt:G.shirt||0};
 }
 function saveSettings(){
   try{localStorage.setItem(SET_KEY,JSON.stringify({invStick:G.invStick,lang:LANG}));}catch(e){}
@@ -83,6 +83,7 @@ function findLegacySave(){
   return best;
 }
 function applySave(d){
+  if(d&&typeof d.shirt==='number')G.shirt=d.shirt;
   SAVED_WRECKS=(d&&d.wrecks&&d.wrecks.length)?d.wrecks.slice(-10):[];
   /* load() writes the save again a few lines later, before the cars exist; without this the
      wrecks would be dropped from the save on the very reload that was meant to keep them */

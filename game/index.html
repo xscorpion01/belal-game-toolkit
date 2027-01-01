@@ -4661,6 +4661,21 @@ var HERO_DRAW=1;
    Local frame: +z forward, +y up, feet on y0.  Every limb is a chain of segments that
    rotate about its joint, and the whole figure is yawed by L.ry at draw time.
    ========================================================================================== */
+/* the shirt he is wearing. the clothes shop is the only thing that changes it, and it rides in
+   the save, so the colour he picked is the colour he comes back in. */
+var SHIRTS=[
+  {n:'أسود',tee:[0.09,0.09,0.11],teeD:[0.055,0.055,0.07],teeL:[0.155,0.155,0.185]},
+  {n:'أبيض',tee:[0.90,0.90,0.92],teeD:[0.74,0.74,0.77],teeL:[0.98,0.98,1.0]},
+  {n:'أحمر',tee:[0.72,0.13,0.14],teeD:[0.52,0.08,0.09],teeL:[0.88,0.22,0.22]},
+  {n:'أزرق',tee:[0.16,0.34,0.72],teeD:[0.10,0.24,0.54],teeL:[0.24,0.46,0.86]},
+  {n:'أخضر',tee:[0.15,0.55,0.32],teeD:[0.09,0.40,0.22],teeL:[0.22,0.68,0.42]},
+  {n:'أصفر',tee:[0.86,0.72,0.16],teeD:[0.66,0.54,0.10],teeL:[0.95,0.84,0.30]}
+];
+function applyShirt(){
+  var i=(typeof G!=='undefined'&&G&&typeof G.shirt==='number')?G.shirt:0;
+  var p=SHIRTS[((i%SHIRTS.length)+SHIRTS.length)%SHIRTS.length];
+  HERO.tee=p.tee.slice();HERO.teeD=p.teeD.slice();HERO.teeL=p.teeL.slice();
+}
 var HERO={
   y0:0, ry:0, x:0, z:0,
   hip:0.92, knee:0.46, ankle:0.11,
@@ -5072,6 +5087,7 @@ var BUILD=359;
 var APPVER='v113';
 
 /* --- map / stick strings (assigned after the STR literal) --- */
+STR.ar.dressTry='غيّر التيشيرت · تفاعل';STR.ar.dressDone='لبست تيشيرت جديد';STR.ar.dressNo='معاكش فلوس كفاية';
 STR.ar.restMeal='اتعشى · تفاعل';STR.ar.restDone='اكلت وارتاحيت · الشرطة بتنسى';STR.ar.restNo='معاكش فلوس كفاية';STR.ar.restPrice='الأكلة بـ';STR.ar.gymTrain='اتمرن · تفاعل';STR.ar.gymBusy='بتتمرن…';STR.ar.gymFit='بقيت في الفورمة · جري أسرع ٣ دقايق';STR.ar.gymAlready='انت لسه في الفورمة';
 STR.ar.shopShut='المحل قافل لحد ما الدنيا تهدى';
 STR.ar.map='الخريطة';STR.ar.goHere='روح هنا';STR.ar.tapPlace='اضغط على أي مكان في الخريطة تحدد مسار';
@@ -5085,6 +5101,7 @@ STR.ar.restaurantjob='شغل في المطعم';STR.ar.restaurantjobD='خد 5 أ
 STR.ar.job4='شغل: ويتر في المطعم';STR.ar.workHere='اشتغل شفت · تفاعل';
 STR.en.restaurantjob='Restaurant shift';STR.en.restaurantjobD='Serve 5 orders correctly and take $130';
 STR.en.job4='Job: restaurant waiter';STR.en.workHere='Tap Use to work a shift';
+STR.en.dressTry='Change shirt · Use';STR.en.dressDone='New shirt on';STR.en.dressNo='Not enough money';
 STR.en.restMeal='Eat · Use';STR.en.restDone='Fed and rested · the police lose interest';STR.en.restNo='Not enough money';STR.en.restPrice='Meal';STR.en.gymTrain='Train · Use';STR.en.gymBusy='Training…';STR.en.gymFit='In shape · faster running for 3 minutes';STR.en.gymAlready='Still in shape';
 STR.en.shopShut='Shop is shut until things calm down';
 STR.en.map='Map';STR.en.goHere='Go here';STR.en.tapPlace='Tap anywhere on the map to set a route';
@@ -5120,7 +5137,7 @@ var CATALOG={
 
 /* ============================ state ============================ */
 var START_MONEY=7000;
-var G={money:START_MONEY,gift7000:1,items:{},house:null,apts:{},job:null,saveT:0,prayed:0,praySlots:{},adhan:{},invStick:false,
+var G={money:START_MONEY,shirt:0,gift7000:1,items:{},house:null,apts:{},job:null,saveT:0,prayed:0,praySlots:{},adhan:{},invStick:false,
   /* where he is in the story, in the save: sc is the scene he is due to play next (null when
      the story is finished), rides counts his completed app rides across sessions. */
   story:{sc:'P1',rides:0},goal:null};
@@ -5146,7 +5163,7 @@ function savePayload(){
     rally:freeMode?rallyTable:undefined,barq:freeMode?selectedCar==='barq':undefined,
     vehicle:freeMode?selectedCar:undefined,
     shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD,
-    wrecks:WRECKS.length?WRECKS.slice(-10):undefined};
+    wrecks:WRECKS.length?WRECKS.slice(-10):undefined,shirt:G.shirt||0};
 }
 function saveSettings(){
   try{localStorage.setItem(SET_KEY,JSON.stringify({invStick:G.invStick,lang:LANG}));}catch(e){}
@@ -5203,6 +5220,7 @@ function findLegacySave(){
   return best;
 }
 function applySave(d){
+  if(d&&typeof d.shirt==='number')G.shirt=d.shirt;
   SAVED_WRECKS=(d&&d.wrecks&&d.wrecks.length)?d.wrecks.slice(-10):[];
   /* load() writes the save again a few lines later, before the cars exist; without this the
      wrecks would be dropped from the save on the very reload that was meant to keep them */
@@ -5728,6 +5746,7 @@ function updMusicBtn(){
 var near=null, nearHint='';
 /* the gym is a shop interior with its own room: the room is chosen by the shop's key, so that
    is what says he is in the gym, not the kind of building he walked into */
+function inClothes(){return !!(INDOOR&&INDOOR.kind==='shop'&&INDOOR.src&&INDOOR.src.key==='clothes');}
 function inRest(){return !!(INDOOR&&INDOOR.kind==='shop'&&INDOOR.src&&INDOOR.src.key==='restaurant');}
 function inGym(){return !!(INDOOR&&INDOOR.kind==='shop'&&INDOOR.src&&INDOOR.src.key==='gym');}
 function findNear(){
@@ -5844,6 +5863,7 @@ function hintFor(n){
      the workout, and the door still wins when he is on it */
   if(inGym()&&(!n||n.type!=='exit'))return t('gymTrain');
   if(inRest()&&(!n||n.type!=='exit'))return t('restMeal');
+  if(inClothes()&&(!n||n.type!=='exit'))return t('dressTry');
   if(!n)return '';
   if(n.type==='exit')return INDOOR?t('exitHint'):t('exit');
   if(n.type==='car')return n.car.pt?(ptName(n.car.pt)+' · '+t('ride')):t('ride');
@@ -5874,7 +5894,7 @@ function interact(){
   var n=findNear();
   if(INDOOR&&(!n||n.type==='exit')){
     if(nearRoomExit(7.0)){exitInterior();return;}
-    if(!n){if(inGym()){doWorkout();return;}if(inRest()){doMeal();return;}return;}
+    if(!n){if(inGym()){doWorkout();return;}if(inRest()){doMeal();return;}if(inClothes()){doDress();return;}return;}
   }
   if(!n)return;
   if(INDOOR){
@@ -7538,6 +7558,18 @@ function doMeal(){
   }
   if(typeof healPlayer==='function')healPlayer(25,true);
   toast(hadHeat?t('restDone'):t('restDone'));
+}
+
+/* ---------------- the clothes shop changes how he looks ----------------
+   the street button sells the same catalogue the shelf does, so the room had nothing of its own.
+   this does: a shirt he picks, worn everywhere he goes, and remembered. */
+var DRESS_PRICE=90;
+function doDress(){
+  if(G.money<DRESS_PRICE){toast(t('dressNo'));return;}
+  G.money-=DRESS_PRICE;G.shirt=((G.shirt||0)+1)%SHIRTS.length;
+  if(typeof applyShirt==='function')applyShirt();
+  updMoney();save();
+  toast(t('dressDone')+' · '+SHIRTS[G.shirt].n);
 }
 /* ================= public transport: tuk-tuk, minibus ================= */
 var PT=[], PTRIDE=null;
@@ -16803,6 +16835,7 @@ function finishLaunch(loopRunning){
   load();
   /* the save says what he left wrecked; the cars exist by now, so put them back */
   if(typeof restoreWrecks==='function')restoreWrecks();
+  if(typeof applyShirt==='function')applyShirt();
   if(freeMode){
     spawnCoupe();
     if(shiftResume){resumeFare(shiftResume);shiftResume=null;}
@@ -17674,6 +17707,8 @@ window.GTA={
   gotoShop:function(k){for(var i=0;i<shops.length;i++){if(shops[i].key===k){GTA.teleport(shops[i].x+1.5,shops[i].z+1.5);return {x:Math.round(shops[i].x),z:Math.round(shops[i].z)};}}return null;},
   hp:function(){return Math.round(HP.v);},
   heatTo:function(n){WANT.heat=Math.max(0,Math.min(10,n));if(WANT.heat>0)startPursuit();updStars();return {heat:WANT.heat,stars:WANT.stars};},
+  dressNow:function(){doDress();return {shirt:G.shirt,money:G.money};},
+  shirtNow:function(){return {i:G.shirt,n:SHIRTS[G.shirt].n,tee:HERO.tee.slice()};},
   mealNow:function(){doMeal();return {money:G.money,heat:WANT.heat,stars:WANT.stars};},
   workoutNow:function(){doWorkout();return FIT.t;},
   fitNow:function(){return {on:!!FIT.on,left:Math.max(0,Math.round(FIT.until-GAME_SEC)),work:Math.round(FIT.t*10)/10};},
