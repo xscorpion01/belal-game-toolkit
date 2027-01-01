@@ -52,13 +52,26 @@ function openWpn(){
   };
 }
 function closeWpn(){var e=$('wpn');if(e)e.classList.add('hide');}
+/* the weapon chip says what is in his hands on foot, "no weapon" included. it used to appear
+   only after a weapon was equipped, so a player who never opened the wheel had no weapon state
+   anywhere on the screen. it is hidden at the wheel of a car and in a passenger ride, where the
+   weapon row is gone too and nothing can be fired. */
+var __wpnKey='';
+function updWpnChip(){
+  var c=$('wpnChip'); if(!c)return;
+  var hid=!!((typeof P!=='undefined'&&P.car)||(typeof PTRIDE!=='undefined'&&PTRIDE));
+  var lg=(typeof LANG!=='undefined'?LANG:(typeof G!=='undefined'&&G&&G.lang)||'');
+  var k=(hid?'1':'0')+'|'+EQUIPPED+'|'+lg;
+  if(k===__wpnKey)return;
+  __wpnKey=k;
+  if(hid){c.classList.add('hide');return;}
+  c.classList.remove('hide');
+  c.textContent=EQUIPPED?wpnName(WPN[EQUIPPED].k):t('none');
+}
 function equipWeapon(i){
   EQUIPPED=i|0;
-  var c=$('wpnChip');
-  if(c){
-    if(!EQUIPPED){c.classList.add('hide');}
-    else{c.classList.remove('hide');c.textContent=wpnName(WPN[EQUIPPED].k);}
-  }
+  __wpnKey='';
+  updWpnChip();
   closeWpn();
   toast(wpnName(WPN[EQUIPPED].k));
 }

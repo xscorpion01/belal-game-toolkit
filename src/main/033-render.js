@@ -230,6 +230,7 @@ function render(){
   if(!P.car&&!PTRIDE)drawPlayer();
   if(typeof drawViewModel==='function')drawViewModel();
   if(typeof updBuyBtn==='function')updBuyBtn();
+  if(typeof updWpnChip==='function')updWpnChip();
   if(typeof updMusicBtn==='function')updMusicBtn();
   /* the building's other residents are set dressing for the free-roam flat, not for a scene:
      a prologue shot with two people in it had a third standing by the door. */

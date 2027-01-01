@@ -1080,8 +1080,23 @@ function openAptBuy(){
 }
 /* ---- the buy action: always on screen inside a place that is for sale ---- */
 var __buyKey='';
+/* a shop you can buy from on the street. openShop() was written and then never wired to
+   anything, so at a shop door the only way to buy was E, then walk to the shelf, then E
+   again. now the shop's own door carries the buy button and it opens that shop's list. */
+function streetShop(){
+  if(INDOOR||typeof findNear!=='function')return null;
+  var n=findNear();
+  if(!n||n.type!=='shop'||!n.shop)return null;
+  var cat=(typeof CATALOG!=='undefined')?CATALOG[n.shop.key]:null;
+  if(!cat||!cat.length)return null;
+  return n.shop;
+}
 function buyTarget(){
-  if(!INDOOR)return null;
+  if(!INDOOR){
+    var st=streetShop();
+    if(!st)return null;
+    return {price:0,shop:st,street:true,go:function(){if(typeof openShop==='function')openShop(st);}};
+  }
   if(INDOOR.kind==='apartment'){
     if(!aptBuyOpen())return null;
     var f=INDOOR.floor||0;
@@ -1098,13 +1113,13 @@ function updBuyBtn(){
   var b=$('buyBtn'); if(!b)return;
   var tg=buyTarget();
   var lg=(typeof LANG!=='undefined'?LANG:(G&&G.lang)||'');
-  var k=tg?('1|'+tg.price+'|'+lg):'0';
+  var k=tg?('1|'+(tg.street?('s:'+tg.shop.key):tg.price)+'|'+lg):'0';
   if(k===__buyKey)return;
   __buyKey=k;
   if(!tg){b.classList.add('hide');b.onclick=null;return;}
   var tt=b.querySelector('.t'),pp=b.querySelector('.p');
   if(tt)tt.textContent=t('buy');
-  if(pp)pp.textContent='$'+tg.price.toLocaleString();
+  if(pp)pp.textContent=tg.street?t(tg.shop.key):('$'+tg.price.toLocaleString());
   b.onclick=function(e){if(e)e.preventDefault();tg.go();};
   b.classList.remove('hide');
 }
