@@ -352,6 +352,18 @@
       gl.bufferSubData(gl.ARRAY_BUFFER,slot*stride*4,tmp.subarray(0,need));
       gl.bindBuffer(gl.ARRAY_BUFFER,null);
     }
+    /* freed blocks are kept in slot order and merged with their neighbour: without this, a long
+       drive leaves a heap of small holes that cannot hold one big tile, and a tile that cannot be
+       placed is a district that never comes back */
+    function freePush(slot,size){
+      free.push({slot,size});
+      free.sort((a,b)=>a.slot-b.slot);
+      for(let i=free.length-1;i>0;i--){
+        if(free[i-1].slot+free[i-1].size===free[i].slot){
+          free[i-1].size+=free[i].size;free.splice(i,1);
+        }
+      }
+    }
     function take(n){
       for(let i=0;i<free.length;i++){
         const f=free[i];
@@ -369,7 +381,7 @@
       for(const [id,r] of res){ if(except.has(id))continue; const b=tiles[id]; const d=b._d||0; if(d>wd){wd=d;worst=id;} }
       if(worst<0)return false;
       const r=res.get(worst); res.delete(worst);
-      free.push({slot:r.slot,size:r.size});
+      freePush(r.slot,r.size);
       stats.evictions++;
       return true;
     }
@@ -403,23 +415,34 @@
       }
       if(want.length){
         want.sort((p,q)=>p._d-q._d);
-        const budget=firstFrame?64:perFrame;
+        /* three tiles a frame is fine while standing still, and hopeless the moment the view
+           changes in one step: a jump, a camera cut, or a frame that took so long he covered a
+           block. the tiles that miss their turn are simply not drawn, so buildings and the street
+           under them vanish together until the queue catches up. catch up instead, but stay inside
+           a time budget so a slow phone does not pay for it. */
+        const budget=firstFrame?64:(want.length>perFrame?Math.min(48,want.length):perFrame);
+        const t0=(typeof performance!=='undefined')?performance.now():0;
         let n=0;
-        for(const b of want){ if(n>=budget)break; if(upload(b,except))n++; }
+        for(const b of want){
+          if(n>=budget)break;
+          if(n>=perFrame&&t0&&performance.now()-t0>5)break;
+          if(upload(b,except))n++;
+        }
         if(firstFrame&&res.size)firstFrame=false;
       }
-      let vertices=0,calls=0;
+      let vertices=0,calls=0,missing=0,needVerts=0;
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,element);
       for(let i=0;i<vis.length;i++){
         const b=vis[i];
-        if(!res.has(b.id))continue;
+        needVerts+=b.vn;
+        if(!res.has(b.id)){missing++;continue;}
         gl.drawElements(gl.TRIANGLES,b.n,gl.UNSIGNED_INT,b.first*4);
         vertices+=b.n;
         calls++;
       }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null);
       if(shadow) stats.shadow=vertices;
-      else {stats.submitted=vertices;stats.calls=calls;}
+      else {stats.submitted=vertices;stats.calls=calls;stats.want=vis.length;stats.missing=missing;stats.needVerts=needVerts;stats.capacity=capacity;}
     }
     function hide(ranges){
       let n=0;
