@@ -29,8 +29,15 @@ STR.ar.misGotBag='خدت الشنطة · اجرى بيها';
 STR.en.misGotBag='Bag in hand · run it back';
 STR.ar.misDropBag='وصّل الشنطة';
 STR.en.misDropBag='Drop the bag';
+/* the chase: a car that does not want to be caught */
+STR.ar.misTitle3='شغل: لحّق العربية';
+STR.en.misTitle3='Job: the chase';
+STR.ar.misClose='قرّب منها';
+STR.en.misClose='Close the gap';
+STR.ar.misGotAway='العربية هربت';
+STR.en.misGotAway='It got away';
 
-var MIS={on:false,step:0,kind:'car',title:'',t:0,limit:0,car:null,from:null,to:null,pay:350,cool:0,offers:0,force:null,tight:70};
+var MIS={on:false,step:0,kind:'car',title:'',t:0,limit:0,car:null,target:null,from:null,to:null,pay:350,cool:0,offers:0,force:null,tight:70};
 function misDist(x,z){var p=(typeof cityPos==='function')?cityPos():{x:P.x,z:P.z};return Math.hypot(p.x-x,p.z-z);}
 function misPickCar(){
   var cand=[],sh=(typeof shops!=='undefined')?shops:[];
@@ -72,22 +79,49 @@ function misPickBag(){
   MIS.car=null;MIS.from={x:from.x,z:from.z,key:from.key};MIS.to={x:to.x,z:to.z,key:to.key};
   return true;
 }
+function misPickChase(){
+  /* a car already driving the street, close enough to see and far enough to be worth chasing:
+     it keeps its own lane and its own route, so nothing new has to be driven for it */
+  var me=(typeof cityPos==='function')?cityPos():{x:P.x,z:P.z};
+  var best=null,bd=1e9,slow=null,sd=1e9;
+  for(var i=0;i<cars.length;i++){
+    var c=cars[i];
+    if(c.kind!=='traffic'||c.dead||c.knock||c.boat)continue;
+    var d=Math.hypot(c.x-me.x,c.z-me.z);
+    if(d<55||d>170)continue;
+    /* a car sitting in a jam is not a chase: prefer one that is actually driving */
+    if((c.v||0)>1.5){if(d<bd){bd=d;best=c;}}
+    else if(d<sd){sd=d;slow=c;}
+  }
+  if(!best)best=slow;
+  if(!best)return false;
+  MIS.car=null;MIS.target=best;MIS.from={x:best.x,z:best.z};MIS.to=null;
+  return true;
+}
 function misStart(){
   if(MIS.on)return false;
-  var kind=MIS.force||((MIS.offers%2===0)?'pickup':'car');
+  var pick=MIS.offers%3;
+  var kind=MIS.force||(pick===1?'car':(pick===2?'pickup':'chase'));
   MIS.force=null;
   if(kind==='car'){
     if(!misPickCar())return false;
     MIS.title=t('misTitle');MIS.limit=150;MIS.pay=350;
     setWaypoint(MIS.from.x,MIS.from.z,t('misGoPick'),true);
     setTask(MIS.title+' · '+t('misGoPick'));
-  }else{
+  }else if(kind==='pickup'){
     if(!misPickBag())return false;
     /* the bag run pays more: the clock is tighter and it starts the moment he picks it up,
        so paying both the same would teach him there is no reason to prefer one */
     MIS.title=t('misTitle2');MIS.limit=0;MIS.pay=500;
     setWaypoint(MIS.from.x,MIS.from.z,t('misGoBag'),true);
     setTask(MIS.title+' · '+t('misGoBag'));
+  }else{
+    if(!misPickChase())return false;
+    /* no waypoint on a moving car: it would be drawn to where the car was. the marker column
+       rides with it and the chip carries the distance instead */
+    MIS.title=t('misTitle3');MIS.limit=90;MIS.pay=450;
+    clearWaypoint(true);
+    setTask(MIS.title+' · '+t('misClose'));
   }
   MIS.on=true;MIS.step=1;MIS.kind=kind;MIS.t=0;
   toast(MIS.title);
@@ -95,7 +129,7 @@ function misStart(){
 }
 function misEnd(ok,why){
   if(!MIS.on)return;
-  MIS.on=false;MIS.step=0;MIS.car=null;
+  MIS.on=false;MIS.step=0;MIS.car=null;MIS.target=null;
   clearWaypoint(true);
   setTask('');
   /* the offer comes back after a beat either way: a job that can only happen once is a demo,
@@ -129,6 +163,18 @@ function updateMission(dt){
         clearWaypoint(true);
         setTask(MIS.title+' · '+t('misGetIn'));
       }
+      return;
+    }
+    if(MIS.kind==='chase'){
+      if(!MIS.target||MIS.target.kind!=='traffic'||MIS.target.dead){misEnd(false,t('misGotAway'));return;}
+      if(MIS.limit>0&&MIS.t>MIS.limit){misEnd(false,t('misGotAway'));return;}
+      var gap=misDist(MIS.target.x,MIS.target.z);
+      if(gap<10){misEnd(true);return;}
+      /* if the car it picked has stalled at a light or behind a jam, get it moving again:
+         a target that stands still is a pickup, not a chase */
+      MIS.stall=(MIS.target.v||0)<0.5?(MIS.stall||0)+dt:0;
+      if(MIS.stall>1.2){MIS.target.v=8.0;MIS.stall=0;}
+      setTask(MIS.title+' · '+t('misClose')+' · '+Math.round(gap)+'م');
       return;
     }
     /* the pickup: walk or drive to the bag, then the clock starts on the way back */
@@ -171,7 +217,8 @@ function updateMission(dt){
 function misMarker(){
   if(!MIS.on)return;
   var x,z;
-  if(MIS.step===1){x=MIS.from.x;z=MIS.from.z;}
+  if(MIS.kind==='chase'){if(!MIS.target)return;x=MIS.target.x;z=MIS.target.z;}
+  else if(MIS.step===1){x=MIS.from.x;z=MIS.from.z;}
   else if(MIS.step===2&&MIS.kind==='car'){x=MIS.car.x;z=MIS.car.z;}
   else if(MIS.step===2){x=MIS.to.x;z=MIS.to.z;}
   else if(MIS.step===3){x=MIS.to.x;z=MIS.to.z;}

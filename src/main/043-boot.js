@@ -843,7 +843,7 @@ window.GTA={
       }}
     return {total:colliders.length,bad:bad.length,centreInRoad:cen,deepOver4:deep,maxDepth:+maxd.toFixed(2),sample:bad.slice(0,12)};},
   trees:function(){return trees.slice(0,40);},
-  misNow:function(){return {on:MIS.on,step:MIS.step,kind:MIS.kind,title:MIS.title,offers:MIS.offers,t:+MIS.t.toFixed(1),car:!!MIS.car,
+  misNow:function(){return {on:MIS.on,step:MIS.step,kind:MIS.kind,title:MIS.title,offers:MIS.offers,t:+MIS.t.toFixed(1),car:!!MIS.car,tgt:MIS.target?{x:Math.round(MIS.target.x),z:Math.round(MIS.target.z),v:+((MIS.target.v||0)).toFixed(1)}:null,gap:MIS.target?Math.round(misDist(MIS.target.x,MIS.target.z)):null,
     carDead:MIS.car?!!MIS.car.dead:null,carKind:MIS.car?MIS.car.kind:null,pay:MIS.pay,
     from:MIS.from?{x:Math.round(MIS.from.x),z:Math.round(MIS.from.z)}:null,
     to:MIS.to?{x:Math.round(MIS.to.x),z:Math.round(MIS.to.z)}:null,task:(document.getElementById('task')||{}).textContent};},
