@@ -1,14 +1,23 @@
-# شوارع بلال · v110
+# شوارع بلال · v111
 
-[**تحميل اللعبة الكاملة لأندرويد**](https://github.com/xscorpion01/belal-game-toolkit/raw/refs/tags/v110/releases/BelalGame-v110.apk) · [بصمة APK](https://github.com/xscorpion01/belal-game-toolkit/blob/v110/releases/SHA256SUMS)
+[**تحميل اللعبة الكاملة لأندرويد**](https://github.com/xscorpion01/belal-game-toolkit/raw/refs/tags/v111/releases/BelalGame-v111.apk) · [بصمة APK](https://github.com/xscorpion01/belal-game-toolkit/blob/v111/releases/SHA256SUMS)
 
-[اللعبة للويب والمصدر ZIP](https://github.com/xscorpion01/belal-game-toolkit/raw/refs/tags/v110/releases/downloads/BelalGame-v110-web.zip) · [١٢ موديل GLB والعارض ZIP](https://github.com/xscorpion01/belal-game-toolkit/raw/refs/tags/v110/releases/downloads/Corniche-Models-v110.zip) · [بصمات ZIP](https://github.com/xscorpion01/belal-game-toolkit/blob/v110/releases/downloads/SHA256SUMS)
+[اللعبة للويب والمصدر ZIP](https://github.com/xscorpion01/belal-game-toolkit/raw/refs/tags/v111/releases/downloads/BelalGame-v111-web.zip) · [١٢ موديل GLB والعارض ZIP](https://github.com/xscorpion01/belal-game-toolkit/raw/refs/tags/v111/releases/downloads/Corniche-Models-v111.zip) · [بصمات ZIP](https://github.com/xscorpion01/belal-game-toolkit/blob/v111/releases/downloads/SHA256SUMS)
 
 ## أندرويد والحفظ
 
-نزّل `BelalGame-v110.apk` وافتحه على الجهاز. الإصدار ده تجريبي، بمعرّف `com.belal.game.mobile` ونفس توقيع الاختبار في v107 وv108 وv109 المنشورة هنا. ثبّته فوق نسختك من غير حذف عشان تحتفظ بالحفظ. نسخة v106 الأصلية بتفضل منفصلة بحفظها.
+**اقرأ ده الأول:** الإصدار ده متوقّع بمفتاح توقيع جديد، مش نفس مفتاح v107–v110. يعني أندرويد مش هيقبل تثبيته فوق النسخة اللي عندك، ولازم تشيل النسخة القديمة الأول من الإعدادات ← التطبيقات ← شوارع بلال ← إزالة. **إزالة التطبيق بتمسح حفظه**، فلو عندك حفظ عايزه، صوّر شاشة الحفظ أو خلّص اللي انت فيه قبل ما تشيلها. من هنا ورايح المفتاح ده هو مفتاح اللعبة، فالتحديثات الجاية هتتثبت فوق بعضها عادي.
+
+نزّل `BelalGame-v111.apk` وافتحه على الجهاز. المعرّف `com.belal.game.mobile` زي ما هو. نسخة v106 الأصلية بتفضل منفصلة بحفظها.
 
 اللعبة بتشتغل بالعرض وبتحتاج Android System WebView بيدعم WebGL. القصة والمدينة والسباقات والملفات الصوتية جوّه التطبيق. اختصارات الخدمات الخارجية في تليفون اللعبة محتاجة التطبيق المناسب أو اتصال بالإنترنت.
+
+## الجديد في v111
+
+- **الشرطة بقت بتحس باللي بيحصل.** كل جريمة ليها وزنها: إطلاق نار، ضرب واحد، قتل، تخريب عربية، انفجار، خطف عربية، سرقة محل، ضرب شرطي. لو حد شافك، المارّة بيمسكوا التليفون ويقفوا مكانهم، والمكالمة بتاخد من ٣ لـ٩ ثواني، وبعدها الدوريات بتروح **مكان الجريمة** مش مكانك انت — يعني عندك فرصة تمشي. الضابط اللي شايفك بعينه بيمسك عليك على طول من غير مكالمة. لو انت مطلوب أصلاً، أي جريمة بتتحسب فوراً. وتكرار نفس الجريمة في وقت قصير مش بيضاعف المطاردة.
+- **المدينة بقت أخف على الذاكرة.** بيانات المدينة اللي بتتحمل على كرت الشاشة نزلت من ٦٥ ميجا لـ١٠٫٤ ميجا، لأن اللعبة بقت بتحمّل الأحياء اللي حواليك بس. الخريطة الافتراضية زي ما هي، ولو عايز تجرّب خريطة أكبر ضيف `?half=8` على اللينك.
+- **التليفون بيختار الجودة بنفسه** من نوع كرت الشاشة بدل ما يبدأ على درجة واحدة. واختيارك انت بيفضل يغلب اختياره.
+- **العربيات البعيدة مش بتتحاكى** وهي بره مدى الرؤية، فالطريق بيبقى أهدى على المعالج.
 
 ## الرالي والجراج
 
@@ -25,7 +34,7 @@
 
 ## ملفات الويب والتعديل
 
-فكّ ضغط `BelalGame-v110-web.zip` وشغّل الأمر ده من المجلد اللي فيه `game`.
+فكّ ضغط `BelalGame-v111-web.zip` وشغّل الأمر ده من المجلد اللي فيه `game`.
 
 ```sh
 python3 -m http.server 3000
@@ -43,4 +52,4 @@ node tools/build-game.mjs --check
 
 ملف الموديلات المنفصل فيه عارض باللمس وكود التوليد. فكّ الضغط وشغّل `python3 -m http.server 3000` من المجلد اللي فيه `assets`. افتح [العارض](http://localhost:3000/assets/models/corniche/) ولفّ الموديل بإصبعك. تقدر تستورد ملفات GLB مباشرة في Blender.
 
-المحرك الأصلي ومشغّل أندرويد والتسجيلات الصوتية من نسخة v106 اللي قدّمها صاحب المشروع، وحقوقها محفوظة لأصحابها. الـ١٢ موديل وكود توليدها برخصة MIT. الخط Noto Kufi Arabic مرفق مع رخصته في `game/OFL.txt`. [دليل أندرويد](https://github.com/xscorpion01/belal-game-toolkit/blob/v110/android/README.md) فيه طريقة إعادة البناء والاختبارات وحدودها.
+المحرك الأصلي ومشغّل أندرويد والتسجيلات الصوتية من نسخة v106 اللي قدّمها صاحب المشروع، وحقوقها محفوظة لأصحابها. الـ١٢ موديل وكود توليدها برخصة MIT. الخط Noto Kufi Arabic مرفق مع رخصته في `game/OFL.txt`. [دليل أندرويد](https://github.com/xscorpion01/belal-game-toolkit/blob/v111/android/README.md) فيه طريقة إعادة البناء والاختبارات وحدودها.
