@@ -131,6 +131,8 @@ async function startGame(loopRunning){
 }
 function finishLaunch(loopRunning){
   load();
+  /* the save says what he left wrecked; the cars exist by now, so put them back */
+  if(typeof restoreWrecks==='function')restoreWrecks();
   if(freeMode){
     spawnCoupe();
     if(shiftResume){resumeFare(shiftResume);shiftResume=null;}
@@ -996,6 +998,8 @@ window.GTA={
   shadowCut:function(on){SHADOW_CUT=on?1:0;return SHADOW_CUT;},
   lampList:function(){var a=lamps.map(function(l){return {x:l.x,z:l.z,d:+Math.hypot(l.x-P.x,l.z-P.z).toFixed(1)};});a.sort(function(p,q){return p.d-q.d;});return a.slice(0,6);},
   carList:function(){return cars.map(function(c,i){return {i:i,v:c.variant,x:c.x,z:c.z,yaw:c.yaw,kind:c.kind};});},
+  wreckCar:function(i){if(!cars[i])return null;explodeCar(cars[i]);return cars[i].kind;},
+  wrecks:function(){return (typeof WRECKS!=='undefined'?WRECKS.slice():[]);},
   carSet:function(i,k,v){if(cars[i]){cars[i][k]=v;return cars[i][k];}return null;},
   carDmg:function(i){return cars[i]?(cars[i].dmg||0):null;},
   boxes:function(){return DYN.n;},camNow:function(){return {d:+Math.hypot(cam.ex-P.x,cam.ez-P.z).toFixed(2),y:+cam.ey.toFixed(2),dist:+(cam.dist||0).toFixed(2)};},

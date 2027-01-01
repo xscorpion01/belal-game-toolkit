@@ -392,6 +392,12 @@ function explodeCar(c){
     }
   }
   c.kind='wreck'; c.parked=true;
+  /* remember it, so closing the game does not clean up after him */
+  if(typeof WRECKS!=='undefined'){
+    WRECKS.push({x:+c.x.toFixed(2),z:+c.z.toFixed(2),yaw:+(c.yaw||0).toFixed(3),variant:c.variant||'sedan'});
+    if(WRECKS.length>10)WRECKS.shift();
+    if(typeof save==='function')save();
+  }
   if(typeof commitCrime==='function')commitCrime('wreck_car');
 }
 function drawCarChaos(c){
@@ -701,3 +707,23 @@ function pushOutOfCars(){
   }
 }
 
+/* put back the cars he totalled before the last save: same spot, same car, still burnt, and
+   nothing fresh is allowed to spawn on top of one */
+function restoreWrecks(){
+  var list=(typeof SAVED_WRECKS!=='undefined'&&SAVED_WRECKS)?SAVED_WRECKS:[];
+  for(var i=0;i<list.length;i++){
+    var w=list[i];
+    if(!w||!isFinite(w.x)||!isFinite(w.z))continue;
+    for(var k=cars.length-1;k>=0;k--){
+      var c=cars[k];
+      /* his own car is left alone: it is spawned at his feet, and taking it out from under him
+         to make room for a wreck is worse than the overlap */
+      if(c.dead||c.kind==='player')continue;
+      if(Math.hypot(c.x-w.x,c.z-w.z)<5.5)cars.splice(k,1);
+    }
+    cars.push({x:w.x,z:w.z,yaw:w.yaw||0,variant:w.variant||'sedan',kind:'wreck',parked:true,
+      dead:true,v:0,dmg:1,col:[0.24,0.20,0.17]});
+    if(typeof WRECKS!=='undefined'&&WRECKS.indexOf(w)<0)WRECKS.push(w);
+  }
+  SAVED_WRECKS=[];
+}

@@ -5121,6 +5121,9 @@ var G={money:START_MONEY,gift7000:1,items:{},house:null,apts:{},job:null,saveT:0
      the story is finished), rides counts his completed app rides across sessions. */
   story:{sc:'P1',rides:0},goal:null};
 /* one fixed save slot: it must never change with the file name or the build number */
+/* the wrecks he left behind: a short list that rides in the save, so the street still shows what
+   he did to it after the game is closed. capped, because this is a memory, not a log. */
+var WRECKS=[], SAVED_WRECKS=[];
 var SAVE_KEY='belalCity.v1', FREE_KEY='belalCity.free.v1';
 var SET_KEY='belalCity.settings.v2';
 var LEGACY_KEYS=['gta6ar_v1','gta6ar_v2','gta6ar','belalCity','belal_gta1','belalCity.v0','gta6ar_v3'];
@@ -5138,7 +5141,8 @@ function savePayload(){
     finale:freeMode?undefined:lastRide?lastRide.snapshot(P.car):lastSave,
     rally:freeMode?rallyTable:undefined,barq:freeMode?selectedCar==='barq':undefined,
     vehicle:freeMode?selectedCar:undefined,
-    shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD};
+    shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD,
+    wrecks:WRECKS.length?WRECKS.slice(-10):undefined};
 }
 function saveSettings(){
   try{localStorage.setItem(SET_KEY,JSON.stringify({invStick:G.invStick,lang:LANG}));}catch(e){}
@@ -5195,6 +5199,10 @@ function findLegacySave(){
   return best;
 }
 function applySave(d){
+  SAVED_WRECKS=(d&&d.wrecks&&d.wrecks.length)?d.wrecks.slice(-10):[];
+  /* load() writes the save again a few lines later, before the cars exist; without this the
+     wrecks would be dropped from the save on the very reload that was meant to keep them */
+  WRECKS=SAVED_WRECKS.slice();
   if(!d)return false;
   if(typeof d.money==='number'&&isFinite(d.money))G.money=d.money;
   if(d.gift)G.gift7000=1;
@@ -9413,6 +9421,12 @@ function explodeCar(c){
     }
   }
   c.kind='wreck'; c.parked=true;
+  /* remember it, so closing the game does not clean up after him */
+  if(typeof WRECKS!=='undefined'){
+    WRECKS.push({x:+c.x.toFixed(2),z:+c.z.toFixed(2),yaw:+(c.yaw||0).toFixed(3),variant:c.variant||'sedan'});
+    if(WRECKS.length>10)WRECKS.shift();
+    if(typeof save==='function')save();
+  }
   if(typeof commitCrime==='function')commitCrime('wreck_car');
 }
 function drawCarChaos(c){
@@ -9722,6 +9736,26 @@ function pushOutOfCars(){
   }
 }
 
+/* put back the cars he totalled before the last save: same spot, same car, still burnt, and
+   nothing fresh is allowed to spawn on top of one */
+function restoreWrecks(){
+  var list=(typeof SAVED_WRECKS!=='undefined'&&SAVED_WRECKS)?SAVED_WRECKS:[];
+  for(var i=0;i<list.length;i++){
+    var w=list[i];
+    if(!w||!isFinite(w.x)||!isFinite(w.z))continue;
+    for(var k=cars.length-1;k>=0;k--){
+      var c=cars[k];
+      /* his own car is left alone: it is spawned at his feet, and taking it out from under him
+         to make room for a wreck is worse than the overlap */
+      if(c.dead||c.kind==='player')continue;
+      if(Math.hypot(c.x-w.x,c.z-w.z)<5.5)cars.splice(k,1);
+    }
+    cars.push({x:w.x,z:w.z,yaw:w.yaw||0,variant:w.variant||'sedan',kind:'wreck',parked:true,
+      dead:true,v:0,dmg:1,col:[0.24,0.20,0.17]});
+    if(typeof WRECKS!=='undefined'&&WRECKS.indexOf(w)<0)WRECKS.push(w);
+  }
+  SAVED_WRECKS=[];
+}
 /* ============================ wanted system ============================ */
 STR.ar.wanted='مطلوب';STR.en.wanted='Wanted';
 var WANT={heat:0,stars:0,quiet:0,police:[],cops:[],heli:null,blink:0,
@@ -16677,6 +16711,8 @@ async function startGame(loopRunning){
 }
 function finishLaunch(loopRunning){
   load();
+  /* the save says what he left wrecked; the cars exist by now, so put them back */
+  if(typeof restoreWrecks==='function')restoreWrecks();
   if(freeMode){
     spawnCoupe();
     if(shiftResume){resumeFare(shiftResume);shiftResume=null;}
@@ -17542,6 +17578,8 @@ window.GTA={
   shadowCut:function(on){SHADOW_CUT=on?1:0;return SHADOW_CUT;},
   lampList:function(){var a=lamps.map(function(l){return {x:l.x,z:l.z,d:+Math.hypot(l.x-P.x,l.z-P.z).toFixed(1)};});a.sort(function(p,q){return p.d-q.d;});return a.slice(0,6);},
   carList:function(){return cars.map(function(c,i){return {i:i,v:c.variant,x:c.x,z:c.z,yaw:c.yaw,kind:c.kind};});},
+  wreckCar:function(i){if(!cars[i])return null;explodeCar(cars[i]);return cars[i].kind;},
+  wrecks:function(){return (typeof WRECKS!=='undefined'?WRECKS.slice():[]);},
   carSet:function(i,k,v){if(cars[i]){cars[i][k]=v;return cars[i][k];}return null;},
   carDmg:function(i){return cars[i]?(cars[i].dmg||0):null;},
   boxes:function(){return DYN.n;},camNow:function(){return {d:+Math.hypot(cam.ex-P.x,cam.ez-P.z).toFixed(2),y:+cam.ey.toFixed(2),dist:+(cam.dist||0).toFixed(2)};},

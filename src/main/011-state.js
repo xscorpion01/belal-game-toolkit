@@ -5,6 +5,9 @@ var G={money:START_MONEY,gift7000:1,items:{},house:null,apts:{},job:null,saveT:0
      the story is finished), rides counts his completed app rides across sessions. */
   story:{sc:'P1',rides:0},goal:null};
 /* one fixed save slot: it must never change with the file name or the build number */
+/* the wrecks he left behind: a short list that rides in the save, so the street still shows what
+   he did to it after the game is closed. capped, because this is a memory, not a log. */
+var WRECKS=[], SAVED_WRECKS=[];
 var SAVE_KEY='belalCity.v1', FREE_KEY='belalCity.free.v1';
 var SET_KEY='belalCity.settings.v2';
 var LEGACY_KEYS=['gta6ar_v1','gta6ar_v2','gta6ar','belalCity','belal_gta1','belalCity.v0','gta6ar_v3'];
@@ -22,7 +25,8 @@ function savePayload(){
     finale:freeMode?undefined:lastRide?lastRide.snapshot(P.car):lastSave,
     rally:freeMode?rallyTable:undefined,barq:freeMode?selectedCar==='barq':undefined,
     vehicle:freeMode?selectedCar:undefined,
-    shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD};
+    shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD,
+    wrecks:WRECKS.length?WRECKS.slice(-10):undefined};
 }
 function saveSettings(){
   try{localStorage.setItem(SET_KEY,JSON.stringify({invStick:G.invStick,lang:LANG}));}catch(e){}
@@ -79,6 +83,10 @@ function findLegacySave(){
   return best;
 }
 function applySave(d){
+  SAVED_WRECKS=(d&&d.wrecks&&d.wrecks.length)?d.wrecks.slice(-10):[];
+  /* load() writes the save again a few lines later, before the cars exist; without this the
+     wrecks would be dropped from the save on the very reload that was meant to keep them */
+  WRECKS=SAVED_WRECKS.slice();
   if(!d)return false;
   if(typeof d.money==='number'&&isFinite(d.money))G.money=d.money;
   if(d.gift)G.gift7000=1;
