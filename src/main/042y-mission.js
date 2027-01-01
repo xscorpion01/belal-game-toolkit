@@ -241,3 +241,31 @@ function misMarker(){
   /* the bag itself, so there is something to pick up and not just a light on the pavement */
   if(MIS.kind==='pickup'&&MIS.step===1)DYN.box(x,y+0.26,z,0.46,0.52,0.30,tt*0.7,0.52,0.34,0.16,0.95);
 }
+
+/* ---------------- districts ----------------
+   four quarters with names and a reason to cross between them: the south pays best because it is
+   the far side of the map, the east pays least because it is on top of everything. the modifier
+   is applied to the job's own pay and the loyalty bonus is added after it, so the two never
+   multiply each other. */
+var DIST=[
+  {n:'الحي الشمالي',e:'North district',x0:-9999,x1:9999,z0:-9999,z1:-150,pay:1.00},
+  {n:'الحي الجنوبي',e:'South district',x0:-9999,x1:9999,z0:150,z1:9999,pay:1.15},
+  {n:'الحي الشرقي',e:'East district',x0:150,x1:9999,z0:-150,z1:150,pay:0.95},
+  {n:'الحي الغربي',e:'West district',x0:-9999,x1:-150,z0:-150,z1:150,pay:1.10},
+  {n:'وسط البلد',e:'Downtown',x0:-150,x1:150,z0:-150,z1:150,pay:1.05}
+];
+var DIST_NOW=-1;
+function distAt(x,z){
+  for(var i=0;i<DIST.length;i++){
+    var d=DIST[i];
+    if(x>=d.x0&&x<=d.x1&&z>=d.z0&&z<=d.z1)return i;
+  }
+  return -1;
+}
+function updateDistrict(){
+  var p=(typeof cityPos==='function')?cityPos():{x:P.x,z:P.z};
+  var i=distAt(p.x,p.z);
+  if(i===DIST_NOW)return;
+  DIST_NOW=i;
+  if(i>=0&&typeof started!=='undefined'&&started)toast(local(DIST[i].n,DIST[i].e));
+}
