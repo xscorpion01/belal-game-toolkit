@@ -20,7 +20,8 @@ function savePayload(){
      nothing about where he is now. */
   return {money:G.money,gift:G.gift7000,items:G.items,house:G.house,apts:G.apts,x:sx,z:sz,seed:WORLD_SEED,prayed:G.prayed,praySlots:G.praySlots,adhan:G.adhan,seen:G.seen,story:G.story,goal:G.goal,qp:qp,v:7,
     finale:freeMode?undefined:lastRide?lastRide.snapshot(P.car):lastSave,
-    rally:freeMode?rallyTable:undefined,barq:freeMode?useBarq:undefined,
+    rally:freeMode?rallyTable:undefined,barq:freeMode?selectedCar==='barq':undefined,
+    vehicle:freeMode?selectedCar:undefined,
     shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD};
 }
 function saveSettings(){
@@ -41,8 +42,9 @@ function save(){
   // A quick race opens before the city exists. Merge only race results
   // into the original slot so quests, active rides and other fields survive.
   if(!built){
-    if(quickSlot&&freeMode&&rally&&rally.claimed){
-      quickSlot.rally=rallyTable;quickSlot.barq=useBarq;quickSlot.money=G.money;
+    if(quickSlot&&freeMode&&rally&&rally.claimed&&!rally.solo){
+      quickSlot.rally=rallyTable;quickSlot.barq=selectedCar==='barq';quickSlot.money=G.money;
+      quickSlot.vehicle=selectedCar;
       delete quickSlot.fresh;
       try{localStorage.setItem(FREE_KEY,JSON.stringify(quickSlot));}catch(e){}
     }
@@ -116,7 +118,7 @@ function applySave(d){
      the one exception is an armed drive gate: that one is a live errand with a spot of its own. */
   var sp0=null;
   G.story.rides=Math.max(0,Math.min(2,Math.floor(G.story.rides||0)));
-  if(freeMode){rallyTable=BelalRally.records(d.rally);useBarq=!!d.barq&&unlockedBarq();}
+  if(freeMode){rallyTable=BelalRally.records(d.rally);selectedCar=BelalRally.selected(d,rallyTable);}
   if(TOD_Q<0&&Number.isFinite(d.clock)&&d.clock>=0&&d.clock<24)TOD=d.clock;
   if(!freeMode){
     if(d.finale&&typeof d.finale==='object')lastSave=d.finale;

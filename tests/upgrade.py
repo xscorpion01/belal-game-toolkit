@@ -1,5 +1,5 @@
 """Switch the WebView content between the two signed APKs with the same
-localStorage. Uses the packaged assets and the original v107 or v108 save writer."""
+localStorage. Uses the packaged assets and the original v107, v108 or v109 save writer."""
 from pathlib import Path
 from urllib.parse import urlsplit
 from zipfile import ZipFile
@@ -10,9 +10,9 @@ import sys
 from playwright.sync_api import sync_playwright
 
 releases=Path(__file__).resolve().parents[1]/'releases'
-new=Path(sys.argv[1]) if len(sys.argv)>1 else releases/'BelalGame-v109.apk'
+new=Path(sys.argv[1]) if len(sys.argv)>1 else releases/'BelalGame-v110.apk'
 version=os.environ.get('UPGRADE_FROM','v107')
-assert version in ('v107','v108')
+assert version in ('v107','v108','v109')
 base='https://game.local/index.html'
 out=Path(os.environ.get('SHOTS','screenshots'))
 out.mkdir(exist_ok=True)
@@ -38,7 +38,7 @@ def switch():
     global active
     active=updated
     page.goto(base)
-    page.wait_for_function("document.getElementById('startVer').textContent==='v109'")
+    page.wait_for_function("document.getElementById('startVer').textContent==='v110'")
 
 
 def check():

@@ -293,7 +293,11 @@ html[dir=rtl] #lastDawn{left:11px;right:auto}
  padding:10px clamp(12px,1.8vw,24px);border-left:1px solid #bcf9eb27;background:linear-gradient(130deg,#102e3e,#071621)}
 html[dir=rtl] #gChoices{direction:rtl}
 #gTitle{font:900 clamp(18px,2.55vw,28px)/1.5 BelalKufi,system-ui;color:white}
-#gTypes{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px}
+#gTypes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;font-size:12px}
+#showroom #gTypes button{padding:3px 1px;line-height:1.4}
+#showroom #gHint{max-width:72%;text-align:center;line-height:1.4;direction:rtl}
+html[dir=ltr] #showroom #gHint{direction:ltr}
+.chooseRally #showroom{z-index:330}
 #showroom #gTypes button[aria-pressed=true]{background:#214958;border-color:#81f9e5;color:#7bfbe2}
 #gPaint{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:3px}
 #showroom #gPaint button{border:3px solid #f7ffff20;min-height:clamp(44px,11.8vh,58px)}

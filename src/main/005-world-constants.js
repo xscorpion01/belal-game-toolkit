@@ -14,7 +14,7 @@ var LANE=3.0;
    5 outer pavement slab  6 inner pavement slab  0 everything in */
 var SKIPQ=(function(){var m=/[?&]no=(\d+)/.exec(location.search);return m?+m[1]:0;})();
 function blkC(i){return (i-HALF)*SP+SP/2;}
-var STATIC=new Buf(0); // Allocate the 66 MB city geometry only when entering the city.
+var STATIC=new BelalCityGeometry(Buf,STRIDE,BelalModels);
 var cityTiles, colliders=[];           // {x0,x1,z0,z1}
 var TJUNC=[], shops=[], houses=[], jobs=[], lamps=[], trees=[], mosques=[], apartments=[], FURN=[];
 /* downtown: the pavement in front of the shop nearest the middle of the city. it is a street with

@@ -4,6 +4,7 @@ window.addEventListener('keydown',function(e){
   KEYS[k]=true;
   if(!$('showroom').classList.contains('hide'))return;
   if(rally&&elOverlay.classList.contains('hide')){
+    if(k==='c'&&!e.repeat)changeRaceCamera();
     if(k!=='escape')e.preventDefault();
     return;
   }

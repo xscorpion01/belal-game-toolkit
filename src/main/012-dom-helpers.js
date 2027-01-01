@@ -118,7 +118,11 @@ function setTask(txt){
   elTask.textContent=txt; elTask.classList.remove('hide');
   syncTaskVis();
 }
-function openOverlay(html){BelalMotor.quiet();elOvCard.innerHTML=html;elOverlay.classList.remove('hide');NAVI=-1;}
+function openOverlay(html){
+  BelalMotor.quiet();elOvCard.innerHTML=html;
+  elOvCard.classList.toggle('raceDialog',!!elOvCard.querySelector('.racePanel'));
+  elOverlay.classList.remove('hide');NAVI=-1;
+}
 /* ---- menu navigation with the arrows + E: no tapping the screen needed ---- */
 var NAVI=-1;
 function navList(){
@@ -149,5 +153,5 @@ function navConfirm(){
   if(NAVI>=0&&L[NAVI]){L[NAVI].click();return true;}
   return false;
 }
-function closeOverlay(){elOverlay.classList.add('hide');elOvCard.innerHTML='';stopMinigame();}
+function closeOverlay(){elOverlay.classList.add('hide');elOvCard.classList.remove('raceDialog');elOvCard.innerHTML='';stopMinigame();}
 

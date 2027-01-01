@@ -1,4 +1,4 @@
-/* Giza Rally. The renderer and the racing line use the same road samples.
+/* Street rallies. The renderer and the racing line use the same road samples.
    s = distance along the road in metres. lane = metres right of its centre. */
 const BelalRally = (() => {
   'use strict';
@@ -10,8 +10,23 @@ const BelalRally = (() => {
       pads:[0,4,-3,3.6,-4,1,4,-3,3.4,0]},
     {length:2160, night:true, name:['ليلة الجيزة','Giza by night'],
       angles:[0,0,-.64,-.57,.48,.14,-.49,.28,.53,-.56,-.2,.58,-.23,-.54,.07,.53,-.15,0,0],
-      pads:[-3,3.5,0,-4,4,-2,-4,3,0,-3.6,4,-3,0]}
+      pads:[-3,3.5,0,-4,4,-2,-4,3,0,-3.6,4,-3,0]},
+    {length:2400,night:false,coast:true,name:['طريق الساحل','Coast road'],
+      // Two straight spans leave room for the stay cables. Easing the
+      // approach keeps the entry to the bridge visible on small screens.
+      angles:[0,0,-.29,-.29,-.29,-.29,.22,.54,-.33,-.48,.2,.43,-.26,-.26,-.26,.42,.21,-.51,-.17,0,0],
+      pads:[0,-3.9,-1,3.8,0,-3.6,3.5,-2.1,-3.6,3.9,1,-3.7,3.6,0,-2.6]}
   ];
+  const vehicles=['coupe','barq','mawg'];
+  function unlocked(name,table){
+    if(name==='coupe')return true;
+    const progress=records(table);
+    return name==='barq'?progress.some(r=>r.best):name==='mawg'&&progress.every(r=>r.best);
+  }
+  function selected(slot,table){
+    const name=slot&&(slot.vehicle||(slot.barq?'barq':'coupe'));
+    return unlocked(name,table)?name:'coupe';
+  }
   function road(id){
     const track=tracks[id];
     const angle=(s)=>{
@@ -19,8 +34,9 @@ const BelalRally = (() => {
       const i=Math.floor(u);
       return mix(track.angles[i],track.angles[i+1],.5-.5*Math.cos(Math.PI*(u-i)));
     };
-    const elevation=s=>Math.sin(s*.013)*3.1+Math.sin(s*.031)*.95+
-      (id?Math.sin(s*.009)*4:0);
+    const elevation=s=>track.coast?2.3+1.5*Math.sin(s*.011)+.48*Math.sin(s*.026)
+      +6.8*Math.exp(-Math.pow((s-416)/152,2))+5.6*Math.exp(-Math.pow((s-1555)/118,2)):
+      Math.sin(s*.013)*3.1+Math.sin(s*.031)*.95+(id?Math.sin(s*.009)*4:0);
     const step=4, start=-60, rows=[];
     let x=0,z=start;
     for(let s=start;s<=track.length+240;s+=step){
@@ -42,12 +58,14 @@ const BelalRally = (() => {
     return {...track,pads,id,point};
   }
 
-  function start(id=0){
-    const path=road(id===1?1:0);
+  function start(id=0,vehicle='coupe',solo=false){
+    const path=road(Number.isInteger(id)&&tracks[id]?id:0);
     const cars=[0,-4.3,3.9,-1.1].map((lane,i)=>({
-      s:[0,6,10,16][i],lane,v:0,side:0,id:i,roll:0,steer:0,finish:0,contact:0
+      s:[0,6,10,16][i],lane,v:0,side:0,id:i,roll:0,steer:0,finish:0,contact:0,
+      vehicle:i===0?(vehicles.includes(vehicle)?vehicle:'coupe'):i===2?'barq':i===3&&path.coast?'mawg':'coupe'
     }));
-    return {path,cars,player:cars[0],time:0,clock:2.8,count:3,rank:4,
+    if(solo)cars.length=1;
+    return {path,solo,cars,player:cars[0],time:0,clock:2.8,count:3,rank:cars.length,
       fuel:1,boost:0,hits:0,pad:0,flash:0,done:false,extra:0,slip:false,braking:false};
   }
   function drive(run,dt,input){
@@ -61,14 +79,17 @@ const BelalRally = (() => {
     run.flash=Math.max(0,run.flash-dt);
     run.fuel=clamp(run.fuel+dt*(nitro?-.285:run.slip?.28:input.nitro?0:.047),0,1);
     run.push=(nitro||run.boost>0)&&!input.brake;
-    const cap=run.push?65:47;
-    const vmax=off?27:cap;
-    const thrust=gas*(p.v<20?16:10.2)+(run.push?17:0);
+    const truck=p.vehicle==='barq',gt=p.vehicle==='mawg';
+    // Barq launches quickly and loses less speed on the shoulder. Mawg
+    // favours clear straights, while the coupe is the lightest to turn.
+    const cap=run.push?(gt?70:65):(gt?51:47);
+    const vmax=off?(truck?35:27):cap;
+    const thrust=gas*(p.v<20?(truck?19:16):(gt?11.3:10.2))+(run.push?17:0);
     const drag=.0038*p.v*p.v+(gas<.02?2.4:.58)+(run.slip?2:0);
     p.v=clamp(p.v+dt*(thrust-drag-(input.brake?29:0)-(off?4:0)),0,
               Math.max(vmax,p.v-dt*(off?21:9)));
     p.steer=mix(p.steer,steer,1-Math.exp(-dt*12));
-    const lateral=p.steer*(run.slip?13.6:10.6)*Math.min(p.v/13,1);
+    const lateral=p.steer*(run.slip?13.6:truck?9.9:gt?10.35:10.6)*Math.min(p.v/13,1);
     // Cornering pushes the vehicle outwards. Grip and steering remain
     // predictable on short taps even when the screen renders at 24 fps.
     const grip=run.slip?3.4:6.8;
@@ -153,7 +174,7 @@ const BelalRally = (() => {
       car.contact=Math.max(0,car.contact-dt);
       if(car.id===0)drive(run,dt,input);
       else opponent(run,car,dt);
-      car.roll=(car.roll+dt*car.v/(car.id===0||car.id===2?.468:.365))%(Math.PI*2);
+      car.roll=(car.roll+dt*car.v/(car.vehicle==='barq'?.468:.365))%(Math.PI*2);
       if(!car.finish&&car.s>=run.path.length){
         car.finish=run.time-clamp((car.s-run.path.length)/Math.max(.1,car.v),0,dt);
       }
@@ -167,6 +188,7 @@ const BelalRally = (() => {
       run.time=p.finish;
       run.done=true;
     }
+    if(run.trial)run.trial.sample(run);
   }
   function tick(run,delta,input={}){
     if(!Number.isFinite(delta)||delta<=0||run.done)return;
@@ -187,16 +209,17 @@ const BelalRally = (() => {
     });
   }
   function claim(run,previous){
-    if(!run.done||run.claimed)return null;
+    if(!run.done||run.claimed||run.solo)return null;
     run.claimed=true;
     const table=records(previous),entry=table[run.path.id];
     const unlock=!table.some(row=>row.best);
+    const lockedGT=!table.every(row=>row.best);
     const record=!entry.best||entry.best>run.time;
     if(record)entry.best=run.time;
     if(!entry.rank||run.rank<entry.rank)entry.rank=run.rank;
-    const reward=[0,260,180,120,80][run.rank]+8*run.hits+(run.path.night?50:0);
-    return {table,record,reward,unlock};
+    const reward=[0,260,180,120,80][run.rank]+8*run.hits+(run.path.night?50:run.path.coast?80:0);
+    return {table,record,reward,unlock,unlockGT:lockedGT&&table.every(row=>row.best)};
   }
-  return {start,tick,tracks,records,claim,road};
+  return {start,tick,tracks,records,claim,road,vehicles,unlocked,selected};
 })();
 if(typeof module!=='undefined')module.exports=BelalRally;

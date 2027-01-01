@@ -217,7 +217,8 @@ function updateCar(dt){
   if(gear==='D'||gear==='S'){ gasIn=(gIn>0)?(0.09+0.91*Math.pow(gIn,1.5)):Math.max(0,f); }
   else if(gear==='R'){ revIn=(gIn>0)?-gIn:Math.min(0,f); }
   if(driveUI)s=clamp(s+IN.steer,-1,1);
-  c.v+=(gasIn+revIn)*(gear==='S'?38:30)*(c.truck&&Math.abs(c.v)<18?1.17:1)*dt;
+  var gt=c.vehicle==='mawg';
+  c.v+=(gasIn+revIn)*(gear==='S'?38:30)*(c.truck&&Math.abs(c.v)<18?1.17:gt?1.105:1)*dt;
   if(c.corniche)c.rimAngle=((c.rimAngle||0)+c.v*dt/(c.truck?.468:.365))%(Math.PI*2);
   var bk=clamp(Math.max(+IN.brake||0, GP.brake||KEYS[' ']||((gear==='D'||gear==='S')&&f<0)?1:0),0,1);
   var drag=0.60+(0.012-0.60)*bk;
@@ -237,6 +238,7 @@ function updateCar(dt){
   if($('drvNitro'))$('drvNitro').classList.toggle('empty',NIT.tank<0.02);
   /* S is the sport gear: the same forward drive with a higher ceiling and a faster pull */
   var vcap=boosting?((gear==='S')?80:71):((gear==='S')?64:52);
+  if(gt)vcap+=5;
   c.v=clamp(c.v,-14,vcap);
   if(boosting&&c.v>0.5){
     /* ONE flame, and it is the cone in drawFlameCone. there used to be a second system here:

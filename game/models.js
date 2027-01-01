@@ -145,6 +145,82 @@ function barq(m,paint=paints[1].hex,withWheels=true) {
   for(let i=-2;i<=2;i++)m.box(i*.071,.484,-2.37,.036,.07,.01,charcoal);
 }
 
+// Mawg GT. The split tail lights, louvers and centre exhaust are visible
+// even in the low chase camera. The hub and tyre rotate around local X.
+function gtWheel(m,side){
+  const gold=0xfbd17a;
+  m.at(0,0,0,0,()=>{
+    const s=-side;
+    m.cylinder(0,0,0,.365,.311,rubber,16);
+    m.cylinder(0,s*.158,0,.286,.013,gold,16);
+    m.cylinder(0,s*.17,0,.27,.013,0x152034,16);
+    m.cylinder(0,s*.182,0,.18,.012,0x596372,12);
+    for(let i=0;i<7;i++)m.at(0,0,0,TAU*i/7,()=>{
+      m.at(0,s*.198,.151,s*.158,()=>m.box(0,0,0,.04,.019,.247,gold));
+    });
+    m.cylinder(0,s*.21,0,.079,.036,charcoal,8);
+    m.cylinder(0,s*.233,0,.051,.021,gold,8);
+  },0,Math.PI/2);
+}
+function mawg(m,paint=paints[0].hex,withWheels=true){
+  const body=(...a)=>m.box(...a,paint,PAINT);
+  const ink=0x101b2b,white=0xfff4d9,red=0xff2946;
+  m.hull([[.129,-2.34,2.32,1.047,.23],[.23,-2.41,2.39,1.094,.235]],ink);
+  m.hull([[.22,-2.31,2.28,1.033,.23],[.476,-2.362,2.355,1.07,.162],
+    [.746,-2.298,2.184,1.063,.253,.974],[.844,-2.229,1.78,1.02,.24,.927]],paint,PAINT);
+  m.hull([[.846,-1.7,1.384,.94,.24,.905],[1.284,-.749,.438,.707,.149,.669]],pane,GLASS);
+  m.hull([[1.276,-.742,.453,.725,.148,.693],[1.34,-.606,.355,.662,.126,.617]],ink);
+  // A broad rear grille, linear lamps, centre brake light and a diffuser.
+  m.box(0,.615,-2.331,1.81,.331,.119,ink);
+  m.box(0,.744,-2.4,1.674,.038,.021,red,BRAKE);
+  m.box(0,.699,-2.409,.344,.053,.016,0xffc863);
+  m.box(0,.529,-2.407,.485,.19,.03,white,PLATE);
+  m.box(0,.592,-2.429,.486,.038,.022,0x307db2);
+  for(let i=-2;i<=2;i++)m.box(i*.068,.502,-2.427,.038,.062,.021,ink);
+  m.box(0,.265,-2.373,1.805,.238,.158,ink);
+  for(let i=0;i<5;i++)m.box(0,.9+i*.072,-1.656+i*.149,1.172-i*.036,.052,.139,charcoal);
+  for(const side of [-1,1]){
+    const x=side;
+    for(const z of [-1.486,1.414]){
+      m.at(x*1.034,.39,z,0,()=>m.cylinder(0,0,0,.411,.087,ink,16),0,Math.PI/2);
+      if(withWheels)m.at(x*.977,.37,z,0,()=>gtWheel(m,x));
+    }
+    // Flying buttresses, mirrors, a gold coach line and angular cooling intakes.
+    m.at(x*.813,1.071,-1.168,0,()=>body(0,0,0,.103,.145,1.103),-.414,-x*.167);
+    m.at(x*.786,1.058,.91,0,()=>body(0,0,0,.087,.096,1.091),.424,x*.28);
+    body(x*.691,1.294,-.15,.071,.071,1.035);
+    m.box(x*1.026,1.004,.68,.337,.052,.087,ink);
+    body(x*1.193,1.03,.665,.227,.13,.164);
+    m.box(x*1.193,1.039,.573,.181,.086,.028,0x8faab6,GLASS);
+    m.box(x*1.07,.23,-.07,.073,.127,2.135,ink);
+    m.box(x*1.11,.27,-.07,.013,.037,2.052,0xffc967);
+    const f=(y,z)=>[x*1.077,y,z];
+    m.face(ink,0,f(.322,-.956),f(.709,-.945),f(.657,-.401),f(.356,.161));
+    m.box(x*1.072,.703,-.213,.027,.042,.209,ink);
+    for(let i=0;i<3;i++)m.box(x*(.429+i*.155),.602,-2.403,.091,.156,.023,red,BRAKE);
+    m.box(x*.803,.379,-2.404,.243,.049,.037,0xff5c46,BRAKE);
+    for(let i=0;i<3;i++)m.box(x*(.41+i*.164),.184,-2.441,.04,.16,.208,0x2a3444);
+    m.at(x*.143,.267,-2.46,0,()=>{
+      m.cylinder(0,0,0,.114,.151,alloy,10);
+      m.cylinder(0,.086,0,.082,.012,rubber,10);
+    },-Math.PI/2);
+    m.at(x*.672,.646,2.274,0,()=>{
+      m.box(0,0,0,.455,.149,.081,charcoal);
+      m.box(0,.027,.052,.391,.035,.029,0xd6ffff,LIGHT);
+      m.box(x*.126,-.019,.051,.143,.032,.03,0xffcf63,LIGHT);
+    },0,x*.131);
+    m.box(x*.731,.384,2.352,.352,.151,.064,rubber);
+    m.at(x*.374,.836,1.645,.115*x,()=>m.box(0,0,0,.12,.03,.52,ink),.088);
+    m.box(x*.511,.92,-2.161,.059,.264,.158,ink);
+    m.at(x*1.057,1.063,-2.186,0,()=>body(0,0,0,.049,.176,.419),-.11);
+  }
+  m.box(0,.409,2.371,.973,.248,.045,ink);
+  m.box(0,.322,2.405,.921,.039,.047,0xf6bd5e);
+  m.box(0,1.056,-2.177,2.084,.069,.272,ink);
+  m.box(0,1.084,-2.319,2.062,.03,.028,0xf6bd5e);
+  m.box(0,1.305,-.759,.694,.047,.047,red,BRAKE);
+}
+
 function balloon(m) {
   // Alternating gores and belts on a single closed envelope.
   const rings=[[.94,3.45],[1.23,4.54],[4.71,9.19],[5.48,11.45],[5.45,12.32],
@@ -248,6 +324,83 @@ function sailboat(m){
   m.face(0xff8254,0,[0,1.74,.12],[0,1.74,2.88],[0,8,.12]);
 }
 
+// Coast road landmarks. The freestanding tower spans both carriageways.
+// Cables join this asset to the actual road samples in the rally renderer.
+function pylon(m){
+  const cream=0xfff4d8,slate=0x15445b,orange=0xff693f;
+  for(const side of [-1,1]){
+    const x=side*9.38;
+    m.box(x,1.1,0,2.19,2.24,3.45,slate);
+    m.box(x,6,0,1.366,8,2.229,cream);
+    m.box(x,2.01,0,1.8,.71,2.838,orange);
+    m.box(x,6.22,0,.498,7.591,2.274,slate);
+    m.at(side*6.43,16.75,0,0,()=>{
+      m.box(0,0,0,1.417,15.52,2.208,cream);
+      m.box(0,0,0,.485,15.54,2.263,slate);
+      m.box(0,1.934,0,1.475,.346,2.292,orange);
+    },0,side*.409);
+    m.box(side*3.37,24.754,0,1.634,2.823,2.33,orange);
+    m.box(side*3.37,26.22,0,1.65,.34,2.35,cream);
+    m.cylinder(side*3.37,26.74,0,.163,.721,0xff343c,6,.163,LIGHT);
+  }
+  m.box(0,9.68,0,18.961,1.53,2.175,cream);
+  m.box(0,9.48,0,17.431,.735,2.213,slate);
+  m.box(0,24.475,0,6.631,1.965,2.28,cream);
+  m.box(0,24.079,0,6.669,.424,2.325,orange);
+  for(let i=-3;i<=3;i++)m.at(i*1.49,9.472,0,0,()=>m.box(0,0,0,.317,.62,2.269,0xffc64d),0,-.383);
+}
+
+function yacht(m){
+  const blue=0x123654,cream=0xfff8e4,deck=0xba7747;
+  m.hull([[-.55,-5.1,5.72,1.28,.52,.62],[.58,-5.91,7.35,1.961,.62,.645]],blue);
+  m.hull([[.56,-5.91,7.36,1.97,.62,.645],[1.19,-5.978,7.78,2,.537,.606]],cream);
+  m.hull([[1.18,-5.923,7.657,1.86,.53,.48],[1.213,-5.923,7.657,1.86,.53,.48]],deck);
+  m.hull([[1.21,-3.266,3.974,1.62,.26,1.153],[1.866,-3.249,3.196,1.616,.25,1.127]],cream);
+  m.hull([[1.848,-2.926,3.044,1.614,.293,1.117],[2.795,-2.91,1.718,1.443,.375,1.087]],pane,GLASS);
+  m.hull([[2.786,-3.971,1.974,1.63,.303,1.243],[3.02,-3.846,1.85,1.55,.3,1.169]],cream);
+  m.box(0,3.24,-.967,1.964,.479,1.16,blue);
+  m.cylinder(0,4.592,-1.153,.079,2.356,cream,6);
+  m.cylinder(0,3.811,-1.153,.48,.26,cream,8);
+  m.box(0,1.46,-4.892,2.825,.54,.722,cream);
+  m.box(0,1.772,-4.892,2.75,.18,.653,0xff7145);
+  for(const side of [-1,1]){
+    for(let i=0;i<6;i++)m.box(side*(1.942-.089*i),.911,-4.43+i*1.297,.085,.24,.776,blue);
+    m.box(side*1.736,1.78,-4.364,.076,1.261,.091,cream);
+    m.box(side*1.731,2.597,-3.627,.076,.855,.091,cream);
+  }
+}
+
+// The axle is 22 metres above the pier. Tags 20–36 identify the wheel
+// and each suspended cabin. A cabin travels in a circle but stays upright.
+function ferris(m){
+  const cream=0xfff3d9,blue=0x234561;
+  m.box(0,.55,0,27,1.1,10.5,blue);
+  m.box(0,1.28,0,26,.5,9.4,0xffb44d);
+  for(const z of [-2.47,2.47]){
+    for(const side of [-1,1])m.at(side*5.393,11.5,z,0,()=>{
+      m.box(0,0,0,1.207,23.32,1.056,cream);
+      m.box(0,0,0,.441,23.32,1.103,0x029d9c);
+    },0,side*.482);
+    m.at(0,22,z,0,()=>m.cylinder(0,0,0,2.272,1.42,0xff684c,12),Math.PI/2);
+  }
+  for(let k=0;k<16;k++){
+    const a=k*TAU/16;
+    const color=[0xe64647,0xffc23d,0x02baaa,0xff8347][k%4];
+    m.at(0,22,0,0,()=>{
+      m.box(0,9,0,.25,18,.32,cream,20);
+      m.box(0,18,0,.299,.3,3.6,blue,20);
+    },0,a);
+    m.at(0,22,0,0,()=>{
+      for(const z of [-1.61,1.61])m.box(0,17.656,z,7.18,.429,.398,cream,20);
+      m.box(0,15.68,0,6.369,.331,.354,0xff9b55,20);
+    },0,a+TAU/32);
+    const x=-18*sin(a),y=22+18*cos(a),tag=21+k;
+    m.box(x,y-1.245,0,2.482,1.634,2.522,blue,tag);
+    m.box(x,y-1.968,0,2.72,.919,2.686,color,tag);
+    m.box(x,y-.321,0,2.753,.353,2.714,color,tag);
+  }
+}
+
 // Build once, append into the game's existing dynamic batch. Preserve local
 // material flags so changing paint does not tint windows, wheels or lights.
 const BelalModels = (function(){
@@ -266,10 +419,30 @@ const BelalModels = (function(){
   function trailShell(m){barq(m,paints[1].hex,false);}
   function trailLeft(m){trailWheel(m,1);}
   function trailRight(m){trailWheel(m,-1);}
+  function gtShell(m){mawg(m,paints[0].hex,false);}
+  function gtLeft(m){gtWheel(m,1);}
+  function gtRight(m){gtWheel(m,-1);}
+  // The hood camera sits by the windscreen. On a banked road the cabin
+  // can cut across the near plane. Cache only the front body and trim,
+  // selecting whole triangles in model space before steering or banking.
+  function hood(fn){
+    const key=fn.name+'-hood';
+    if(!templates[key]){
+      const v=model(fn),front=[];
+      const height=fn===trailShell?1.28:fn===gtShell?.9:.97;
+      for(let i=0;i<v.length;i+=36){
+        if(v[i+9]===GLASS||Math.max(v[i+2],v[i+14],v[i+26])<=.6)continue;
+        if(Math.max(v[i+1],v[i+13],v[i+25])>height)continue;
+        for(let j=i;j<i+36;j++)front.push(v[j]);
+      }
+      templates[key]=new Float32Array(front);
+    }
+    return templates[key];
+  }
   function drawCar(buf,car,y,braking,night){
     const cy=cos(car.yaw), sy=sin(car.yaw);
     function part(fn,x,dy,z,steer=0,spin=0){
-      const v=model(fn), c=cos(car.yaw+steer), s=sin(car.yaw+steer);
+      const v=car.hood?hood(fn):model(fn), c=cos(car.yaw+steer), s=sin(car.yaw+steer);
       const u=cos(spin), w=sin(spin);
       const tx=car.x+x*cy+z*sy,tz=car.z+z*cy-x*sy;
       buf.need(v.length/12*10);
@@ -290,6 +463,19 @@ const BelalModels = (function(){
       }
       buf.n=j;
     }
+    if(car.hood){
+      part(car.vehicle==='mawg'?gtShell:car.truck?trailShell:shell,0,0,0);
+      return;
+    }
+    if(car.vehicle==='mawg'){
+      part(gtShell,0,0,0);
+      for(const side of [-.977,.977]){
+        const rim=side>0?gtLeft:gtRight;
+        part(rim,side,.37,1.414,-(car._st||0)*.42,car.rimAngle||0);
+        part(rim,side,.37,-1.486,0,car.rimAngle||0);
+      }
+      return;
+    }
     if(car.truck){
       part(trailShell,0,0,0);
       for(const side of [-1.024,1.024]){
@@ -307,9 +493,11 @@ const BelalModels = (function(){
     }
   }
   // Append a cached prop using the city's normal position, normal and colour layout.
-  const scenery={taxi,palm,lighthouse,sailboat,balloon,arch};
+  const scenery={taxi,palm,lighthouse,sailboat,balloon,arch,yacht,pylon,ferris};
   function place(buf,name,x,y,z,angle=0,scale=1){
-    const v=model(scenery[name]), c=cos(angle), s=sin(angle);
+    const v=model(scenery[name]);
+    if(buf.recordProp){buf.recordProp(name,v.length/12,x,y,z,angle,scale);return;}
+    const c=cos(angle), s=sin(angle);
     buf.need(v.length/12*10);
     const a=buf.a;
     let j=buf.n;
@@ -326,5 +514,29 @@ const BelalModels = (function(){
     }
     buf.n=j;
   }
-  return {drawCar,paints,color,place};
+  function observationWheel(buf,base,time){
+    const start=buf.n,v=model(ferris);
+    place(buf,'ferris',base.x,base.y,base.z);
+    const a=buf.a,u=.105*time,c=cos(u),s=sin(u);
+    let prev=0,dx=0,dy=0;
+    for(let i=0,j=start;i<v.length;i+=12,j+=10){
+      const tag=v[i+9];
+      if(tag===20){
+        const x=v[i],y=v[i+1]-22;
+        a[j]=base.x+x*c-y*s;
+        a[j+1]=base.y+22+x*s+y*c;
+        a[j+3]=v[i+3]*c-v[i+4]*s;
+        a[j+4]=v[i+3]*s+v[i+4]*c;
+      }else if(tag>20){
+        if(tag!==prev){
+          const angle=(tag-21)*TAU/16;
+          dx=18*(sin(angle)-sin(angle+u));
+          dy=18*(cos(angle+u)-cos(angle));
+          prev=tag;
+        }
+        a[j]+=dx;a[j+1]+=dy;
+      }
+    }
+  }
+  return {drawCar,paints,color,place,observationWheel};
 })();

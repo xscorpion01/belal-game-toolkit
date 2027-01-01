@@ -129,7 +129,7 @@ test('rally controls are inactive while counting down or suspended',()=>{
   rally.tick(a,180);
   assert.ok(a.clock>before-.13);
 });
-for(const id of [0,1]){
+for(const id of [0,1,2]){
   test('all positions and road normals on route '+id+' are finite and continuous',()=>{
     const path=rally.road(id);
     let prev=path.point(0);

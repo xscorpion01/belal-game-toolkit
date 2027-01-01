@@ -15,9 +15,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0b1020;color:#fff;
 
 #wpnBtn{pointer-events:auto;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:900;
   background:rgba(20,26,48,.8);border:1px solid rgba(255,255,255,.28);color:#fff}
-#stars{position:absolute;top:calc(96px + env(safe-area-inset-top));inset-inline-start:12px;gap:2px;color:#ffd633;font-size:16px;letter-spacing:1px}
-#stars b{font-weight:900;opacity:.22}
-#stars b.on{opacity:1;text-shadow:0 0 6px rgba(255,214,51,.8)}
+#mapWrap #stars{position:absolute;left:0;right:0;bottom:0;justify-content:center;pointer-events:none;
+  border:none;gap:0;border-radius:0;padding:1px 0 3px;background:#03131df2;direction:ltr;color:#ffd65c;
+  font:900 14px/1.2 system-ui,sans-serif;white-space:nowrap}
+#stars b{width:15%;text-align:center;opacity:.24}
+#stars b.on{opacity:1;text-shadow:0 0 5px currentColor}
+#mapWrap #stars.searching{color:#61ffde;font-size:12px}
+#stars.searching b{width:12%}
+#stars span{margin-left:3px;font-size:11px;font-variant-numeric:tabular-nums}
 #wpnChip{position:absolute;top:calc(52px + env(safe-area-inset-top));inset-inline-end:12px;
   background:rgba(16,22,40,.85);border:1px solid rgba(120,200,255,.5);color:#dff1ff;font-size:12px;font-weight:800}
 #dpad{position:fixed;left:calc(12px + var(--sl));top:auto;bottom:calc(6px + env(safe-area-inset-bottom));transform:none;z-index:11;display:none;
@@ -475,7 +480,9 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
   <div id="topLeft"><div id="money" class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><text x="12" y="16.6" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0a1e12" font-family="system-ui,sans-serif">$</text></svg><span id="moneyVal">0</span></div><div id="hp" class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2s-8.4-5.3-8.4-11.4A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.4 3.2c0 6.1-8.4 11.4-8.4 11.4Z"/></svg><span id="hpLbl">الدم</span><div id="hpBar"><div id="hpFill"></div></div></div></div>
   <button id="menuBtn" class="chip" style="pointer-events:auto;font-size:13px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.4" width="18" height="2.4" rx="1.2"/><rect x="3" y="10.8" width="18" height="2.4" rx="1.2"/><rect x="3" y="16.2" width="18" height="2.4" rx="1.2"/></svg></button>
 <div id="topright">
-    <div id="mapWrap"><canvas id="map" width="208" height="208"></canvas></div>
+    <div id="mapWrap"><canvas id="map" width="208" height="208"></canvas>
+      <div id="stars" class="chip hide" role="timer"></div>
+    </div>
     <div id="ver">نسخة 1</div>
 <div id="chipGrid">
     <button id="mapBtn" class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c-3.5 0-6.3 2.8-6.3 6.3 0 4.7 6.3 11.3 6.3 11.3s6.3-6.6 6.3-11.3c0-3.5-2.8-6.3-6.3-6.3Zm0 8.6a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8Z"/></svg><span id="mapBtnTxt">خريطة</span></button>
@@ -486,7 +493,6 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 </div>
   </div>
   <div id="prayer" class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8a5.4 5.4 0 0 0-5.4 5.4h10.8A5.4 5.4 0 0 0 12 2.8Z"/><path d="M5.4 9.6h13.2v10.1a1.3 1.3 0 0 1-1.3 1.3H6.7a1.3 1.3 0 0 1-1.3-1.3V9.6Z"/><rect x="18.9" y="6" width="2.4" height="15" rx="1.2"/><circle cx="20.1" cy="4.4" r="1.7"/></svg><span id="prayerTxt">--:--</span></div>
-  <div id="stars" class="chip hide"></div>
   <div id="wpnChip" class="chip hide"></div>
   <div id="wpChip" class="chip hide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c-3.5 0-6.3 2.8-6.3 6.3 0 4.7 6.3 11.3 6.3 11.3s6.3-6.6 6.3-11.3c0-3.5-2.8-6.3-6.3-6.3Zm0 8.6a2.4 2.4 0 1 1 0-4.8 2.4 2.4 0 0 1 0 4.8Z"/></svg><span id="wpTxt"></span><button id="wpX">×</button></div>
   <div id="roomChip" class="chip hide"></div>
@@ -544,15 +550,22 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
     <canvas id="gCanvas" tabindex="0" aria-label="3D"></canvas>
     <div id="gNav" dir="ltr"><button id="gLeft" aria-label="↺">❮</button><span id="gHint"></span><button id="gRight" aria-label="↻">❯</button></div>
   </div>
-  <div id="gChoices"><h2 id="gTitle"></h2><div id="gTypes"><button id="gCoupe"></button><button id="gTruck"></button></div>
+  <div id="gChoices"><h2 id="gTitle"></h2><div id="gTypes"><button id="gCoupe"></button><button id="gTruck"></button><button id="gGT"></button></div>
     <div id="gPaint"></div><button id="gApply"></button>
   </div>
 </section>
 <section id="rallyHud" class="hide" dir="ltr">
+  <button id="rCamera" type="button" aria-label="الكاميرا">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/>
+      <circle cx="12" cy="13" r="4"/>
+    </svg>
+  </button>
   <div class="rankBox"><b id="rPosition">4</b><small>/ 4</small></div>
+  <div id="trialBox"><span id="rGoal"></span><b id="rDelta"></b></div>
   <div class="trackBox">
     <div><b id="rTime">00:00.00</b><b id="rMeters"></b></div>
-    <div class="rRail"><i id="rProgress"></i><i id="rCar3"></i><i id="rCar2"></i><i id="rCar1"></i><i id="rCar0"></i></div>
+    <div class="rRail"><i id="rProgress"></i><i id="rCar3"></i><i id="rCar2"></i><i id="rCar1"></i><i id="rCar0"></i><i id="rGhost"></i></div>
   </div>
   <div id="rPad"></div><div id="rSignal"></div>
 </section>
@@ -647,11 +660,14 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 <script src="terrain.js"></script>
 <script src="mesh.js"></script>
 <script src="models.js"></script>
+<script src="city-geometry.js"></script>
 <script src="corniche.js"></script>
 <script src="shift.js"></script>
 <script src="branch-choice.js"></script>
 <script src="last-ride.js"></script>
 <script src="rally.js"></script>
+<script src="trial.js"></script>
+<script src="coast-road.js"></script>
 <script src="rally-view.js"></script>
 <script src="rally-ui.js"></script>
 <script src="motor.js"></script>
@@ -1903,7 +1919,7 @@ var LANE=3.0;
    5 outer pavement slab  6 inner pavement slab  0 everything in */
 var SKIPQ=(function(){var m=/[?&]no=(\d+)/.exec(location.search);return m?+m[1]:0;})();
 function blkC(i){return (i-HALF)*SP+SP/2;}
-var STATIC=new Buf(0); // Allocate the 66 MB city geometry only when entering the city.
+var STATIC=new BelalCityGeometry(Buf,STRIDE,BelalModels);
 var cityTiles, colliders=[];           // {x0,x1,z0,z1}
 var TJUNC=[], shops=[], houses=[], jobs=[], lamps=[], trees=[], mosques=[], apartments=[], FURN=[];
 /* downtown: the pavement in front of the shop nearest the middle of the city. it is a street with
@@ -5079,7 +5095,8 @@ function savePayload(){
      nothing about where he is now. */
   return {money:G.money,gift:G.gift7000,items:G.items,house:G.house,apts:G.apts,x:sx,z:sz,seed:WORLD_SEED,prayed:G.prayed,praySlots:G.praySlots,adhan:G.adhan,seen:G.seen,story:G.story,goal:G.goal,qp:qp,v:7,
     finale:freeMode?undefined:lastRide?lastRide.snapshot(P.car):lastSave,
-    rally:freeMode?rallyTable:undefined,barq:freeMode?useBarq:undefined,
+    rally:freeMode?rallyTable:undefined,barq:freeMode?selectedCar==='barq':undefined,
+    vehicle:freeMode?selectedCar:undefined,
     shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD};
 }
 function saveSettings(){
@@ -5100,8 +5117,9 @@ function save(){
   // A quick race opens before the city exists. Merge only race results
   // into the original slot so quests, active rides and other fields survive.
   if(!built){
-    if(quickSlot&&freeMode&&rally&&rally.claimed){
-      quickSlot.rally=rallyTable;quickSlot.barq=useBarq;quickSlot.money=G.money;
+    if(quickSlot&&freeMode&&rally&&rally.claimed&&!rally.solo){
+      quickSlot.rally=rallyTable;quickSlot.barq=selectedCar==='barq';quickSlot.money=G.money;
+      quickSlot.vehicle=selectedCar;
       delete quickSlot.fresh;
       try{localStorage.setItem(FREE_KEY,JSON.stringify(quickSlot));}catch(e){}
     }
@@ -5175,7 +5193,7 @@ function applySave(d){
      the one exception is an armed drive gate: that one is a live errand with a spot of its own. */
   var sp0=null;
   G.story.rides=Math.max(0,Math.min(2,Math.floor(G.story.rides||0)));
-  if(freeMode){rallyTable=BelalRally.records(d.rally);useBarq=!!d.barq&&unlockedBarq();}
+  if(freeMode){rallyTable=BelalRally.records(d.rally);selectedCar=BelalRally.selected(d,rallyTable);}
   if(TOD_Q<0&&Number.isFinite(d.clock)&&d.clock>=0&&d.clock<24)TOD=d.clock;
   if(!freeMode){
     if(d.finale&&typeof d.finale==='object')lastSave=d.finale;
@@ -5370,7 +5388,11 @@ function setTask(txt){
   elTask.textContent=txt; elTask.classList.remove('hide');
   syncTaskVis();
 }
-function openOverlay(html){BelalMotor.quiet();elOvCard.innerHTML=html;elOverlay.classList.remove('hide');NAVI=-1;}
+function openOverlay(html){
+  BelalMotor.quiet();elOvCard.innerHTML=html;
+  elOvCard.classList.toggle('raceDialog',!!elOvCard.querySelector('.racePanel'));
+  elOverlay.classList.remove('hide');NAVI=-1;
+}
 /* ---- menu navigation with the arrows + E: no tapping the screen needed ---- */
 var NAVI=-1;
 function navList(){
@@ -5401,7 +5423,7 @@ function navConfirm(){
   if(NAVI>=0&&L[NAVI]){L[NAVI].click();return true;}
   return false;
 }
-function closeOverlay(){elOverlay.classList.add('hide');elOvCard.innerHTML='';stopMinigame();}
+function closeOverlay(){elOverlay.classList.add('hide');elOvCard.classList.remove('raceDialog');elOvCard.innerHTML='';stopMinigame();}
 
 /* ============================ overlays ============================ */
 function openShop(s){
@@ -5831,6 +5853,7 @@ function interact(){
 }
 function enterCar(c){
   var stolen=(c.kind==='traffic');
+  if(c.police)takeCruiser(c);
   P.car=c;c.parked=false;c.v=0;c.kind='player';
   if(c.bike){c.fallen=false;c._fell=0;c.lean=0;}
   P.x=c.x;P.z=c.z;P.ry=c.yaw;
@@ -9610,24 +9633,92 @@ function pushOutOfCars(){
 
 /* ============================ wanted system ============================ */
 STR.ar.wanted='مطلوب';STR.en.wanted='Wanted';
-var WANT={heat:0,stars:0,quiet:0,police:[],cops:[],heli:null,blink:0};
+var WANT={heat:0,stars:0,quiet:0,police:[],cops:[],heli:null,blink:0,
+  searching:false,lastX:0,lastZ:0,sightT:0,seconds:0};
+var POLICE_QUIET=14,HEAT_DECAY=.55;
 function updStars(){
   var st=Math.min(5,Math.ceil(WANT.heat/2));
   if(st!==WANT.stars){WANT.stars=st;showStars();
-    if(!st&&typeof clearRoadblock==='function')clearRoadblock();
+    if(st<3&&typeof clearRoadblock==='function')clearRoadblock();
   }
 }
 function showStars(){
   var e=$('stars'); if(!e)return;
   if(!WANT.stars){e.classList.add('hide');return;}
   var s='';
-  for(var i=0;i<5;i++)s+='<b class="'+(i<WANT.stars?'on':'')+'">★</b>';
+  for(var i=0;i<5;i++)s+='<b aria-hidden="true" class="'+(i<WANT.stars?'on':'')+'">★</b>';
+  e.classList.toggle('searching',WANT.searching);
+  if(WANT.searching)s+='<span dir="ltr">'+WANT.seconds+'s</span>';
+  e.setAttribute('aria-label',WANT.searching?
+    local('بعيد عن نظر الشرطة، فاضل ','Out of sight, ')+WANT.seconds+local(' ثانية',' seconds left'):
+    t('wanted')+' '+WANT.stars+'/5');
   e.innerHTML=s; e.classList.remove('hide');
+}
+// The helicopter is visual support. Following the player at a fixed offset
+// must not count as an eyewitness forever. Ground units check the street.
+function policeCanSee(unit,range){
+  var dx=P.x-unit.x,dz=P.z-unit.z,d2=dx*dx+dz*dz;
+  if(d2>range*range)return false;
+  if(d2<9)return true;
+  var slices=Math.ceil(Math.sqrt(d2)/2);
+  for(var j=1;j<slices;j++){
+    var t0=j/slices;
+    if(blocked(unit.x+dx*t0,unit.z+dz*t0,.18))return false;
+  }
+  return true;
+}
+function pursuitSeen(){
+  if(INDOOR)return false;
+  for(var i=0;i<WANT.police.length;i++){
+    var c=WANT.police[i];
+    if(!c.dead&&c.kind==='police'&&policeCanSee(c,52))return true;
+  }
+  for(var k=0;k<WANT.cops.length;k++){
+    var q=WANT.cops[k];
+    if(!q.down&&policeCanSee(q,30))return true;
+  }
+  return false;
+}
+function startPursuit(){
+  WANT.quiet=0;WANT.sightT=0;
+  if(!INDOOR){WANT.lastX=P.x;WANT.lastZ=P.z;}
+  if(WANT.searching){
+    WANT.searching=false;WANT.seconds=0;
+    showStars();
+  }
+}
+function trackPursuit(dt){
+  WANT.quiet+=dt;
+  WANT.sightT-=dt;
+  if(WANT.sightT<=0){
+    WANT.sightT=.2;
+    var seen=pursuitSeen();
+    if(seen){
+      WANT.lastX=P.x;WANT.lastZ=P.z;
+      if(WANT.searching){WANT.searching=false;WANT.seconds=0;showStars();}
+    }else if(WANT.quiet>=4){
+      WANT.searching=true;
+    }
+  }
+  if(!WANT.searching)return;
+  if(WANT.quiet>POLICE_QUIET){
+    WANT.heat=Math.max(0,WANT.heat-dt*HEAT_DECAY);
+    updStars();
+    if(!WANT.stars){clearPolice();return;}
+  }
+  var seconds=Math.ceil(Math.max(0,POLICE_QUIET-WANT.quiet)+WANT.heat/HEAT_DECAY);
+  if(WANT.seconds!==seconds){WANT.seconds=seconds;showStars();}
 }
 function onChaos(a){
   WANT.heat=Math.min(10,(WANT.heat||0)+a);
-  WANT.quiet=0;
+  startPursuit();
   updStars();
+}
+function pursuitArea(x,z){
+  if(onWater(x,z))return false;
+  if(Math.abs(x)<=SPAN+26&&Math.abs(z)<=SPAN+26)return true;
+  if(freeMode&&x>SPAN+26&&x<SPAN+68&&Math.abs(z)<=SPAN+26)return true;
+  return inDesertZone(x,z);
 }
 function policeSpawnPoint(){
   /* close enough to arrive, and with a clear run at him: the old 55-95 m ring dropped the
@@ -9638,7 +9729,7 @@ function policeSpawnPoint(){
     if(blocked(x,z,2.2))continue;
     if(blocked((x+P.x)/2,(z+P.z)/2,1.9))continue;
     if(blocked((x*0.75+P.x*0.25),(z*0.75+P.z*0.25),1.9))continue;
-    if(Math.abs(x)>SPAN+20||Math.abs(z)>SPAN+20)continue;
+    if(!pursuitArea(x,z))continue;
     return {x:x,z:z,yaw:Math.atan2(P.x-x,P.z-z)};
   }
   return null;
@@ -9649,15 +9740,31 @@ function makePolice(){
          kind:'police',police:true,cruise:26,stuck:0,rev:0};
   cars.push(c);WANT.police.push(c);return c;
 }
+function takeCruiser(c){
+  // A car the player is driving must stop tracking and damaging its owner.
+  var i=WANT.police.indexOf(c);
+  if(i>=0)WANT.police.splice(i,1);
+  if(c.rb&&RB.on){
+    var j=RB.on.cars.indexOf(c);
+    if(j>=0)RB.on.cars.splice(j,1);
+    if(!RB.on.cars.length)clearRoadblock();
+  }
+  c.rb=false;c.police=false;
+}
 function clearPolice(){
   if(typeof clearRoadblock==='function')clearRoadblock();
-  RB.on=null;
+  RB.cool=0;
   for(var i=0;i<WANT.police.length;i++){
     var c=WANT.police[i];
-    if(c.dead)continue;
-    c.kind='parked';c.parked=true;c.v=0;c.police=false;
+    c.police=false;
+    if(c===P.car||c.kind==='player')continue;
+    if(c.dead||Math.hypot(c.x-P.x,c.z-P.z)>52){
+      var idx=cars.indexOf(c);
+      if(idx>=0)cars.splice(idx,1);
+    }else{c.kind='parked';c.parked=true;c.v=0;}
   }
   WANT.police.length=0;WANT.cops.length=0;WANT.heli=null;
+  WANT.spawnT=0;WANT.searching=false;WANT.sightT=0;WANT.seconds=0;
 }
 /* ============================ roadblock ============================ */
 /* A block is a place, not a timer: probe ahead along his heading, snap the probe to the
@@ -9692,11 +9799,17 @@ function clearRoadblock(){
   for(var k=WANT.cops.length-1;k>=0;k--)if(WANT.cops[k].rb)WANT.cops.splice(k,1);
   for(var i=0;i<RB.on.cars.length;i++){
     var c=RB.on.cars[i];
-    c.dead=1;c.kind='parked';c.parked=true;c.police=false;
+    var j=WANT.police.indexOf(c);
+    if(j>=0)WANT.police.splice(j,1);
+    c.rb=false;c.police=false;
+    if(c===P.car||c.kind==='player')continue;
+    var at=cars.indexOf(c);
+    if(at>=0)cars.splice(at,1);
   }
   RB.on=null;
 }
 function spawnRoadblock(){
+  if(RB.on)return RB.on;
   var r=planRoadblock(120);
   if(!r)return null;
   var faceYaw=Math.atan2(P.x-r.x,P.z-r.z);
@@ -9716,35 +9829,24 @@ function spawnRoadblock(){
 
 function wantedTick(dt){
   WANT.blink+=dt;
-  /* decay when he keeps out of sight */
-  var nearCop=1e9;
-  for(var i=0;i<WANT.police.length;i++){
-    var c=WANT.police[i];
-    if(c.dead)continue;
-    var d=Math.hypot(c.x-P.x,c.z-P.z);
-    if(d<nearCop)nearCop=d;
-  }
-  if(WANT.heli){var hd=Math.hypot(WANT.heli.x-P.x,WANT.heli.z-P.z);if(hd<nearCop)nearCop=hd;}
-  WANT.quiet+=dt;
-  if(WANT.heat>0&&WANT.quiet>14&&nearCop>52){
-    WANT.heat=Math.max(0,WANT.heat-dt*0.55);
-    updStars();
-    if(WANT.heat<=0.01){WANT.heat=0;WANT.stars=0;showStars();clearPolice();}
-  }
   if(!WANT.stars)return;
+  trackPursuit(dt);
+  if(!WANT.stars||INDOOR)return;
+  var looking=WANT.searching;
+  var targetX=looking?WANT.lastX:P.x,targetZ=looking?WANT.lastZ:P.z;
   /* how many cars are out */
   var want=WANT.stars<=1?1:(WANT.stars===2?2:(WANT.stars===3?3:4));
   var alive=0;
   for(var j=0;j<WANT.police.length;j++)if(!WANT.police[j].dead)alive++;
   WANT.spawnT=(WANT.spawnT||0)+dt;
-  if(alive<want&&WANT.spawnT>1.1){WANT.spawnT=0;makePolice();}
+  if(!looking&&alive<want&&WANT.spawnT>1.1){WANT.spawnT=0;makePolice();}
   /* a block from three stars up: ahead of him, on a road, and never more than one */
   RB.cool-=dt;
-  if(WANT.stars>=3&&!RB.on&&RB.cool<=0)RB.cool=spawnRoadblock()?RB.every:3;
+  if(!looking&&WANT.stars>=3&&!RB.on&&RB.cool<=0)RB.cool=spawnRoadblock()?RB.every:3;
   if(RB.on){
     var rbd=Math.hypot(RB.on.x-P.x,RB.on.z-P.z);
-    if(!WANT.stars||rbd>260){clearRoadblock();}
-    else if(!RB.on.man&&rbd<55){
+    if(WANT.stars<3||rbd>260){clearRoadblock();}
+    else if(!looking&&!RB.on.man&&rbd<55){
       /* the officers come out when he is close enough for them to be a threat */
       for(var q=0;q<2&&q<RB.on.cars.length;q++){
         var base=RB.on.cars[q];
@@ -9758,21 +9860,21 @@ function wantedTick(dt){
   for(var k=0;k<WANT.police.length;k++){
     var pc=WANT.police[k];
     if(pc.dead||pc.kind!=='police'||pc.parked)continue;
-    var dx=P.x-pc.x, dz=P.z-pc.z, dd=Math.hypot(dx,dz);
+    var dx=targetX-pc.x, dz=targetZ-pc.z, dd=Math.hypot(dx,dz);
     /* box him in: far out, aim at a point ahead of him and off to one side, so the cruisers
        converge from both sides instead of queueing behind his bumper */
     var fw=(k%2)?1:-1;
     var bx=P.x+Math.sin(P.ry)*4+Math.cos(P.ry)*6.5*fw-pc.x;
     var bz=P.z+Math.cos(P.ry)*4-Math.sin(P.ry)*6.5*fw-pc.z;
-    var wantYaw=(dd<7)?Math.atan2(dx,dz):Math.atan2(bx,bz);
+    var wantYaw=(looking||dd<7)?Math.atan2(dx,dz):Math.atan2(bx,bz);
     var diff=((wantYaw-pc.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;
     var turn=2.6*dt;
     pc.yaw+=clamp(diff,-turn,turn);
-    var target=dd>14?26:(dd>8?14:0);
+    var target=dd>14?(looking?14:26):(dd>8?14:0);
     if(pc.rev>0){pc.rev-=dt;pc.v=-8;}
     else pc.v=lerp(pc.v,target,1-Math.pow(0.05,dt));
     var nx=pc.x+Math.sin(pc.yaw)*pc.v*dt, nz=pc.z+Math.cos(pc.yaw)*pc.v*dt;
-    if(blocked(nx,nz,1.6)||Math.abs(nx)>SPAN+26||Math.abs(nz)>SPAN+26){
+    if(!pursuitArea(nx,nz)||blocked(nx,nz,1.6)){
       pc.stuck+=dt;
       if(pc.stuck>0.3){pc.rev=0.9;pc.stuck=0;pc.yaw+=1.3;}
       pc.v*=0.3;
@@ -9780,7 +9882,7 @@ function wantedTick(dt){
     /* watchdog: if a cruiser has not closed the gap in four seconds it is wedged somewhere
        off screen, so put it back on a clear approach instead of losing the chase */
     pc.wd=(pc.wd||0)+dt;
-    if(pc.wd>4){
+    if(!looking&&pc.wd>4){
       var wasD=(pc.lastD===undefined)?1e9:pc.lastD;
       if(dd>wasD-2.0&&dd>26){
         var sp3=policeSpawnPoint();
@@ -9792,7 +9894,7 @@ function wantedTick(dt){
   /* a cruiser that has stopped near him lets its officers out */
   for(var k3=0;k3<WANT.police.length;k3++){
     var pc3=WANT.police[k3];
-    if(pc3.dead||pc3.kind!=='police'||pc3.released)continue;
+    if(looking||pc3.dead||pc3.kind!=='police'||pc3.released)continue;
     if(Math.hypot(pc3.x-P.x,pc3.z-P.z)<20&&Math.abs(pc3.v)<6&&WANT.cops.length<WANT.stars*2)spawnFootCop(pc3);
   }
   updFootCops(dt);
@@ -9800,11 +9902,12 @@ function wantedTick(dt){
   if(WANT.stars>=3){
     if(!WANT.heli)WANT.heli={x:P.x+Math.sin(P.ry)*26,z:P.z+Math.cos(P.ry)*26,y:13,yaw:P.ry+Math.PI,rot:0};
     var h=WANT.heli;
-    var fx0=Math.sin(P.ry)*19, fz0=Math.cos(P.ry)*19;
-    h.x=lerp(h.x,P.x+fx0,1-Math.pow(0.45,dt));
-    h.z=lerp(h.z,P.z+fz0,1-Math.pow(0.45,dt));
+    var angle=looking?WANT.blink*.45:P.ry;
+    var fx0=Math.sin(angle)*19, fz0=Math.cos(angle)*19;
+    h.x=lerp(h.x,targetX+fx0,1-Math.pow(0.45,dt));
+    h.z=lerp(h.z,targetZ+fz0,1-Math.pow(0.45,dt));
     h.rot+=dt*22;
-    h.yaw=Math.atan2(P.x-h.x,P.z-h.z);
+    h.yaw=Math.atan2(targetX-h.x,targetZ-h.z);
   }else if(WANT.heli){WANT.heli=null;}
 }
 function drawPoliceBits(){
@@ -9837,7 +9940,8 @@ function spawnFootCop(c){
 function updFootCops(dt){
   for(var i=WANT.cops.length-1;i>=0;i--){
     var q=WANT.cops[i];
-    var dx=P.x-q.x, dz=P.z-q.z, d=Math.hypot(dx,dz)||1;
+    var dx=(WANT.searching?WANT.lastX:P.x)-q.x;
+    var dz=(WANT.searching?WANT.lastZ:P.z)-q.z, d=Math.hypot(dx,dz)||1;
     if(d>85||!WANT.stars){WANT.cops.splice(i,1);continue;}
     if(q.down>0){q.down-=dt;continue;}
     if(d>1.15){
@@ -14261,7 +14365,8 @@ function updateCar(dt){
   if(gear==='D'||gear==='S'){ gasIn=(gIn>0)?(0.09+0.91*Math.pow(gIn,1.5)):Math.max(0,f); }
   else if(gear==='R'){ revIn=(gIn>0)?-gIn:Math.min(0,f); }
   if(driveUI)s=clamp(s+IN.steer,-1,1);
-  c.v+=(gasIn+revIn)*(gear==='S'?38:30)*(c.truck&&Math.abs(c.v)<18?1.17:1)*dt;
+  var gt=c.vehicle==='mawg';
+  c.v+=(gasIn+revIn)*(gear==='S'?38:30)*(c.truck&&Math.abs(c.v)<18?1.17:gt?1.105:1)*dt;
   if(c.corniche)c.rimAngle=((c.rimAngle||0)+c.v*dt/(c.truck?.468:.365))%(Math.PI*2);
   var bk=clamp(Math.max(+IN.brake||0, GP.brake||KEYS[' ']||((gear==='D'||gear==='S')&&f<0)?1:0),0,1);
   var drag=0.60+(0.012-0.60)*bk;
@@ -14281,6 +14386,7 @@ function updateCar(dt){
   if($('drvNitro'))$('drvNitro').classList.toggle('empty',NIT.tank<0.02);
   /* S is the sport gear: the same forward drive with a higher ceiling and a faster pull */
   var vcap=boosting?((gear==='S')?80:71):((gear==='S')?64:52);
+  if(gt)vcap+=5;
   c.v=clamp(c.v,-14,vcap);
   if(boosting&&c.v>0.5){
     /* ONE flame, and it is the cone in drawFlameCone. there used to be a second system here:
@@ -14973,26 +15079,24 @@ function render(){
    puts it back. buildings are left to the camera clearance test, ground plates are left alone so
    the pavement does not open a hole. */
 var QP_HID=[], QP_SWEEP={n:0,list:[]};
-function uploadChangedBoxes(){
+function uploadChangedBoxes(restore){
   gl.bindBuffer(gl.ARRAY_BUFFER,staticBuf);
   for(var i=0;i<QP_HID.length;i++){
     var h=QP_HID[i];
-    gl.bufferSubData(gl.ARRAY_BUFFER,h.s0*4,STATIC.a.subarray(h.s0,h.s0+h.a.length));
+    gl.bufferSubData(gl.ARRAY_BUFFER,h.s0*4,restore?h.a:h.hidden);
   }
   SHADOW.cx=1e9;
 }
 function qpStaticRestore(){
   if(!QP_HID.length)return;
-  var a=STATIC.a;
-  for(var i=0;i<QP_HID.length;i++){var h=QP_HID[i];a.set(h.a,h.s0);}
-  uploadChangedBoxes();
+  uploadChangedBoxes(true);
   QP_HID.length=0;
 }
 function qpStaticSweep(cx,cz,R,cx2,cz2){
   qpStaticRestore();
   QP_SWEEP={n:0,list:[]};
   if(typeof BOXES==='undefined'||!BOXES.length)return 0;
-  var a=STATIC.a,S=STRIDE,n=0;
+  var S=STRIDE,n=0;
   for(var i=0;i<BOXES.length;i++){
     var b=BOXES[i];
     /* a box built from a NaN coordinate is not geometry anywhere: without this guard every one of
@@ -15015,14 +15119,15 @@ function qpStaticSweep(cx,cz,R,cx2,cz2){
       var g2=gx*gx+gz*gz; if(g2<d2)d2=g2;
     }
     if(d2>R*R)continue;
-    QP_HID.push({s0:b.s0,a:a.slice(b.s0,b.s1)});
-    for(var o=b.s0;o<b.s1;o+=S){a[o]=cx;a[o+1]=-900;a[o+2]=cz;}
+    var a=STATIC.original(b.s0,b.s1),hidden=a.slice();
+    for(var o=0;o<hidden.length;o+=S){hidden[o]=cx;hidden[o+1]=-900;hidden[o+2]=cz;}
+    QP_HID.push({s0:b.s0,a:a,hidden:hidden});
     if(QP_SWEEP.list.length<24)QP_SWEEP.list.push({x:+b.x.toFixed(1),y:+b.y.toFixed(1),z:+b.z.toFixed(1),
-      sx:+b.sx.toFixed(1),sy:+b.sy.toFixed(1),sz:+b.sz.toFixed(1),col:[+a[b.s0+6].toFixed(2),+a[b.s0+7].toFixed(2),+a[b.s0+8].toFixed(2)]});
+      sx:+b.sx.toFixed(1),sy:+b.sy.toFixed(1),sz:+b.sz.toFixed(1),col:[+a[6].toFixed(2),+a[7].toFixed(2),+a[8].toFixed(2)]});
     n++;
   }
   QP_SWEEP.n=n;
-  if(n)uploadChangedBoxes();
+  if(n)uploadChangedBoxes(false);
   return n;
 }
 window.qpStaticSweep=qpStaticSweep;
@@ -15286,6 +15391,23 @@ function drawLocalMap(){
     }
   }
   if(G.job)dot(G.job.x,G.job.z,7/sc,'#f9c857');
+  if(WANT.stars){
+    for(var i=0;i<WANT.police.length;i++){
+      var car=WANT.police[i];
+      if(car.dead||car.rb||car.kind!=='police')continue;
+      dot(car.x,car.z,7/sc,'#061420');
+      dot(car.x,car.z,5/sc,WANT.searching?'#69cdfb':'#ff5c73');
+    }
+    if(RB.on){
+      // Paint a striped barrier across both lanes, even at the small map scale.
+      var units=RB.on.cars,a=units[0],b=units[units.length-1];
+      if(a&&b){
+        var line=[[a.x,a.z],[b.x,b.z]];
+        path(line,14/sc,'#351620');path(line,10/sc,'#ff505a');
+        dot(a.x,a.z,3/sc,'#fff');dot(b.x,b.z,3/sc,'#fff');
+      }
+    }
+  }
   c.restore();
   c.save();c.translate(cx,cz);
   c.beginPath();c.moveTo(0,-17);c.lineTo(12,12);c.lineTo(0,7);c.lineTo(-12,12);c.closePath();
@@ -15526,6 +15648,7 @@ window.addEventListener('keydown',function(e){
   KEYS[k]=true;
   if(!$('showroom').classList.contains('hide'))return;
   if(rally&&elOverlay.classList.contains('hide')){
+    if(k==='c'&&!e.repeat)changeRaceCamera();
     if(k!=='escape')e.preventDefault();
     return;
   }
@@ -15876,7 +15999,7 @@ var buildLabelsByStage=[
 
 function* worldSteps(){
   yield [0,0];
-  STATIC=new Buf(1650000*STRIDE);
+  STATIC=new BelalCityGeometry(Buf,STRIDE,BelalModels);
   priceIndex();
   buildRooms();
   yield [1,0];
@@ -15885,10 +16008,12 @@ function* worldSteps(){
   for(var part of buildDesert())yield [2,part*.91];
   if(freeMode)BelalCoast.build(STATIC,BelalModels,addBox,addCol,TEXID);
   yield [3,0];
-  STATIC.upload(staticBuf);
-  yield [4,0];
-  var index=BelalMobile.cityIndexSteps(gl,STATIC,STRIDE),next=index.next();
-  while(!next.done){yield [4,next.value];next=index.next();}
+  var index=BelalMobile.cityIndexSteps(gl,STATIC,STRIDE,staticBuf),next=index.next();
+  while(!next.done){
+    var f=next.value;
+    yield f<.8?[3,f/.8]:[4,(f-.8)/.2];
+    next=index.next();
+  }
   cityTiles=next.value;
   yield [5,0];
   buildJobs();
@@ -15909,7 +16034,10 @@ function loadingStep(stage,part){
     $('buildCount').textContent=(stage+1)+' / '+buildLabelsByStage.length;
   }
   track.firstElementChild.style.transform='scaleX('+((stage+part)/buildLabelsByStage.length)+')';
-  track.setAttribute('aria-valuenow',(stage+part).toFixed(2));
+  // Rounding 99.7% of the current stage up to the next stage makes
+  // successive labels share one progress value. Only advance on entry.
+  var complete=Math.min(99,Math.floor(part*100));
+  track.setAttribute('aria-valuenow',(stage+complete/100).toFixed(2));
 }
 
 async function buildWorld(){
@@ -16019,7 +16147,7 @@ function launchLabels(){
   $('brand').innerHTML=local('شوارع <strong>بلال</strong>','Belal <strong>Streets</strong>');
   $('storyPlay').textContent=saved?local('كمّل القصة','Continue story'):local('ابدأ القصة','Story mode');
   $('roamText').textContent=local('جولة حرة','Free drive');
-  $('rallyText').textContent=local('رالي الأهرامات','Pyramid rally');
+  $('rallyText').textContent=local('الرالي وضد الساعة','Rally & time trial');
   $('qualityText').textContent=qualityName();
   $('quality').setAttribute('aria-label',local('تغيير جودة الرسومات','Change graphics')+' · '+qualityName());
 }
@@ -16044,7 +16172,7 @@ $('rallyBtn').addEventListener('click',function(){
   }catch(e){}
   quickSlot=data&&typeof data==='object'&&!Array.isArray(data)?data:{gift:1};
   rallyTable=BelalRally.records(quickSlot.rally);
-  useBarq=!!quickSlot.barq&&unlockedBarq();
+  selectedCar=BelalRally.selected(quickSlot,rallyTable);
   document.body.classList.add('chooseRally');
   rallyMenu();
 });
@@ -16114,7 +16242,7 @@ function spawnCoupe(){
   cars.push(playerCoupe);
   enterCar(playerCoupe);
   P.y=groundY(pos.x,pos.z);
-  cam.init=false;cam.yaw=Math.PI;cam.pitch=.28;switchVehicle(useBarq);
+  cam.init=false;cam.yaw=Math.PI;cam.pitch=.28;switchVehicle(selectedCar);
   toast(local('اسحب البنزين لفوق · اختار R للرجوع','Slide gas up · Select R to reverse'));
 }
 function mobileHud(dt){
@@ -16253,15 +16381,28 @@ function sprintTick(dt){
 // therefore be continued even when entering a race from the title screen.
 var rally=null, rallyView=null, quickSlot=null, autoGas=true, rallyTank=1;
 var quickPaint=1;
-var rallyTable=BelalRally.records(),useBarq=false;
-try{autoGas=localStorage.getItem('belalCity.autoGas')!=='0';}catch(e){}
-function unlockedBarq(){return rallyTable.some(function(r){return r.best>0;});}
-function switchVehicle(truck){
-  useBarq=!!truck&&unlockedBarq();
+var rallyTable=BelalRally.records(),selectedCar='coupe',raceCamera=0,soloRace=false;
+try{
+  autoGas=localStorage.getItem('belalCity.autoGas')!=='0';
+  var savedCamera=Number(localStorage.getItem('belalCity.raceCamera'));
+  if(savedCamera===1||savedCamera===2)raceCamera=savedCamera;
+}catch(e){}
+function changeRaceCamera(){
+  if(!rally||rally.done||!elOverlay.classList.contains('hide'))return;
+  raceCamera=(raceCamera+1)%3;
+  rally.camera=raceCamera;
+  BelalRaceUI.camera(local,raceCamera);
+  try{localStorage.setItem('belalCity.raceCamera',String(raceCamera));}catch(e){}
+}
+$('rCamera').onclick=changeRaceCamera;
+function unlockedBarq(){return BelalRally.unlocked('barq',rallyTable);}
+function switchVehicle(id){
+  selectedCar=BelalRally.unlocked(id,rallyTable)?id:'coupe';
   if(!playerCoupe)return;
-  playerCoupe.truck=useBarq;
-  playerCoupe.variant=useBarq?'suv':'sport';
-  cam.dist=useBarq?9.2:8.2;
+  playerCoupe.vehicle=selectedCar;
+  playerCoupe.truck=selectedCar==='barq';
+  playerCoupe.variant=playerCoupe.truck?'suv':'sport';
+  cam.dist=playerCoupe.truck?9.2:8.2;
   cam.init=false;
 }
 function motorLabel(){
@@ -16291,17 +16432,25 @@ function rallyOptions(){
 function rallyMenu(){
   if((!freeMode&&!quickSlot)||sprint||rally)return;
   releaseControls();
-  openOverlay(BelalRaceUI.picker(local,rallyTable,autoGas));
+  var times=soloRace?BelalRally.tracks.map(function(track,id){
+    return BelalTrial.load({id:id,length:track.length});
+  }):[];
+  openOverlay(BelalRaceUI.picker(local,rallyTable,autoGas,selectedCar,soloRace,times));
   elOvCard.scrollTop=0;
+  $('gridRace').onclick=function(){if(soloRace){soloRace=false;rallyMenu();}};
+  $('gridTrial').onclick=function(){if(!soloRace){soloRace=true;rallyMenu();}};
+  garageAction($('pickCar'),function(){openGarage(true);});
   $('leaveRace').onclick=function(){
     closeOverlay();
     if(!built){
-      quickSlot=null;useBarq=false;rallyTable=BelalRally.records();
+      if(started){started=false;location.reload();return;}
+      quickSlot=null;selectedCar='coupe';rallyTable=BelalRally.records();
       document.body.classList.remove('chooseRally');
     }
   };
-  $('route0').onclick=function(){beginRally(0);};
-  $('route1').onclick=function(){beginRally(1);};
+  BelalRally.tracks.forEach(function(track,i){
+    $('route'+i).onclick=function(){beginRally(i);};
+  });
   rallyOptions();
 }
 function beginRally(id){
@@ -16315,7 +16464,10 @@ function beginRally(id){
   }
   releaseControls();
   if(!rally)rallyTank=NIT.tank;
-  rally=BelalRally.start(id);
+  rally=BelalRally.start(id,selectedCar,soloRace);
+  rally.camera=raceCamera;
+  if(soloRace)rally.trial=BelalTrial.begin(rally,BelalTrial.load(rally.path));
+  BelalRaceUI.init(local,rally);
   try{
     if(!rallyView)rallyView=BelalRallyView.create(gl,rally.path,BelalModels,Buf,m4persp,m4look,m4mul);
     setDriveUI(true);
@@ -16334,7 +16486,7 @@ function beginRally(id){
     toast(local('تعذّر تحميل مسار الرالي','Could not load the rally track'));
   }
 }
-function leaveRally(){
+function leaveRally(choose){
   releaseControls();
   if(rallyView)rallyView.dispose();
   rally=rallyView=null;
@@ -16345,6 +16497,12 @@ function leaveRally(){
   closeOverlay();
   setDriveUI(!!P.car);
   BelalMotor.quiet();
+  if(choose===true){
+    // Keep the existing animation loop paused on the picker, without
+    // allocating city buffers or retaining the previous track's buffers.
+    if(built){applyLang();gearSet(GEAR);resize();cam.init=false;hudTimer=0;mobileHud(0);}
+    rallyMenu();return;
+  }
   if(!built){
     started=false;
     startGame(true);
@@ -16359,14 +16517,18 @@ function raceResume(){
   closeOverlay();
   last=lastFrame=performance.now();
 }
+function raceActions(){
+  $('repeatRace').onclick=function(){beginRally(rally.path.id);};
+  $('changeRace').onclick=function(){leaveRally(true);};
+  $('returnCity').onclick=function(){leaveRally(false);};
+}
 function racePause(){
   if(!rally||rally.done)return;
   releaseControls();
   openOverlay(BelalRaceUI.pause(local,rally,autoGas));
   elOvCard.scrollTop=0;
   $('resumeRace').onclick=raceResume;
-  $('repeatRace').onclick=function(){beginRally(rally.path.id);};
-  $('returnCity').onclick=leaveRally;
+  raceActions();
   rallyOptions();
 }
 function rallyFrame(dt){
@@ -16380,37 +16542,71 @@ function rallyFrame(dt){
   });
   NIT.tank=rally.fuel;
   var accel=braking||rally.count?0:autoGas?1:Math.max(IN.gas,vec[0],0);
-  BelalMotor.step(AC,rally.player.v,accel,rally.slip||braking,rally.push,true);
+  BelalMotor.step(AC,rally.player.v,accel,rally.slip||braking,rally.push,rally.player.vehicle==='barq');
   if(BelalMotor.enabled&&rally.flash>previousImpact&&rally.flash>.1)crashSfx(.31);
-  $('thrTxt').textContent=autoGas?local('تلقائي','Auto'):local('بنزين','Gas');
+  var label=autoGas?local('تلقائي','Auto'):local('بنزين','Gas');
+  if($('thrTxt').textContent!==label)$('thrTxt').textContent=label;
+  if(rally.trial)rally.trial.update();
   rallyView.draw(rally,playerCoupe?playerCoupe.paint:quickPaint,dt);
   BelalRaceUI.dashboard(local,rally);
   if(rally.done){
-    var payout=BelalRally.claim(rally,rallyTable);
-    rallyTable=payout.table;
-    G.money+=payout.reward;updMoney();
-    if(payout.unlock){
-      switchVehicle(true);
-      if(!built)try{localStorage.setItem('belalCity.paint',String(quickPaint));}catch(e){}
+    if(rally.trial){
+      var prize=rally.trial.finish();
+      var stored=!prize.record||BelalTrial.store(prize.saved);
+      openOverlay(BelalRaceUI.trialResult(local,rally,prize,stored));
+    }else{
+      var payout=BelalRally.claim(rally,rallyTable);
+      rallyTable=payout.table;
+      G.money+=payout.reward;updMoney();
+      if(payout.unlock||payout.unlockGT){
+        switchVehicle(payout.unlockGT?'mawg':'barq');
+        if(!built)try{localStorage.setItem('belalCity.paint',String(quickPaint));}catch(e){}
+      }
+      save();
+      openOverlay(BelalRaceUI.result(local,rally,payout));
     }
-    save();
     releaseControls();
-    openOverlay(BelalRaceUI.result(local,rally,payout));
     elOvCard.scrollTop=0;
-    $('repeatRace').onclick=function(){beginRally(rally.path.id);};
-    $('returnCity').onclick=leaveRally;
+    raceActions();
   }
 }
 
-var garageViewer=null,garageTruck=false,garagePaint=0;
+// On a rapid return from the 3D canvas Chrome can suppress the compatibility
+// click, even after delivering a complete tap on the menu. Accept a stationary
+// one-finger tap once. Leave scroll gestures and keyboard/mouse clicks native.
+function garageAction(btn,action){
+  var start=null;
+  btn.onclick=action;
+  btn.ontouchstart=function(e){start=e.touches.length===1?e.touches[0]:null;};
+  function moved(touch){
+    return !start||!touch||touch.identifier!==start.identifier||
+      Math.hypot(touch.clientX-start.clientX,touch.clientY-start.clientY)>10;
+  }
+  btn.ontouchmove=function(e){
+    if(e.touches.length!==1||moved(e.touches[0]))start=null;
+  };
+  btn.ontouchcancel=function(){start=null;};
+  btn.ontouchend=function(e){
+    var tap=!e.touches.length&&!moved(e.changedTouches[0]);
+    start=null;
+    if(!tap||!e.cancelable)return;
+    e.preventDefault();action();
+  };
+}
+var garageViewer=null,garageCar='coupe',garagePaint=0,garagePicker=false;
 function garagePreview(){
-  var name=garageTruck?'barq':'coupe',locked=garageTruck&&!unlockedBarq();
-  $('gTitle').textContent=garageTruck?local('برق 4×4','Barq 4×4'):local('كوبيه الكورنيش','Corniche coupé');
-  $('gCoupe').setAttribute('aria-pressed',String(!garageTruck));
-  $('gTruck').setAttribute('aria-pressed',String(garageTruck));
-  $('gApply').textContent=locked?local('افتحها في الرالي','Race to unlock'):local('اركب العربية','Drive this car');
-  $('gHint').textContent=locked?local('كمّل أي سباق عشان تفتح برق','Finish a rally to unlock Barq'):
-    local('اسحب عشان تلف العربية','Drag the car to rotate');
+  var name=garageCar,locked=!BelalRally.unlocked(name,rallyTable);
+  $('gTitle').textContent=name==='coupe'?local('كوبيه الكورنيش','Corniche coupé'):BelalRaceUI.carName(local,name);
+  $('gCoupe').setAttribute('aria-pressed',String(name==='coupe'));
+  $('gTruck').setAttribute('aria-pressed',String(name==='barq'));
+  $('gGT').setAttribute('aria-pressed',String(name==='mawg'));
+  $('gApply').textContent=locked?local('افتحها في الرالي','Race to unlock'):
+    garagePicker?local('اختار للسباق','Select car'):local('اركب العربية','Drive this car');
+  var count=rallyTable.filter(function(row){return row.best;}).length;
+  $('gHint').textContent=locked?(name==='barq'?local('كمّل أي سباق عشان تفتح برق','Finish a rally to unlock Barq'):
+      local('كمّل مسارات الرالي','Complete rally courses')+' · '+count+' / 3'):
+    (name==='barq'?local('انطلاقة قوية','Quick start'):name==='mawg'?local('سرعة أعلى','High top speed'):local('لفّات أسهل','Agile steering'))+
+      ' · '+local('اسحب عشان تلف العربية','Drag to rotate');
   $('gPaint').querySelectorAll('button').forEach(function(b,i){
     b.setAttribute('aria-pressed',String(garagePaint===i));
   });
@@ -16422,25 +16618,39 @@ function hideGarage(returnToMenu){
   else closeOverlay();
   last=lastFrame=performance.now();
 }
-function openGarage(){
-  if(!playerCoupe||P.car!==playerCoupe||sprint||rally)return;
+function openGarage(picker){
+  garagePicker=picker===true;
+  if((!garagePicker&&(!playerCoupe||P.car!==playerCoupe))||sprint||rally)return;
   // Preserve the pause menu and scroll position when previewing a car.
   elOverlay.classList.add('hide');releaseControls();BelalMotor.quiet();
   $('showroom').classList.remove('hide');
-  garageTruck=useBarq;garagePaint=playerCoupe.paint||0;
+  garageCar=selectedCar;garagePaint=playerCoupe?playerCoupe.paint||0:quickPaint;
   $('gBack').textContent=local('رجوع','Back');
   $('gTruck').textContent=local('برق 4×4','Barq 4×4');
   $('gCoupe').textContent=local('كوبيه','Coupé');
+  $('gGT').textContent=local('موج GT','Mawg GT');
   $('gCaption').textContent=local('جراج بلال','Garage');
-  $('gBack').onclick=function(){hideGarage(true);};
-  $('gTruck').onclick=function(){garageTruck=true;garagePreview();};
-  $('gCoupe').onclick=function(){garageTruck=false;garagePreview();};
+  garageAction($('gBack'),function(){hideGarage(true);});
+  $('gTruck').onclick=function(){garageCar='barq';garagePreview();};
+  $('gCoupe').onclick=function(){garageCar='coupe';garagePreview();};
+  $('gGT').onclick=function(){garageCar='mawg';garagePreview();};
   $('gLeft').onclick=function(){garageViewer.turn(-.54);};
   $('gRight').onclick=function(){garageViewer.turn(.54);};
   $('gApply').onclick=function(){
     hideGarage();
-    if(garageTruck&&!unlockedBarq()){rallyMenu();return;}
-    paintCoupe(garagePaint);switchVehicle(garageTruck);save();
+    if(!BelalRally.unlocked(garageCar,rallyTable)){soloRace=false;rallyMenu();return;}
+    switchVehicle(garageCar);
+    if(built){
+      paintCoupe(garagePaint);save();
+    }else if(quickSlot){
+      quickPaint=garagePaint;
+      quickSlot.vehicle=selectedCar;quickSlot.barq=selectedCar==='barq';
+      try{
+        localStorage.setItem('belalCity.paint',String(quickPaint));
+        localStorage.setItem(FREE_KEY,JSON.stringify(quickSlot));
+      }catch(e){}
+    }
+    if(garagePicker)rallyMenu();
   };
   $('gPaint').textContent='';
   BelalModels.paints.forEach(function(p,i){
@@ -16472,9 +16682,9 @@ function mobileMenu(){
     text+='</div>';
   }
   text+='<button class="big" id="mResume">'+local('كمّل اللعب','Resume')+'</button>';
-  if(freeMode&&!sprint)text+='<button class="big" id="mRally">'+local('رالي الأهرامات','Pyramid rally')+'</button>';
+  if(freeMode&&!sprint)text+='<button class="big" id="mRally">'+local('الرالي وضد الساعة','Rally & time trial')+'</button>';
   if(freeMode&&P.car===playerCoupe&&P.car&&!sprint&&unlockedBarq())
-    text+='<button class="big" id="mTruck">'+(useBarq?local('اركب الكوبيه','Switch to coupe'):local('اركب برق 4×4','Drive Barq 4×4'))+'</button>';
+    text+='<button class="big" id="mTruck">'+(selectedCar==='barq'?local('اركب الكوبيه','Switch to coupe'):local('اركب برق 4×4','Drive Barq 4×4'))+'</button>';
   if(freeMode&&P.car===playerCoupe&&P.car&&!DRV.on)text+='<button class="big" id="mRace">'+(sprint?local('اخرج من التحدّي','Exit sprint'):local('تحدّي الكورنيش','Corniche sprint'))+'</button>';
   if(lastPending())text+='<button class="big" id="mLast">'+local('آخر مشوار','Last ride')+'</button>';
   if((freeMode||storyGate()||(lastPending()&&lastRide.phase==='waiting'))&&!sprint)text+='<button class="big blue" id="mRide">'+(DRV.on?local('إلغاء الشغل','Stop driving jobs'):local('طلب مشوار','Find a fare'))+'</button>';
@@ -16494,10 +16704,10 @@ function wireMenu(){
   $('mHome').onclick=function(){save();location.reload();};
   if($('mRace'))$('mRace').onclick=raceMenu;
   if($('mRally'))$('mRally').onclick=rallyMenu;
-  if($('mTruck'))$('mTruck').onclick=function(){switchVehicle(!useBarq);save();closeOverlay();};
+  if($('mTruck'))$('mTruck').onclick=function(){switchVehicle(selectedCar==='barq'?'coupe':'barq');save();closeOverlay();};
   if($('mLast'))$('mLast').onclick=function(){closeOverlay();lastPrompt();};
   if($('mRide'))$('mRide').onclick=function(){closeOverlay();drvToggle();};
-  if($('mGarage'))$('mGarage').onclick=openGarage;
+  if($('mGarage'))garageAction($('mGarage'),openGarage);
   if($('garage'))$('garage').onclick=function(e){
     if(!e.target.hasAttribute('data-paint'))return;
     paintCoupe(+e.target.getAttribute('data-paint'));closeOverlay();
@@ -16535,7 +16745,7 @@ $('menuBtn').addEventListener('click',function(){
   $('mReset').onclick=function(){
     if(sprint)return;
     var note=freeMode?
-      local('هتبدأ الجولة الحرة من الأول وهتمسح أفضل وقت. حفظ القصة هيفضل زي ما هو.','Reset free drive and its best time? Your story save will stay intact.'):
+      local('هتمسح الجولة الحرة ونتايج الرالي وتسجيلات ضد الساعة. حفظ القصة هيفضل زي ما هو.','Reset free drive, rally scores and time trial ghosts? Your story save will stay intact.'):
       local('هتبدأ القصة من الأول وهتفقد تقدمك فيها. حفظ الجولة الحرة هيفضل زي ما هو.','Reset all story progress? Your free drive save will stay intact.');
     openOverlay('<section class="rideOffer" data-pause><h2>'+t('reset')+'</h2><p>'+note+'</p>'+
       '<div class="choices"><button class="big" id="resetCancel">'+local('رجوع','Back')+'</button>'+
@@ -16545,7 +16755,10 @@ $('menuBtn').addEventListener('click',function(){
       try{
         // The explicit fresh slot prevents re-importing a legacy save after a reset.
         localStorage.setItem(SAVE_KEY,JSON.stringify({fresh:true,gift:1,money:START_MONEY,items:{}}));
-        if(freeMode)localStorage.removeItem(BEST_KEY);
+        if(freeMode){
+          localStorage.removeItem(BEST_KEY);
+          BelalRally.tracks.forEach(function(_,i){localStorage.removeItem(BelalTrial.key(i));});
+        }
       }catch(error){toast(local('تعذّر حفظ التغيير','Could not save the change'));return;}
       started=false;location.reload();
     };
@@ -16600,10 +16813,11 @@ window.GTA={
       }}
     return {total:colliders.length,bad:bad.length,centreInRoad:cen,deepOver4:deep,maxDepth:+maxd.toFixed(2),sample:bad.slice(0,12)};},
   trees:function(){return trees.slice(0,40);},
-  wantedSet:function(n){WANT.heat=Math.max(0,Math.min(10,n));WANT.quiet=0;updStars();return WANT.stars;},
+  wantedSet:function(n){WANT.heat=Math.max(0,Math.min(10,n));startPursuit();updStars();if(!WANT.stars)clearPolice();return WANT.stars;},
   roadblock:function(){return RB.on?{x:RB.on.x,z:RB.on.z,cars:RB.on.cars.length,cops:WANT.cops.length}:null;},
   roadblockSpawn:function(){RB.cool=0;return spawnRoadblock()?{x:RB.on.x,z:RB.on.z,cars:RB.on.cars.length}:null;},
   policeState:function(){return {stars:WANT.stars,heat:Math.round(WANT.heat*10)/10,
+    searching:WANT.searching,seconds:WANT.seconds,
     police:WANT.police.map(function(c){return {x:Math.round(c.x),z:Math.round(c.z),v:Math.round(c.v),yaw:Math.round(c.yaw*100)/100,dead:!!c.dead,rel:!!c.released};}),
     cops:WANT.cops.map(function(q){return {x:Math.round(q.x),z:Math.round(q.z),down:Math.round((q.down||0)*10)/10};}),
     heli:WANT.heli?{x:Math.round(WANT.heli.x),z:Math.round(WANT.heli.z)}:null};},
@@ -16698,7 +16912,9 @@ window.GTA={
     return {on:QP.on,id:QP.id,i:QP.i,speaker:L?L.s:null,line:L?L.ar:null,seen:JSON.stringify(G.seen||{}),
       camY:+cam.ey.toFixed(1)};},
   qpSkip:function(){if(!QP.on)return 0;qpLine(QP.i+1);return QP.i;},
-  worldStats:function(){return {verts:Math.round(STATIC.n/STRIDE),capVerts:Math.round(STATIC.a.length/STRIDE),
+  cityMemory:function(){return {commands:STATIC.count,commandBytes:STATIC.bytes,
+    scratchBytes:STATIC.batchSize*4,vertexBytes:STATIC.n*4};},
+  worldStats:function(){return {verts:Math.round(STATIC.n/STRIDE),capVerts:Math.round(STATIC.n/STRIDE),
     cols:colliders.length,shops:shops.length,houses:houses.length,jobs:jobs.length,peds:peds.length,cars:cars.length,
     lbls:lbls.length,span:SPAN,sp:SP,blocks:GRID*GRID,staticMB:+(STATIC.n*4/1048576).toFixed(2)};},
   superNow:function(){var o={rides:SUPER_RIDES,story:STORY_FIRED};
@@ -16889,32 +17105,39 @@ window.GTA={
     /* walk the static vertex buffer and list the boxes whose first vertex is near a point, so
        "is this geometry actually in the buffer" is a measurement and not a guess */
     var S=(typeof STRIDE!=='undefined')?STRIDE:0; if(!S)return null;
-    var per=36*S, a=STATIC.a, n=STATIC.n, out=[];
-    for(var o=0;o+per<=n;o+=per){
-      var px=a[o], py=a[o+1], pz=a[o+2];
-      if(Math.abs(px-cx)<r&&Math.abs(pz-cz)<r){
-        out.push({x:+px.toFixed(1),y:+py.toFixed(1),z:+pz.toFixed(1),
-                  col:[+a[o+6].toFixed(2),+a[o+7].toFixed(2),+a[o+8].toFixed(2)]});
-        if(out.length>=10)break;
+    var per=36*S, n=STATIC.n, out=[];
+    for(var page of STATIC.batches(QP_HID)){
+      var a=page.a;
+      for(var o=(per-page.first%per)%per;o<page.n&&page.first+o+per<=n;o+=per){
+        var px=a[o], py=a[o+1], pz=a[o+2];
+        if(Math.abs(px-cx)<r&&Math.abs(pz-cz)<r){
+          out.push({x:+px.toFixed(1),y:+py.toFixed(1),z:+pz.toFixed(1),
+                    col:[+a[o+6].toFixed(2),+a[o+7].toFixed(2),+a[o+8].toFixed(2)]});
+          if(out.length>=10)break;
+        }
       }
+      if(out.length>=10)break;
     }
     return {stride:S,boxes:Math.floor(n/per),near:out.length,sample:out};
   },
   staticRegion:function(x0,x1,z0,z1){
-    var S=STRIDE, a=STATIC.a, n=STATIC.n, cnt=0, minY=1e9, maxY=-1e9, cols={}, texs={};
+    var S=STRIDE, cnt=0, minY=1e9, maxY=-1e9, cols={}, texs={};
     var xr=[1e9,-1e9], zr=[1e9,-1e9], maxAt=null, fac=[];
-    for(var i=0;i+S<=n;i+=S){
-      var vx=a[i], vy=a[i+1], vz=a[i+2];
-      if(vx<x0||vx>x1||vz<z0||vz>z1)continue;
-      cnt++;
-      if(vy<minY)minY=vy;
-      if(vy>maxY){maxY=vy;maxAt={x:+vx.toFixed(1),y:+vy.toFixed(1),z:+vz.toFixed(1)};}
-      if(vx<xr[0])xr[0]=vx; if(vx>xr[1])xr[1]=vx;
-      if(vz<zr[0])zr[0]=vz; if(vz>zr[1])zr[1]=vz;
-      var c=a[i+6].toFixed(2)+'/'+a[i+7].toFixed(2)+'/'+a[i+8].toFixed(2);
-      cols[c]=(cols[c]||0)+1;
-      var e=Math.round(a[i+9]/8); texs[e]=(texs[e]||0)+1;
-      if((e===13||e===14)&&fac.length<24&&vy>8)fac.push([+vx.toFixed(0),+vy.toFixed(0),+vz.toFixed(0)]);
+    for(var page of STATIC.batches(QP_HID)){
+      var a=page.a;
+      for(var i=0;i+S<=page.n;i+=S){
+        var vx=a[i], vy=a[i+1], vz=a[i+2];
+        if(vx<x0||vx>x1||vz<z0||vz>z1)continue;
+        cnt++;
+        if(vy<minY)minY=vy;
+        if(vy>maxY){maxY=vy;maxAt={x:+vx.toFixed(1),y:+vy.toFixed(1),z:+vz.toFixed(1)};}
+        if(vx<xr[0])xr[0]=vx; if(vx>xr[1])xr[1]=vx;
+        if(vz<zr[0])zr[0]=vz; if(vz>zr[1])zr[1]=vz;
+        var c=a[i+6].toFixed(2)+'/'+a[i+7].toFixed(2)+'/'+a[i+8].toFixed(2);
+        cols[c]=(cols[c]||0)+1;
+        var e=Math.round(a[i+9]/8); texs[e]=(texs[e]||0)+1;
+        if((e===13||e===14)&&fac.length<24&&vy>8)fac.push([+vx.toFixed(0),+vy.toFixed(0),+vz.toFixed(0)]);
+      }
     }
     var ca=[];for(var k in cols)ca.push([k,cols[k]]);ca.sort(function(p,q){return q[1]-p[1];});
     return {cnt:cnt,minY:+minY.toFixed(2),maxY:+maxY.toFixed(2),maxAt:maxAt,
@@ -17044,7 +17267,7 @@ var _coreUpdateCar=updateCar; updateCar=function(dt){
   }
   window.addEventListener('keydown',function(e){if(!rally&&(e.key==='f'||e.key==='F'))doAttack();});
 })();
-console.log('Belal Streets v109 ready');
+console.log('Belal Streets v110 ready');
 /* ---- Android system back / Escape -------------------------------------------------------
    The APK's onBackPressed calls window.GTABack(): true means it closed something and the
    activity stays, false means nothing was open and the activity may finish. history.pushState

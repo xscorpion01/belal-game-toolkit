@@ -12,11 +12,11 @@ main{max-width:1120px;margin:0 auto;padding:clamp(10px,3vw,36px)}
 header,footer{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
 h1{font-size:clamp(20px,4.5vw,40px);line-height:1.4;margin:0}
 em{color:#62f5da;font-style:normal}small{color:#f7bd73}
-article{display:grid;direction:ltr;grid-template-columns:1fr minmax(152px,22%);gap:12px;margin:18px 0}
+article{display:grid;direction:ltr;grid-template-columns:1fr minmax(214px,25%);gap:12px;margin:18px 0}
 section{min-width:0;min-height:0;position:relative;border-radius:24px;overflow:hidden;border:1px solid #366474;
  background:radial-gradient(ellipse 48% 22% at 50% 76%,#5ddad339,transparent),
  linear-gradient(#091e2d,#174a5d 56%,#64bfc1 56.1%,#285766 56.5%,#0b2937 80%,#0a2231)}
-nav{display:grid;direction:rtl;gap:6px}
+nav{display:grid;direction:rtl;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 canvas{display:block;width:100%;height:100%;min-height:310px;position:absolute;inset:0;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 button,a{border:none;color:white;background:#123448;padding:9px 15px;border-radius:12px;text-decoration:none;
@@ -37,11 +37,11 @@ button[aria-pressed=true],a{background:#57f4dd;color:#05252d}
  main{padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
  header{height:36px}
  h1{font-size:22px}
- article{grid-template-columns:minmax(0,1fr) clamp(154px,27vw,252px);
+ article{grid-template-columns:minmax(0,1fr) clamp(213px,36vw,316px);
    grid-template-rows:minmax(194px,calc(100vh - 112px));margin:7px 0;gap:8px}
  canvas{min-height:0}
  #name{font-size:15px;top:6px;left:13px}
- nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
  button{font-size:13px;padding:4px}
  footer{justify-content:space-between;flex-wrap:nowrap;gap:4px}
  #details{font-size:13px}
@@ -52,7 +52,7 @@ button[aria-pressed=true],a{background:#57f4dd;color:#05252d}
 </head>
 <body>
 <main>
-  <header><h1>شوارع <em>بلال</em></h1><small>الموديلات الثمانية · v109</small></header>
+  <header><h1>شوارع <em>بلال</em></h1><small>١٢ موديل · v110</small></header>
   <article>
     <section><canvas id="viewer" tabindex="0" aria-label="معاينة الموديل"></canvas><b id="name" dir="ltr"></b></section>
     <nav id="list" aria-label="الموديلات"></nav>
@@ -66,7 +66,7 @@ button[aria-pressed=true],a{background:#57f4dd;color:#05252d}
 <script src="../../../game/models.js"></script>
 <script src="../../../game/garage.js"></script>
 <script>
-const labels=['برق 4×4','الكوبيه','التاكسي','المنطاد','البوابة','النخلة','الفنار','المركب'];
+const labels=['موج GT','برق 4×4','الكوبيه','التاكسي','اليخت','العجلة','الكوبري','المنطاد','البوابة','النخلة','الفنار','المركب'];
 const get=id=>document.getElementById(id);
 const list=get('list');
 let view;
@@ -78,7 +78,7 @@ function pickModel(id){
   get('name').textContent=id+'.glb';
   get('download').href=id+'.glb';
   get('download').download=id+'.glb';
-  if(view)get('details').textContent=labels[k]+' · '+view.show(id,k===0?1:0).toLocaleString('ar-EG')+' مثلث';
+  if(view)get('details').textContent=labels[k]+' · '+view.show(id,id==='barq'?1:0).toLocaleString('ar-EG')+' مثلث';
 }
 BelalGarage.names.forEach((id,i)=>{
   const b=document.createElement('button');

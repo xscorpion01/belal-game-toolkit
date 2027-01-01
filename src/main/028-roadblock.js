@@ -31,11 +31,17 @@ function clearRoadblock(){
   for(var k=WANT.cops.length-1;k>=0;k--)if(WANT.cops[k].rb)WANT.cops.splice(k,1);
   for(var i=0;i<RB.on.cars.length;i++){
     var c=RB.on.cars[i];
-    c.dead=1;c.kind='parked';c.parked=true;c.police=false;
+    var j=WANT.police.indexOf(c);
+    if(j>=0)WANT.police.splice(j,1);
+    c.rb=false;c.police=false;
+    if(c===P.car||c.kind==='player')continue;
+    var at=cars.indexOf(c);
+    if(at>=0)cars.splice(at,1);
   }
   RB.on=null;
 }
 function spawnRoadblock(){
+  if(RB.on)return RB.on;
   var r=planRoadblock(120);
   if(!r)return null;
   var faceYaw=Math.atan2(P.x-r.x,P.z-r.z);
@@ -55,35 +61,24 @@ function spawnRoadblock(){
 
 function wantedTick(dt){
   WANT.blink+=dt;
-  /* decay when he keeps out of sight */
-  var nearCop=1e9;
-  for(var i=0;i<WANT.police.length;i++){
-    var c=WANT.police[i];
-    if(c.dead)continue;
-    var d=Math.hypot(c.x-P.x,c.z-P.z);
-    if(d<nearCop)nearCop=d;
-  }
-  if(WANT.heli){var hd=Math.hypot(WANT.heli.x-P.x,WANT.heli.z-P.z);if(hd<nearCop)nearCop=hd;}
-  WANT.quiet+=dt;
-  if(WANT.heat>0&&WANT.quiet>14&&nearCop>52){
-    WANT.heat=Math.max(0,WANT.heat-dt*0.55);
-    updStars();
-    if(WANT.heat<=0.01){WANT.heat=0;WANT.stars=0;showStars();clearPolice();}
-  }
   if(!WANT.stars)return;
+  trackPursuit(dt);
+  if(!WANT.stars||INDOOR)return;
+  var looking=WANT.searching;
+  var targetX=looking?WANT.lastX:P.x,targetZ=looking?WANT.lastZ:P.z;
   /* how many cars are out */
   var want=WANT.stars<=1?1:(WANT.stars===2?2:(WANT.stars===3?3:4));
   var alive=0;
   for(var j=0;j<WANT.police.length;j++)if(!WANT.police[j].dead)alive++;
   WANT.spawnT=(WANT.spawnT||0)+dt;
-  if(alive<want&&WANT.spawnT>1.1){WANT.spawnT=0;makePolice();}
+  if(!looking&&alive<want&&WANT.spawnT>1.1){WANT.spawnT=0;makePolice();}
   /* a block from three stars up: ahead of him, on a road, and never more than one */
   RB.cool-=dt;
-  if(WANT.stars>=3&&!RB.on&&RB.cool<=0)RB.cool=spawnRoadblock()?RB.every:3;
+  if(!looking&&WANT.stars>=3&&!RB.on&&RB.cool<=0)RB.cool=spawnRoadblock()?RB.every:3;
   if(RB.on){
     var rbd=Math.hypot(RB.on.x-P.x,RB.on.z-P.z);
-    if(!WANT.stars||rbd>260){clearRoadblock();}
-    else if(!RB.on.man&&rbd<55){
+    if(WANT.stars<3||rbd>260){clearRoadblock();}
+    else if(!looking&&!RB.on.man&&rbd<55){
       /* the officers come out when he is close enough for them to be a threat */
       for(var q=0;q<2&&q<RB.on.cars.length;q++){
         var base=RB.on.cars[q];
@@ -97,21 +92,21 @@ function wantedTick(dt){
   for(var k=0;k<WANT.police.length;k++){
     var pc=WANT.police[k];
     if(pc.dead||pc.kind!=='police'||pc.parked)continue;
-    var dx=P.x-pc.x, dz=P.z-pc.z, dd=Math.hypot(dx,dz);
+    var dx=targetX-pc.x, dz=targetZ-pc.z, dd=Math.hypot(dx,dz);
     /* box him in: far out, aim at a point ahead of him and off to one side, so the cruisers
        converge from both sides instead of queueing behind his bumper */
     var fw=(k%2)?1:-1;
     var bx=P.x+Math.sin(P.ry)*4+Math.cos(P.ry)*6.5*fw-pc.x;
     var bz=P.z+Math.cos(P.ry)*4-Math.sin(P.ry)*6.5*fw-pc.z;
-    var wantYaw=(dd<7)?Math.atan2(dx,dz):Math.atan2(bx,bz);
+    var wantYaw=(looking||dd<7)?Math.atan2(dx,dz):Math.atan2(bx,bz);
     var diff=((wantYaw-pc.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;
     var turn=2.6*dt;
     pc.yaw+=clamp(diff,-turn,turn);
-    var target=dd>14?26:(dd>8?14:0);
+    var target=dd>14?(looking?14:26):(dd>8?14:0);
     if(pc.rev>0){pc.rev-=dt;pc.v=-8;}
     else pc.v=lerp(pc.v,target,1-Math.pow(0.05,dt));
     var nx=pc.x+Math.sin(pc.yaw)*pc.v*dt, nz=pc.z+Math.cos(pc.yaw)*pc.v*dt;
-    if(blocked(nx,nz,1.6)||Math.abs(nx)>SPAN+26||Math.abs(nz)>SPAN+26){
+    if(!pursuitArea(nx,nz)||blocked(nx,nz,1.6)){
       pc.stuck+=dt;
       if(pc.stuck>0.3){pc.rev=0.9;pc.stuck=0;pc.yaw+=1.3;}
       pc.v*=0.3;
@@ -119,7 +114,7 @@ function wantedTick(dt){
     /* watchdog: if a cruiser has not closed the gap in four seconds it is wedged somewhere
        off screen, so put it back on a clear approach instead of losing the chase */
     pc.wd=(pc.wd||0)+dt;
-    if(pc.wd>4){
+    if(!looking&&pc.wd>4){
       var wasD=(pc.lastD===undefined)?1e9:pc.lastD;
       if(dd>wasD-2.0&&dd>26){
         var sp3=policeSpawnPoint();
@@ -131,7 +126,7 @@ function wantedTick(dt){
   /* a cruiser that has stopped near him lets its officers out */
   for(var k3=0;k3<WANT.police.length;k3++){
     var pc3=WANT.police[k3];
-    if(pc3.dead||pc3.kind!=='police'||pc3.released)continue;
+    if(looking||pc3.dead||pc3.kind!=='police'||pc3.released)continue;
     if(Math.hypot(pc3.x-P.x,pc3.z-P.z)<20&&Math.abs(pc3.v)<6&&WANT.cops.length<WANT.stars*2)spawnFootCop(pc3);
   }
   updFootCops(dt);
@@ -139,11 +134,12 @@ function wantedTick(dt){
   if(WANT.stars>=3){
     if(!WANT.heli)WANT.heli={x:P.x+Math.sin(P.ry)*26,z:P.z+Math.cos(P.ry)*26,y:13,yaw:P.ry+Math.PI,rot:0};
     var h=WANT.heli;
-    var fx0=Math.sin(P.ry)*19, fz0=Math.cos(P.ry)*19;
-    h.x=lerp(h.x,P.x+fx0,1-Math.pow(0.45,dt));
-    h.z=lerp(h.z,P.z+fz0,1-Math.pow(0.45,dt));
+    var angle=looking?WANT.blink*.45:P.ry;
+    var fx0=Math.sin(angle)*19, fz0=Math.cos(angle)*19;
+    h.x=lerp(h.x,targetX+fx0,1-Math.pow(0.45,dt));
+    h.z=lerp(h.z,targetZ+fz0,1-Math.pow(0.45,dt));
     h.rot+=dt*22;
-    h.yaw=Math.atan2(P.x-h.x,P.z-h.z);
+    h.yaw=Math.atan2(targetX-h.x,targetZ-h.z);
   }else if(WANT.heli){WANT.heli=null;}
 }
 function drawPoliceBits(){
@@ -176,7 +172,8 @@ function spawnFootCop(c){
 function updFootCops(dt){
   for(var i=WANT.cops.length-1;i>=0;i--){
     var q=WANT.cops[i];
-    var dx=P.x-q.x, dz=P.z-q.z, d=Math.hypot(dx,dz)||1;
+    var dx=(WANT.searching?WANT.lastX:P.x)-q.x;
+    var dz=(WANT.searching?WANT.lastZ:P.z)-q.z, d=Math.hypot(dx,dz)||1;
     if(d>85||!WANT.stars){WANT.cops.splice(i,1);continue;}
     if(q.down>0){q.down-=dt;continue;}
     if(d>1.15){

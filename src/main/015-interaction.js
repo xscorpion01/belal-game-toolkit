@@ -184,6 +184,7 @@ function interact(){
 }
 function enterCar(c){
   var stolen=(c.kind==='traffic');
+  if(c.police)takeCruiser(c);
   P.car=c;c.parked=false;c.v=0;c.kind='player';
   if(c.bike){c.fallen=false;c._fell=0;c.lean=0;}
   P.x=c.x;P.z=c.z;P.ry=c.yaw;

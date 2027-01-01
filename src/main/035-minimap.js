@@ -47,6 +47,23 @@ function drawLocalMap(){
     }
   }
   if(G.job)dot(G.job.x,G.job.z,7/sc,'#f9c857');
+  if(WANT.stars){
+    for(var i=0;i<WANT.police.length;i++){
+      var car=WANT.police[i];
+      if(car.dead||car.rb||car.kind!=='police')continue;
+      dot(car.x,car.z,7/sc,'#061420');
+      dot(car.x,car.z,5/sc,WANT.searching?'#69cdfb':'#ff5c73');
+    }
+    if(RB.on){
+      // Paint a striped barrier across both lanes, even at the small map scale.
+      var units=RB.on.cars,a=units[0],b=units[units.length-1];
+      if(a&&b){
+        var line=[[a.x,a.z],[b.x,b.z]];
+        path(line,14/sc,'#351620');path(line,10/sc,'#ff505a');
+        dot(a.x,a.z,3/sc,'#fff');dot(b.x,b.z,3/sc,'#fff');
+      }
+    }
+  }
   c.restore();
   c.save();c.translate(cx,cz);
   c.beginPath();c.moveTo(0,-17);c.lineTo(12,12);c.lineTo(0,7);c.lineTo(-12,12);c.closePath();

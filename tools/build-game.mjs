@@ -1,15 +1,13 @@
 #!/usr/bin/env node
-/* Builds game/index.html from src/.
-   Step 1 of the split: the inline game script is a real file now (src/main.js)
-   instead of a 16k-line string that had to be spliced with a script. The output
-   is byte-identical to what the game shipped before, so nothing on device changes.
+/* Builds game/index.html from src/index.html and the ordered parts in src/main/.
 
    Usage: node tools/build-game.mjs [--check]
    --check  build into memory and fail if game/index.html differs (CI / tests) */
 import fs from 'node:fs';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const template = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8');
 /* the game script is split along its section seams; the parts are concatenated in
    filename order, which reproduces the one script the page runs. */
@@ -19,8 +17,8 @@ if (!parts.length) { console.error('src/main has no .js parts'); process.exit(2)
 const main = parts.map((f) => fs.readFileSync(path.join(partsDir, f), 'utf8')).join('');
 const MARK = '<!--BUILD:MAIN_JS-->';
 
-if (!template.includes(MARK)) {
-  console.error('src/index.html has no ' + MARK + ' marker');
+if (template.split(MARK).length !== 2) {
+  console.error('src/index.html needs exactly one ' + MARK + ' marker');
   process.exit(2);
 }
 const out = template.split(MARK).join(main);

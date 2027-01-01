@@ -32,7 +32,7 @@ def run():
     gallery=Path(os.getenv('GALLERY',root/'assets/models/corniche/index.html'))
     page.goto(os.getenv('GALLERY_URL',url.rstrip('/').rsplit('/',1)[0]+'/assets/models/corniche/'))
     assert page.evaluate("!!view")
-    assert page.locator('#list button').count()==8
+    assert page.locator('#list button').count()==12
     for w,h in [(390,844),(568,320),(844,390)]:
         page.set_viewport_size(dict(width=w,height=h))
         page.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))')
@@ -42,7 +42,7 @@ def run():
             return r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight+1;
           })'''),(w,h)
         shot('pack' if w==844 else 'pack-'+str(w))
-    for i in range(8):
+    for i in range(12):
         page.locator('#list button').nth(i).tap()
         name=page.locator('#name').text_content()
         assert page.locator('#download').get_attribute('href')==name

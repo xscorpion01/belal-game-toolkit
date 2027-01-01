@@ -1,23 +1,91 @@
 /* ============================ wanted system ============================ */
 STR.ar.wanted='مطلوب';STR.en.wanted='Wanted';
-var WANT={heat:0,stars:0,quiet:0,police:[],cops:[],heli:null,blink:0};
+var WANT={heat:0,stars:0,quiet:0,police:[],cops:[],heli:null,blink:0,
+  searching:false,lastX:0,lastZ:0,sightT:0,seconds:0};
+var POLICE_QUIET=14,HEAT_DECAY=.55;
 function updStars(){
   var st=Math.min(5,Math.ceil(WANT.heat/2));
   if(st!==WANT.stars){WANT.stars=st;showStars();
-    if(!st&&typeof clearRoadblock==='function')clearRoadblock();
+    if(st<3&&typeof clearRoadblock==='function')clearRoadblock();
   }
 }
 function showStars(){
   var e=$('stars'); if(!e)return;
   if(!WANT.stars){e.classList.add('hide');return;}
   var s='';
-  for(var i=0;i<5;i++)s+='<b class="'+(i<WANT.stars?'on':'')+'">★</b>';
+  for(var i=0;i<5;i++)s+='<b aria-hidden="true" class="'+(i<WANT.stars?'on':'')+'">★</b>';
+  e.classList.toggle('searching',WANT.searching);
+  if(WANT.searching)s+='<span dir="ltr">'+WANT.seconds+'s</span>';
+  e.setAttribute('aria-label',WANT.searching?
+    local('بعيد عن نظر الشرطة، فاضل ','Out of sight, ')+WANT.seconds+local(' ثانية',' seconds left'):
+    t('wanted')+' '+WANT.stars+'/5');
   e.innerHTML=s; e.classList.remove('hide');
+}
+// The helicopter is visual support. Following the player at a fixed offset
+// must not count as an eyewitness forever. Ground units check the street.
+function policeCanSee(unit,range){
+  var dx=P.x-unit.x,dz=P.z-unit.z,d2=dx*dx+dz*dz;
+  if(d2>range*range)return false;
+  if(d2<9)return true;
+  var slices=Math.ceil(Math.sqrt(d2)/2);
+  for(var j=1;j<slices;j++){
+    var t0=j/slices;
+    if(blocked(unit.x+dx*t0,unit.z+dz*t0,.18))return false;
+  }
+  return true;
+}
+function pursuitSeen(){
+  if(INDOOR)return false;
+  for(var i=0;i<WANT.police.length;i++){
+    var c=WANT.police[i];
+    if(!c.dead&&c.kind==='police'&&policeCanSee(c,52))return true;
+  }
+  for(var k=0;k<WANT.cops.length;k++){
+    var q=WANT.cops[k];
+    if(!q.down&&policeCanSee(q,30))return true;
+  }
+  return false;
+}
+function startPursuit(){
+  WANT.quiet=0;WANT.sightT=0;
+  if(!INDOOR){WANT.lastX=P.x;WANT.lastZ=P.z;}
+  if(WANT.searching){
+    WANT.searching=false;WANT.seconds=0;
+    showStars();
+  }
+}
+function trackPursuit(dt){
+  WANT.quiet+=dt;
+  WANT.sightT-=dt;
+  if(WANT.sightT<=0){
+    WANT.sightT=.2;
+    var seen=pursuitSeen();
+    if(seen){
+      WANT.lastX=P.x;WANT.lastZ=P.z;
+      if(WANT.searching){WANT.searching=false;WANT.seconds=0;showStars();}
+    }else if(WANT.quiet>=4){
+      WANT.searching=true;
+    }
+  }
+  if(!WANT.searching)return;
+  if(WANT.quiet>POLICE_QUIET){
+    WANT.heat=Math.max(0,WANT.heat-dt*HEAT_DECAY);
+    updStars();
+    if(!WANT.stars){clearPolice();return;}
+  }
+  var seconds=Math.ceil(Math.max(0,POLICE_QUIET-WANT.quiet)+WANT.heat/HEAT_DECAY);
+  if(WANT.seconds!==seconds){WANT.seconds=seconds;showStars();}
 }
 function onChaos(a){
   WANT.heat=Math.min(10,(WANT.heat||0)+a);
-  WANT.quiet=0;
+  startPursuit();
   updStars();
+}
+function pursuitArea(x,z){
+  if(onWater(x,z))return false;
+  if(Math.abs(x)<=SPAN+26&&Math.abs(z)<=SPAN+26)return true;
+  if(freeMode&&x>SPAN+26&&x<SPAN+68&&Math.abs(z)<=SPAN+26)return true;
+  return inDesertZone(x,z);
 }
 function policeSpawnPoint(){
   /* close enough to arrive, and with a clear run at him: the old 55-95 m ring dropped the
@@ -28,7 +96,7 @@ function policeSpawnPoint(){
     if(blocked(x,z,2.2))continue;
     if(blocked((x+P.x)/2,(z+P.z)/2,1.9))continue;
     if(blocked((x*0.75+P.x*0.25),(z*0.75+P.z*0.25),1.9))continue;
-    if(Math.abs(x)>SPAN+20||Math.abs(z)>SPAN+20)continue;
+    if(!pursuitArea(x,z))continue;
     return {x:x,z:z,yaw:Math.atan2(P.x-x,P.z-z)};
   }
   return null;
@@ -39,13 +107,29 @@ function makePolice(){
          kind:'police',police:true,cruise:26,stuck:0,rev:0};
   cars.push(c);WANT.police.push(c);return c;
 }
+function takeCruiser(c){
+  // A car the player is driving must stop tracking and damaging its owner.
+  var i=WANT.police.indexOf(c);
+  if(i>=0)WANT.police.splice(i,1);
+  if(c.rb&&RB.on){
+    var j=RB.on.cars.indexOf(c);
+    if(j>=0)RB.on.cars.splice(j,1);
+    if(!RB.on.cars.length)clearRoadblock();
+  }
+  c.rb=false;c.police=false;
+}
 function clearPolice(){
   if(typeof clearRoadblock==='function')clearRoadblock();
-  RB.on=null;
+  RB.cool=0;
   for(var i=0;i<WANT.police.length;i++){
     var c=WANT.police[i];
-    if(c.dead)continue;
-    c.kind='parked';c.parked=true;c.v=0;c.police=false;
+    c.police=false;
+    if(c===P.car||c.kind==='player')continue;
+    if(c.dead||Math.hypot(c.x-P.x,c.z-P.z)>52){
+      var idx=cars.indexOf(c);
+      if(idx>=0)cars.splice(idx,1);
+    }else{c.kind='parked';c.parked=true;c.v=0;}
   }
   WANT.police.length=0;WANT.cops.length=0;WANT.heli=null;
+  WANT.spawnT=0;WANT.searching=false;WANT.sightT=0;WANT.seconds=0;
 }

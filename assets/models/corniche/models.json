@@ -46,5 +46,29 @@
     "tris": 912,
     "bytes": 72136,
     "size_xyz_m": "17.185x6.754x1.107"
+  },
+  {
+    "name": "mawg",
+    "tris": 2920,
+    "bytes": 210636,
+    "size_xyz_m": "2.613x1.387x4.98"
+  },
+  {
+    "name": "pylon",
+    "tris": 396,
+    "bytes": 31188,
+    "size_xyz_m": "20.95x27.121x3.45"
+  },
+  {
+    "name": "yacht",
+    "tris": 452,
+    "bytes": 34004,
+    "size_xyz_m": "4x6.32x13.758"
+  },
+  {
+    "name": "ferris",
+    "tris": 1752,
+    "bytes": 136052,
+    "size_xyz_m": "38.753x40.227x10.5"
   }
 ]

@@ -13,7 +13,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 out = Path(os.environ.get('SHOTS', 'screenshots'))
 out.mkdir(exist_ok=True)
-apk = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'releases/BelalGame-v109.apk'
+apk = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'releases/BelalGame-v110.apk'
 missing, errors = [], []
 
 

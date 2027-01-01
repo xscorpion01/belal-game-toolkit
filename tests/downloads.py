@@ -12,12 +12,12 @@ archives = root / 'releases/downloads'
 source = Path(sys.argv[1]) if len(sys.argv) > 1 else archives
 expected = {row.split()[1]: row.split()[0] for row in
             (archives / 'SHA256SUMS').read_text().splitlines()}
-web = 'BelalGame-v109-web.zip'
-models = 'Corniche-Models-v109.zip'
+web = 'BelalGame-v110-web.zip'
+models = 'Corniche-Models-v110.zip'
 assert set(expected) == {web, models}
 catalog = Path('assets/models/corniche')
 entries = json.loads((root / catalog / 'models.json').read_text())
-assert len(entries) == 8
+assert len(entries) == 12
 mesh_files = {catalog / (entry['name'] + '.glb') for entry in entries}
 
 def members(folder):
@@ -28,14 +28,15 @@ for name in (web, models):
     assert sha256(path.read_bytes()).hexdigest() == expected[name], name
     required = {Path('LICENSE')}
     if name == web:
-        required.update(members('game'), [Path('tools/offline.py'), Path('releases/README.md')])
-        command = [sys.executable, 'tools/offline.py']
+        required.update(members('game'), members('src'), [Path('tools/build-game.mjs'),
+                        Path('tools/offline.py'), Path('releases/README.md')])
+        commands = [['node', 'tools/build-game.mjs'], [sys.executable, 'tools/offline.py']]
     else:
         required.update(mesh_files, [catalog / file for file in ['models.json', 'README.md', 'index.html']],
                         [Path('game') / script for script in ['mesh.js', 'models.js', 'garage.js']],
                         [Path('tools/export-models.mjs')])
-        command = ['node', 'tools/export-models.mjs']
-    with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(path) as package:
+        commands = [['node', 'tools/export-models.mjs']]
+    with tempfile.TemporaryDirectory(prefix='بلال web ') as folder, zipfile.ZipFile(path) as package:
         items = package.namelist()
         assert package.testzip() is None and len(items) == len(set(items))
         assert set(items) == {p.as_posix() for p in required}, name
@@ -43,7 +44,8 @@ for name in (web, models):
         for p in required:
             assert package.read(p.as_posix()) == (root / p).read_bytes(), p
         package.extractall(folder)
-        subprocess.run(command, cwd=folder, check=True, stdout=subprocess.DEVNULL)
+        for command in commands:
+            subprocess.run(command, cwd=folder, check=True, stdout=subprocess.DEVNULL)
         for p in required:
             assert (Path(folder) / p).read_bytes() == (root / p).read_bytes(), p
         print(name, len(required), 'files, checksum, sources and standalone build OK')

@@ -2,7 +2,7 @@
    standalone model pack. No game state, services, loaders or timers required. */
 const BelalGarage = (() => {
   'use strict';
-  const names=['barq','coupe','taxi','balloon','arch','palm','lighthouse','sailboat'];
+  const names=['mawg','barq','coupe','taxi','yacht','ferris','pylon','balloon','arch','palm','lighthouse','sailboat'];
   const vs=`
     precision mediump float;
     attribute vec3 aPosition,aNormal,aColor;
@@ -103,7 +103,7 @@ const BelalGarage = (() => {
     function setup(id){
       if(!names.includes(id))throw Error('Unknown model');
       name=id;
-      const builders={barq,coupe,taxi,balloon,arch,palm,lighthouse,sailboat};
+      const builders={mawg,barq,coupe,taxi,yacht,ferris,pylon,balloon,arch,palm,lighthouse,sailboat};
       const mesh=new Mesh();
       builders[name](mesh);
       vertices=new Float32Array(mesh.vertices);
@@ -122,7 +122,8 @@ const BelalGarage = (() => {
       for(let i=0;i<vertices.length;i+=12){
         radius=Math.max(radius,Math.hypot(vertices[i]-center[0],vertices[i+2]-center[2]));
       }
-      yaw=name==='arch'?2.8:name==='palm'?.56:name==='balloon'?-.23:-.92;
+      yaw=name==='arch'?2.8:name==='palm'?.56:name==='balloon'?-.23:
+        name==='ferris'||name==='pylon'?-.42:-.92;
       elevation=half>radius?.092:.247;
     }
     function draw(){

@@ -13,7 +13,7 @@ var buildLabelsByStage=[
 
 function* worldSteps(){
   yield [0,0];
-  STATIC=new Buf(1650000*STRIDE);
+  STATIC=new BelalCityGeometry(Buf,STRIDE,BelalModels);
   priceIndex();
   buildRooms();
   yield [1,0];
@@ -22,10 +22,12 @@ function* worldSteps(){
   for(var part of buildDesert())yield [2,part*.91];
   if(freeMode)BelalCoast.build(STATIC,BelalModels,addBox,addCol,TEXID);
   yield [3,0];
-  STATIC.upload(staticBuf);
-  yield [4,0];
-  var index=BelalMobile.cityIndexSteps(gl,STATIC,STRIDE),next=index.next();
-  while(!next.done){yield [4,next.value];next=index.next();}
+  var index=BelalMobile.cityIndexSteps(gl,STATIC,STRIDE,staticBuf),next=index.next();
+  while(!next.done){
+    var f=next.value;
+    yield f<.8?[3,f/.8]:[4,(f-.8)/.2];
+    next=index.next();
+  }
   cityTiles=next.value;
   yield [5,0];
   buildJobs();
@@ -46,7 +48,10 @@ function loadingStep(stage,part){
     $('buildCount').textContent=(stage+1)+' / '+buildLabelsByStage.length;
   }
   track.firstElementChild.style.transform='scaleX('+((stage+part)/buildLabelsByStage.length)+')';
-  track.setAttribute('aria-valuenow',(stage+part).toFixed(2));
+  // Rounding 99.7% of the current stage up to the next stage makes
+  // successive labels share one progress value. Only advance on entry.
+  var complete=Math.min(99,Math.floor(part*100));
+  track.setAttribute('aria-valuenow',(stage+complete/100).toFixed(2));
 }
 
 async function buildWorld(){
@@ -156,7 +161,7 @@ function launchLabels(){
   $('brand').innerHTML=local('شوارع <strong>بلال</strong>','Belal <strong>Streets</strong>');
   $('storyPlay').textContent=saved?local('كمّل القصة','Continue story'):local('ابدأ القصة','Story mode');
   $('roamText').textContent=local('جولة حرة','Free drive');
-  $('rallyText').textContent=local('رالي الأهرامات','Pyramid rally');
+  $('rallyText').textContent=local('الرالي وضد الساعة','Rally & time trial');
   $('qualityText').textContent=qualityName();
   $('quality').setAttribute('aria-label',local('تغيير جودة الرسومات','Change graphics')+' · '+qualityName());
 }
@@ -181,7 +186,7 @@ $('rallyBtn').addEventListener('click',function(){
   }catch(e){}
   quickSlot=data&&typeof data==='object'&&!Array.isArray(data)?data:{gift:1};
   rallyTable=BelalRally.records(quickSlot.rally);
-  useBarq=!!quickSlot.barq&&unlockedBarq();
+  selectedCar=BelalRally.selected(quickSlot,rallyTable);
   document.body.classList.add('chooseRally');
   rallyMenu();
 });
@@ -251,7 +256,7 @@ function spawnCoupe(){
   cars.push(playerCoupe);
   enterCar(playerCoupe);
   P.y=groundY(pos.x,pos.z);
-  cam.init=false;cam.yaw=Math.PI;cam.pitch=.28;switchVehicle(useBarq);
+  cam.init=false;cam.yaw=Math.PI;cam.pitch=.28;switchVehicle(selectedCar);
   toast(local('اسحب البنزين لفوق · اختار R للرجوع','Slide gas up · Select R to reverse'));
 }
 function mobileHud(dt){
@@ -390,15 +395,28 @@ function sprintTick(dt){
 // therefore be continued even when entering a race from the title screen.
 var rally=null, rallyView=null, quickSlot=null, autoGas=true, rallyTank=1;
 var quickPaint=1;
-var rallyTable=BelalRally.records(),useBarq=false;
-try{autoGas=localStorage.getItem('belalCity.autoGas')!=='0';}catch(e){}
-function unlockedBarq(){return rallyTable.some(function(r){return r.best>0;});}
-function switchVehicle(truck){
-  useBarq=!!truck&&unlockedBarq();
+var rallyTable=BelalRally.records(),selectedCar='coupe',raceCamera=0,soloRace=false;
+try{
+  autoGas=localStorage.getItem('belalCity.autoGas')!=='0';
+  var savedCamera=Number(localStorage.getItem('belalCity.raceCamera'));
+  if(savedCamera===1||savedCamera===2)raceCamera=savedCamera;
+}catch(e){}
+function changeRaceCamera(){
+  if(!rally||rally.done||!elOverlay.classList.contains('hide'))return;
+  raceCamera=(raceCamera+1)%3;
+  rally.camera=raceCamera;
+  BelalRaceUI.camera(local,raceCamera);
+  try{localStorage.setItem('belalCity.raceCamera',String(raceCamera));}catch(e){}
+}
+$('rCamera').onclick=changeRaceCamera;
+function unlockedBarq(){return BelalRally.unlocked('barq',rallyTable);}
+function switchVehicle(id){
+  selectedCar=BelalRally.unlocked(id,rallyTable)?id:'coupe';
   if(!playerCoupe)return;
-  playerCoupe.truck=useBarq;
-  playerCoupe.variant=useBarq?'suv':'sport';
-  cam.dist=useBarq?9.2:8.2;
+  playerCoupe.vehicle=selectedCar;
+  playerCoupe.truck=selectedCar==='barq';
+  playerCoupe.variant=playerCoupe.truck?'suv':'sport';
+  cam.dist=playerCoupe.truck?9.2:8.2;
   cam.init=false;
 }
 function motorLabel(){
@@ -428,17 +446,25 @@ function rallyOptions(){
 function rallyMenu(){
   if((!freeMode&&!quickSlot)||sprint||rally)return;
   releaseControls();
-  openOverlay(BelalRaceUI.picker(local,rallyTable,autoGas));
+  var times=soloRace?BelalRally.tracks.map(function(track,id){
+    return BelalTrial.load({id:id,length:track.length});
+  }):[];
+  openOverlay(BelalRaceUI.picker(local,rallyTable,autoGas,selectedCar,soloRace,times));
   elOvCard.scrollTop=0;
+  $('gridRace').onclick=function(){if(soloRace){soloRace=false;rallyMenu();}};
+  $('gridTrial').onclick=function(){if(!soloRace){soloRace=true;rallyMenu();}};
+  garageAction($('pickCar'),function(){openGarage(true);});
   $('leaveRace').onclick=function(){
     closeOverlay();
     if(!built){
-      quickSlot=null;useBarq=false;rallyTable=BelalRally.records();
+      if(started){started=false;location.reload();return;}
+      quickSlot=null;selectedCar='coupe';rallyTable=BelalRally.records();
       document.body.classList.remove('chooseRally');
     }
   };
-  $('route0').onclick=function(){beginRally(0);};
-  $('route1').onclick=function(){beginRally(1);};
+  BelalRally.tracks.forEach(function(track,i){
+    $('route'+i).onclick=function(){beginRally(i);};
+  });
   rallyOptions();
 }
 function beginRally(id){
@@ -452,7 +478,10 @@ function beginRally(id){
   }
   releaseControls();
   if(!rally)rallyTank=NIT.tank;
-  rally=BelalRally.start(id);
+  rally=BelalRally.start(id,selectedCar,soloRace);
+  rally.camera=raceCamera;
+  if(soloRace)rally.trial=BelalTrial.begin(rally,BelalTrial.load(rally.path));
+  BelalRaceUI.init(local,rally);
   try{
     if(!rallyView)rallyView=BelalRallyView.create(gl,rally.path,BelalModels,Buf,m4persp,m4look,m4mul);
     setDriveUI(true);
@@ -471,7 +500,7 @@ function beginRally(id){
     toast(local('تعذّر تحميل مسار الرالي','Could not load the rally track'));
   }
 }
-function leaveRally(){
+function leaveRally(choose){
   releaseControls();
   if(rallyView)rallyView.dispose();
   rally=rallyView=null;
@@ -482,6 +511,12 @@ function leaveRally(){
   closeOverlay();
   setDriveUI(!!P.car);
   BelalMotor.quiet();
+  if(choose===true){
+    // Keep the existing animation loop paused on the picker, without
+    // allocating city buffers or retaining the previous track's buffers.
+    if(built){applyLang();gearSet(GEAR);resize();cam.init=false;hudTimer=0;mobileHud(0);}
+    rallyMenu();return;
+  }
   if(!built){
     started=false;
     startGame(true);
@@ -496,14 +531,18 @@ function raceResume(){
   closeOverlay();
   last=lastFrame=performance.now();
 }
+function raceActions(){
+  $('repeatRace').onclick=function(){beginRally(rally.path.id);};
+  $('changeRace').onclick=function(){leaveRally(true);};
+  $('returnCity').onclick=function(){leaveRally(false);};
+}
 function racePause(){
   if(!rally||rally.done)return;
   releaseControls();
   openOverlay(BelalRaceUI.pause(local,rally,autoGas));
   elOvCard.scrollTop=0;
   $('resumeRace').onclick=raceResume;
-  $('repeatRace').onclick=function(){beginRally(rally.path.id);};
-  $('returnCity').onclick=leaveRally;
+  raceActions();
   rallyOptions();
 }
 function rallyFrame(dt){
@@ -517,37 +556,71 @@ function rallyFrame(dt){
   });
   NIT.tank=rally.fuel;
   var accel=braking||rally.count?0:autoGas?1:Math.max(IN.gas,vec[0],0);
-  BelalMotor.step(AC,rally.player.v,accel,rally.slip||braking,rally.push,true);
+  BelalMotor.step(AC,rally.player.v,accel,rally.slip||braking,rally.push,rally.player.vehicle==='barq');
   if(BelalMotor.enabled&&rally.flash>previousImpact&&rally.flash>.1)crashSfx(.31);
-  $('thrTxt').textContent=autoGas?local('تلقائي','Auto'):local('بنزين','Gas');
+  var label=autoGas?local('تلقائي','Auto'):local('بنزين','Gas');
+  if($('thrTxt').textContent!==label)$('thrTxt').textContent=label;
+  if(rally.trial)rally.trial.update();
   rallyView.draw(rally,playerCoupe?playerCoupe.paint:quickPaint,dt);
   BelalRaceUI.dashboard(local,rally);
   if(rally.done){
-    var payout=BelalRally.claim(rally,rallyTable);
-    rallyTable=payout.table;
-    G.money+=payout.reward;updMoney();
-    if(payout.unlock){
-      switchVehicle(true);
-      if(!built)try{localStorage.setItem('belalCity.paint',String(quickPaint));}catch(e){}
+    if(rally.trial){
+      var prize=rally.trial.finish();
+      var stored=!prize.record||BelalTrial.store(prize.saved);
+      openOverlay(BelalRaceUI.trialResult(local,rally,prize,stored));
+    }else{
+      var payout=BelalRally.claim(rally,rallyTable);
+      rallyTable=payout.table;
+      G.money+=payout.reward;updMoney();
+      if(payout.unlock||payout.unlockGT){
+        switchVehicle(payout.unlockGT?'mawg':'barq');
+        if(!built)try{localStorage.setItem('belalCity.paint',String(quickPaint));}catch(e){}
+      }
+      save();
+      openOverlay(BelalRaceUI.result(local,rally,payout));
     }
-    save();
     releaseControls();
-    openOverlay(BelalRaceUI.result(local,rally,payout));
     elOvCard.scrollTop=0;
-    $('repeatRace').onclick=function(){beginRally(rally.path.id);};
-    $('returnCity').onclick=leaveRally;
+    raceActions();
   }
 }
 
-var garageViewer=null,garageTruck=false,garagePaint=0;
+// On a rapid return from the 3D canvas Chrome can suppress the compatibility
+// click, even after delivering a complete tap on the menu. Accept a stationary
+// one-finger tap once. Leave scroll gestures and keyboard/mouse clicks native.
+function garageAction(btn,action){
+  var start=null;
+  btn.onclick=action;
+  btn.ontouchstart=function(e){start=e.touches.length===1?e.touches[0]:null;};
+  function moved(touch){
+    return !start||!touch||touch.identifier!==start.identifier||
+      Math.hypot(touch.clientX-start.clientX,touch.clientY-start.clientY)>10;
+  }
+  btn.ontouchmove=function(e){
+    if(e.touches.length!==1||moved(e.touches[0]))start=null;
+  };
+  btn.ontouchcancel=function(){start=null;};
+  btn.ontouchend=function(e){
+    var tap=!e.touches.length&&!moved(e.changedTouches[0]);
+    start=null;
+    if(!tap||!e.cancelable)return;
+    e.preventDefault();action();
+  };
+}
+var garageViewer=null,garageCar='coupe',garagePaint=0,garagePicker=false;
 function garagePreview(){
-  var name=garageTruck?'barq':'coupe',locked=garageTruck&&!unlockedBarq();
-  $('gTitle').textContent=garageTruck?local('برق 4×4','Barq 4×4'):local('كوبيه الكورنيش','Corniche coupé');
-  $('gCoupe').setAttribute('aria-pressed',String(!garageTruck));
-  $('gTruck').setAttribute('aria-pressed',String(garageTruck));
-  $('gApply').textContent=locked?local('افتحها في الرالي','Race to unlock'):local('اركب العربية','Drive this car');
-  $('gHint').textContent=locked?local('كمّل أي سباق عشان تفتح برق','Finish a rally to unlock Barq'):
-    local('اسحب عشان تلف العربية','Drag the car to rotate');
+  var name=garageCar,locked=!BelalRally.unlocked(name,rallyTable);
+  $('gTitle').textContent=name==='coupe'?local('كوبيه الكورنيش','Corniche coupé'):BelalRaceUI.carName(local,name);
+  $('gCoupe').setAttribute('aria-pressed',String(name==='coupe'));
+  $('gTruck').setAttribute('aria-pressed',String(name==='barq'));
+  $('gGT').setAttribute('aria-pressed',String(name==='mawg'));
+  $('gApply').textContent=locked?local('افتحها في الرالي','Race to unlock'):
+    garagePicker?local('اختار للسباق','Select car'):local('اركب العربية','Drive this car');
+  var count=rallyTable.filter(function(row){return row.best;}).length;
+  $('gHint').textContent=locked?(name==='barq'?local('كمّل أي سباق عشان تفتح برق','Finish a rally to unlock Barq'):
+      local('كمّل مسارات الرالي','Complete rally courses')+' · '+count+' / 3'):
+    (name==='barq'?local('انطلاقة قوية','Quick start'):name==='mawg'?local('سرعة أعلى','High top speed'):local('لفّات أسهل','Agile steering'))+
+      ' · '+local('اسحب عشان تلف العربية','Drag to rotate');
   $('gPaint').querySelectorAll('button').forEach(function(b,i){
     b.setAttribute('aria-pressed',String(garagePaint===i));
   });
@@ -559,25 +632,39 @@ function hideGarage(returnToMenu){
   else closeOverlay();
   last=lastFrame=performance.now();
 }
-function openGarage(){
-  if(!playerCoupe||P.car!==playerCoupe||sprint||rally)return;
+function openGarage(picker){
+  garagePicker=picker===true;
+  if((!garagePicker&&(!playerCoupe||P.car!==playerCoupe))||sprint||rally)return;
   // Preserve the pause menu and scroll position when previewing a car.
   elOverlay.classList.add('hide');releaseControls();BelalMotor.quiet();
   $('showroom').classList.remove('hide');
-  garageTruck=useBarq;garagePaint=playerCoupe.paint||0;
+  garageCar=selectedCar;garagePaint=playerCoupe?playerCoupe.paint||0:quickPaint;
   $('gBack').textContent=local('رجوع','Back');
   $('gTruck').textContent=local('برق 4×4','Barq 4×4');
   $('gCoupe').textContent=local('كوبيه','Coupé');
+  $('gGT').textContent=local('موج GT','Mawg GT');
   $('gCaption').textContent=local('جراج بلال','Garage');
-  $('gBack').onclick=function(){hideGarage(true);};
-  $('gTruck').onclick=function(){garageTruck=true;garagePreview();};
-  $('gCoupe').onclick=function(){garageTruck=false;garagePreview();};
+  garageAction($('gBack'),function(){hideGarage(true);});
+  $('gTruck').onclick=function(){garageCar='barq';garagePreview();};
+  $('gCoupe').onclick=function(){garageCar='coupe';garagePreview();};
+  $('gGT').onclick=function(){garageCar='mawg';garagePreview();};
   $('gLeft').onclick=function(){garageViewer.turn(-.54);};
   $('gRight').onclick=function(){garageViewer.turn(.54);};
   $('gApply').onclick=function(){
     hideGarage();
-    if(garageTruck&&!unlockedBarq()){rallyMenu();return;}
-    paintCoupe(garagePaint);switchVehicle(garageTruck);save();
+    if(!BelalRally.unlocked(garageCar,rallyTable)){soloRace=false;rallyMenu();return;}
+    switchVehicle(garageCar);
+    if(built){
+      paintCoupe(garagePaint);save();
+    }else if(quickSlot){
+      quickPaint=garagePaint;
+      quickSlot.vehicle=selectedCar;quickSlot.barq=selectedCar==='barq';
+      try{
+        localStorage.setItem('belalCity.paint',String(quickPaint));
+        localStorage.setItem(FREE_KEY,JSON.stringify(quickSlot));
+      }catch(e){}
+    }
+    if(garagePicker)rallyMenu();
   };
   $('gPaint').textContent='';
   BelalModels.paints.forEach(function(p,i){
@@ -609,9 +696,9 @@ function mobileMenu(){
     text+='</div>';
   }
   text+='<button class="big" id="mResume">'+local('كمّل اللعب','Resume')+'</button>';
-  if(freeMode&&!sprint)text+='<button class="big" id="mRally">'+local('رالي الأهرامات','Pyramid rally')+'</button>';
+  if(freeMode&&!sprint)text+='<button class="big" id="mRally">'+local('الرالي وضد الساعة','Rally & time trial')+'</button>';
   if(freeMode&&P.car===playerCoupe&&P.car&&!sprint&&unlockedBarq())
-    text+='<button class="big" id="mTruck">'+(useBarq?local('اركب الكوبيه','Switch to coupe'):local('اركب برق 4×4','Drive Barq 4×4'))+'</button>';
+    text+='<button class="big" id="mTruck">'+(selectedCar==='barq'?local('اركب الكوبيه','Switch to coupe'):local('اركب برق 4×4','Drive Barq 4×4'))+'</button>';
   if(freeMode&&P.car===playerCoupe&&P.car&&!DRV.on)text+='<button class="big" id="mRace">'+(sprint?local('اخرج من التحدّي','Exit sprint'):local('تحدّي الكورنيش','Corniche sprint'))+'</button>';
   if(lastPending())text+='<button class="big" id="mLast">'+local('آخر مشوار','Last ride')+'</button>';
   if((freeMode||storyGate()||(lastPending()&&lastRide.phase==='waiting'))&&!sprint)text+='<button class="big blue" id="mRide">'+(DRV.on?local('إلغاء الشغل','Stop driving jobs'):local('طلب مشوار','Find a fare'))+'</button>';
@@ -631,10 +718,10 @@ function wireMenu(){
   $('mHome').onclick=function(){save();location.reload();};
   if($('mRace'))$('mRace').onclick=raceMenu;
   if($('mRally'))$('mRally').onclick=rallyMenu;
-  if($('mTruck'))$('mTruck').onclick=function(){switchVehicle(!useBarq);save();closeOverlay();};
+  if($('mTruck'))$('mTruck').onclick=function(){switchVehicle(selectedCar==='barq'?'coupe':'barq');save();closeOverlay();};
   if($('mLast'))$('mLast').onclick=function(){closeOverlay();lastPrompt();};
   if($('mRide'))$('mRide').onclick=function(){closeOverlay();drvToggle();};
-  if($('mGarage'))$('mGarage').onclick=openGarage;
+  if($('mGarage'))garageAction($('mGarage'),openGarage);
   if($('garage'))$('garage').onclick=function(e){
     if(!e.target.hasAttribute('data-paint'))return;
     paintCoupe(+e.target.getAttribute('data-paint'));closeOverlay();
@@ -672,7 +759,7 @@ $('menuBtn').addEventListener('click',function(){
   $('mReset').onclick=function(){
     if(sprint)return;
     var note=freeMode?
-      local('هتبدأ الجولة الحرة من الأول وهتمسح أفضل وقت. حفظ القصة هيفضل زي ما هو.','Reset free drive and its best time? Your story save will stay intact.'):
+      local('هتمسح الجولة الحرة ونتايج الرالي وتسجيلات ضد الساعة. حفظ القصة هيفضل زي ما هو.','Reset free drive, rally scores and time trial ghosts? Your story save will stay intact.'):
       local('هتبدأ القصة من الأول وهتفقد تقدمك فيها. حفظ الجولة الحرة هيفضل زي ما هو.','Reset all story progress? Your free drive save will stay intact.');
     openOverlay('<section class="rideOffer" data-pause><h2>'+t('reset')+'</h2><p>'+note+'</p>'+
       '<div class="choices"><button class="big" id="resetCancel">'+local('رجوع','Back')+'</button>'+
@@ -682,7 +769,10 @@ $('menuBtn').addEventListener('click',function(){
       try{
         // The explicit fresh slot prevents re-importing a legacy save after a reset.
         localStorage.setItem(SAVE_KEY,JSON.stringify({fresh:true,gift:1,money:START_MONEY,items:{}}));
-        if(freeMode)localStorage.removeItem(BEST_KEY);
+        if(freeMode){
+          localStorage.removeItem(BEST_KEY);
+          BelalRally.tracks.forEach(function(_,i){localStorage.removeItem(BelalTrial.key(i));});
+        }
       }catch(error){toast(local('تعذّر حفظ التغيير','Could not save the change'));return;}
       started=false;location.reload();
     };
@@ -737,10 +827,11 @@ window.GTA={
       }}
     return {total:colliders.length,bad:bad.length,centreInRoad:cen,deepOver4:deep,maxDepth:+maxd.toFixed(2),sample:bad.slice(0,12)};},
   trees:function(){return trees.slice(0,40);},
-  wantedSet:function(n){WANT.heat=Math.max(0,Math.min(10,n));WANT.quiet=0;updStars();return WANT.stars;},
+  wantedSet:function(n){WANT.heat=Math.max(0,Math.min(10,n));startPursuit();updStars();if(!WANT.stars)clearPolice();return WANT.stars;},
   roadblock:function(){return RB.on?{x:RB.on.x,z:RB.on.z,cars:RB.on.cars.length,cops:WANT.cops.length}:null;},
   roadblockSpawn:function(){RB.cool=0;return spawnRoadblock()?{x:RB.on.x,z:RB.on.z,cars:RB.on.cars.length}:null;},
   policeState:function(){return {stars:WANT.stars,heat:Math.round(WANT.heat*10)/10,
+    searching:WANT.searching,seconds:WANT.seconds,
     police:WANT.police.map(function(c){return {x:Math.round(c.x),z:Math.round(c.z),v:Math.round(c.v),yaw:Math.round(c.yaw*100)/100,dead:!!c.dead,rel:!!c.released};}),
     cops:WANT.cops.map(function(q){return {x:Math.round(q.x),z:Math.round(q.z),down:Math.round((q.down||0)*10)/10};}),
     heli:WANT.heli?{x:Math.round(WANT.heli.x),z:Math.round(WANT.heli.z)}:null};},
@@ -835,7 +926,9 @@ window.GTA={
     return {on:QP.on,id:QP.id,i:QP.i,speaker:L?L.s:null,line:L?L.ar:null,seen:JSON.stringify(G.seen||{}),
       camY:+cam.ey.toFixed(1)};},
   qpSkip:function(){if(!QP.on)return 0;qpLine(QP.i+1);return QP.i;},
-  worldStats:function(){return {verts:Math.round(STATIC.n/STRIDE),capVerts:Math.round(STATIC.a.length/STRIDE),
+  cityMemory:function(){return {commands:STATIC.count,commandBytes:STATIC.bytes,
+    scratchBytes:STATIC.batchSize*4,vertexBytes:STATIC.n*4};},
+  worldStats:function(){return {verts:Math.round(STATIC.n/STRIDE),capVerts:Math.round(STATIC.n/STRIDE),
     cols:colliders.length,shops:shops.length,houses:houses.length,jobs:jobs.length,peds:peds.length,cars:cars.length,
     lbls:lbls.length,span:SPAN,sp:SP,blocks:GRID*GRID,staticMB:+(STATIC.n*4/1048576).toFixed(2)};},
   superNow:function(){var o={rides:SUPER_RIDES,story:STORY_FIRED};
@@ -1026,32 +1119,39 @@ window.GTA={
     /* walk the static vertex buffer and list the boxes whose first vertex is near a point, so
        "is this geometry actually in the buffer" is a measurement and not a guess */
     var S=(typeof STRIDE!=='undefined')?STRIDE:0; if(!S)return null;
-    var per=36*S, a=STATIC.a, n=STATIC.n, out=[];
-    for(var o=0;o+per<=n;o+=per){
-      var px=a[o], py=a[o+1], pz=a[o+2];
-      if(Math.abs(px-cx)<r&&Math.abs(pz-cz)<r){
-        out.push({x:+px.toFixed(1),y:+py.toFixed(1),z:+pz.toFixed(1),
-                  col:[+a[o+6].toFixed(2),+a[o+7].toFixed(2),+a[o+8].toFixed(2)]});
-        if(out.length>=10)break;
+    var per=36*S, n=STATIC.n, out=[];
+    for(var page of STATIC.batches(QP_HID)){
+      var a=page.a;
+      for(var o=(per-page.first%per)%per;o<page.n&&page.first+o+per<=n;o+=per){
+        var px=a[o], py=a[o+1], pz=a[o+2];
+        if(Math.abs(px-cx)<r&&Math.abs(pz-cz)<r){
+          out.push({x:+px.toFixed(1),y:+py.toFixed(1),z:+pz.toFixed(1),
+                    col:[+a[o+6].toFixed(2),+a[o+7].toFixed(2),+a[o+8].toFixed(2)]});
+          if(out.length>=10)break;
+        }
       }
+      if(out.length>=10)break;
     }
     return {stride:S,boxes:Math.floor(n/per),near:out.length,sample:out};
   },
   staticRegion:function(x0,x1,z0,z1){
-    var S=STRIDE, a=STATIC.a, n=STATIC.n, cnt=0, minY=1e9, maxY=-1e9, cols={}, texs={};
+    var S=STRIDE, cnt=0, minY=1e9, maxY=-1e9, cols={}, texs={};
     var xr=[1e9,-1e9], zr=[1e9,-1e9], maxAt=null, fac=[];
-    for(var i=0;i+S<=n;i+=S){
-      var vx=a[i], vy=a[i+1], vz=a[i+2];
-      if(vx<x0||vx>x1||vz<z0||vz>z1)continue;
-      cnt++;
-      if(vy<minY)minY=vy;
-      if(vy>maxY){maxY=vy;maxAt={x:+vx.toFixed(1),y:+vy.toFixed(1),z:+vz.toFixed(1)};}
-      if(vx<xr[0])xr[0]=vx; if(vx>xr[1])xr[1]=vx;
-      if(vz<zr[0])zr[0]=vz; if(vz>zr[1])zr[1]=vz;
-      var c=a[i+6].toFixed(2)+'/'+a[i+7].toFixed(2)+'/'+a[i+8].toFixed(2);
-      cols[c]=(cols[c]||0)+1;
-      var e=Math.round(a[i+9]/8); texs[e]=(texs[e]||0)+1;
-      if((e===13||e===14)&&fac.length<24&&vy>8)fac.push([+vx.toFixed(0),+vy.toFixed(0),+vz.toFixed(0)]);
+    for(var page of STATIC.batches(QP_HID)){
+      var a=page.a;
+      for(var i=0;i+S<=page.n;i+=S){
+        var vx=a[i], vy=a[i+1], vz=a[i+2];
+        if(vx<x0||vx>x1||vz<z0||vz>z1)continue;
+        cnt++;
+        if(vy<minY)minY=vy;
+        if(vy>maxY){maxY=vy;maxAt={x:+vx.toFixed(1),y:+vy.toFixed(1),z:+vz.toFixed(1)};}
+        if(vx<xr[0])xr[0]=vx; if(vx>xr[1])xr[1]=vx;
+        if(vz<zr[0])zr[0]=vz; if(vz>zr[1])zr[1]=vz;
+        var c=a[i+6].toFixed(2)+'/'+a[i+7].toFixed(2)+'/'+a[i+8].toFixed(2);
+        cols[c]=(cols[c]||0)+1;
+        var e=Math.round(a[i+9]/8); texs[e]=(texs[e]||0)+1;
+        if((e===13||e===14)&&fac.length<24&&vy>8)fac.push([+vx.toFixed(0),+vy.toFixed(0),+vz.toFixed(0)]);
+      }
     }
     var ca=[];for(var k in cols)ca.push([k,cols[k]]);ca.sort(function(p,q){return q[1]-p[1];});
     return {cnt:cnt,minY:+minY.toFixed(2),maxY:+maxY.toFixed(2),maxAt:maxAt,
@@ -1181,7 +1281,7 @@ var _coreUpdateCar=updateCar; updateCar=function(dt){
   }
   window.addEventListener('keydown',function(e){if(!rally&&(e.key==='f'||e.key==='F'))doAttack();});
 })();
-console.log('Belal Streets v109 ready');
+console.log('Belal Streets v110 ready');
 /* ---- Android system back / Escape -------------------------------------------------------
    The APK's onBackPressed calls window.GTABack(): true means it closed something and the
    activity stays, false means nothing was open and the activity may finish. history.pushState

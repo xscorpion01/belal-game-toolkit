@@ -13,22 +13,42 @@ import sys
 from playwright.sync_api import sync_playwright
 
 releases = Path(__file__).resolve().parents[1] / 'releases'
-current = Path(sys.argv[1]) if len(sys.argv) > 1 else releases / 'BelalGame-v109.apk'
+current = Path(sys.argv[1]) if len(sys.argv) > 1 else releases / 'BelalGame-v110.apk'
 out = Path(os.environ.get('SHOTS', 'screenshots'))
 out.mkdir(exist_ok=True)
 
 gpu = """
 const uploads = [];
 const originalUpload = WebGLRenderingContext.prototype.bufferData;
+const originalSub = WebGLRenderingContext.prototype.bufferSubData;
+let city=null, received=0;
+window.chunks = [];
+function digest(target, data) {
+    uploads.push(crypto.subtle.digest('SHA-256', data).then(buf=>[
+        target, data.byteLength,
+        Array.from(new Uint8Array(buf), b=>b.toString(16).padStart(2,'0')).join('')
+    ]));
+}
 WebGLRenderingContext.prototype.bufferData = function(target, data, usage) {
-    if (data && ((target===this.ARRAY_BUFFER && data.byteLength > 32*1024*1024)
+    if (target===this.ARRAY_BUFFER && typeof data==='number' && data>32*1024*1024) {
+        // Only the test harness reconstructs the complete byte stream.
+        city = new Uint8Array(data);
+        received = 0;
+    } else if (data && ((target===this.ARRAY_BUFFER && data.byteLength > 32*1024*1024)
       || (target===this.ELEMENT_ARRAY_BUFFER && data.byteLength > 5*1024*1024))) {
-        uploads.push(crypto.subtle.digest('SHA-256', data).then(buf=>[
-            target, data.byteLength,
-            Array.from(new Uint8Array(buf), b=>b.toString(16).padStart(2,'0')).join('')
-        ]));
+        digest(target, data);
     }
     return originalUpload.apply(this, arguments);
+};
+WebGLRenderingContext.prototype.bufferSubData = function(target, offset, data) {
+    if (city && target===this.ARRAY_BUFFER) {
+        if(offset!==received) throw Error('Non-contiguous city upload');
+        city.set(new Uint8Array(data.buffer,data.byteOffset,data.byteLength),offset);
+        chunks.push(data.byteLength);
+        received+=data.byteLength;
+        if(received===city.byteLength){digest(target,city);city=null;}
+    }
+    return originalSub.apply(this, arguments);
 };
 window.uploads = uploads;
 """
@@ -102,12 +122,22 @@ def inspect(browser, apk, staged):
             print('GPU inputs', data, flush=True)
             assert len(data) == 2
             assert [row[1] for row in data] == [stats['verts'] * 40, stats['verts'] * 4]
+            capacity = stats.pop('capVerts')
+            assert capacity >= stats['verts']
             if staged:
+                mem = page.evaluate('GTA.cityMemory()')
+                sizes = page.evaluate('window.chunks')
+                print('Batch count', len(sizes), 'geometry storage', mem, flush=True)
+                assert capacity == stats['verts']
+                assert mem['vertexBytes'] == stats['verts'] * 40 == sum(sizes)
+                assert 1 < len(sizes) and max(sizes) <= mem['scratchBytes'] <= 1200000
+                assert mem['commandBytes'] + mem['scratchBytes'] < mem['vertexBytes'] / 4
                 assert not page.evaluate('window.seedLeaked')
                 assert all(p['visible'] and not p['enabled'] and p['label'] for p in phases), phases
                 values = [p['value'] for p in phases]
                 assert values == sorted(values) and values[0] == 0 and values[-1] == 5
-                assert len(set(p['label'] for p in phases)) == 6
+                assert len(set(p['label'] for p in phases)) == 6, phases
+                assert all(int(p['value'])+1 == int(p['count'][0]) for p in phases), phases
                 assert list(dict.fromkeys(p['count'] for p in phases)) == [
                     str(i) + ' / 6' for i in range(1, 7)]
                 assert page.is_hidden('#buildInfo')
@@ -128,7 +158,7 @@ with sync_playwright() as pw:
         args.append('--js-flags=--jitless')
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=args)
     try:
-        old = inspect(browser, releases / 'BelalGame-v108.apk', False)
+        old = inspect(browser, releases / 'BelalGame-v109.apk', False)
         new = inspect(browser, current, True)
         assert old == new, (old, new)
         print('Six phases, isolated RNG, identical world counts, geometry and draw indices OK')

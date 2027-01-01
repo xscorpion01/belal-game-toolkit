@@ -429,26 +429,24 @@ function render(){
    puts it back. buildings are left to the camera clearance test, ground plates are left alone so
    the pavement does not open a hole. */
 var QP_HID=[], QP_SWEEP={n:0,list:[]};
-function uploadChangedBoxes(){
+function uploadChangedBoxes(restore){
   gl.bindBuffer(gl.ARRAY_BUFFER,staticBuf);
   for(var i=0;i<QP_HID.length;i++){
     var h=QP_HID[i];
-    gl.bufferSubData(gl.ARRAY_BUFFER,h.s0*4,STATIC.a.subarray(h.s0,h.s0+h.a.length));
+    gl.bufferSubData(gl.ARRAY_BUFFER,h.s0*4,restore?h.a:h.hidden);
   }
   SHADOW.cx=1e9;
 }
 function qpStaticRestore(){
   if(!QP_HID.length)return;
-  var a=STATIC.a;
-  for(var i=0;i<QP_HID.length;i++){var h=QP_HID[i];a.set(h.a,h.s0);}
-  uploadChangedBoxes();
+  uploadChangedBoxes(true);
   QP_HID.length=0;
 }
 function qpStaticSweep(cx,cz,R,cx2,cz2){
   qpStaticRestore();
   QP_SWEEP={n:0,list:[]};
   if(typeof BOXES==='undefined'||!BOXES.length)return 0;
-  var a=STATIC.a,S=STRIDE,n=0;
+  var S=STRIDE,n=0;
   for(var i=0;i<BOXES.length;i++){
     var b=BOXES[i];
     /* a box built from a NaN coordinate is not geometry anywhere: without this guard every one of
@@ -471,14 +469,15 @@ function qpStaticSweep(cx,cz,R,cx2,cz2){
       var g2=gx*gx+gz*gz; if(g2<d2)d2=g2;
     }
     if(d2>R*R)continue;
-    QP_HID.push({s0:b.s0,a:a.slice(b.s0,b.s1)});
-    for(var o=b.s0;o<b.s1;o+=S){a[o]=cx;a[o+1]=-900;a[o+2]=cz;}
+    var a=STATIC.original(b.s0,b.s1),hidden=a.slice();
+    for(var o=0;o<hidden.length;o+=S){hidden[o]=cx;hidden[o+1]=-900;hidden[o+2]=cz;}
+    QP_HID.push({s0:b.s0,a:a,hidden:hidden});
     if(QP_SWEEP.list.length<24)QP_SWEEP.list.push({x:+b.x.toFixed(1),y:+b.y.toFixed(1),z:+b.z.toFixed(1),
-      sx:+b.sx.toFixed(1),sy:+b.sy.toFixed(1),sz:+b.sz.toFixed(1),col:[+a[b.s0+6].toFixed(2),+a[b.s0+7].toFixed(2),+a[b.s0+8].toFixed(2)]});
+      sx:+b.sx.toFixed(1),sy:+b.sy.toFixed(1),sz:+b.sz.toFixed(1),col:[+a[6].toFixed(2),+a[7].toFixed(2),+a[8].toFixed(2)]});
     n++;
   }
   QP_SWEEP.n=n;
-  if(n)uploadChangedBoxes();
+  if(n)uploadChangedBoxes(false);
   return n;
 }
 window.qpStaticSweep=qpStaticSweep;

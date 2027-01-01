@@ -86,10 +86,52 @@
     return true;
   }
 
-  function* cityIndexSteps(gl,buf,stride) {
+  function* cityIndexSteps(gl,buf,stride,vertexBuffer) {
     const count=buf.n/stride;
     const stats={total:count,submitted:0,calls:0,shadow:0,tiles:0};
     const element=gl.getExtension('OES_element_index_uint') && gl.createBuffer();
+    const stream=typeof buf.batches==='function';
+    if(stream){
+      gl.bindBuffer(gl.ARRAY_BUFFER,vertexBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER,buf.n*4,gl.DYNAMIC_DRAW);
+    }
+
+    // Two linear passes, one temporary integer per triangle. Large ground
+    // plates, highways and landmarks have their own long-distance group.
+    const bins=new Map(), tiles=[], ids=element?new Uint32Array(count/3):null;
+    const step=stride*3;
+    const pages=stream?buf.batches():[{a:buf.a,n:buf.n,first:0}];
+    for(const page of pages){
+      const a=page.a;
+      if(stream){
+        // A loading frame may bind another buffer between batches.
+        gl.bindBuffer(gl.ARRAY_BUFFER,vertexBuffer);
+        gl.bufferSubData(gl.ARRAY_BUFFER,page.first*4,a.subarray(0,page.n));
+      }
+      if(element)for(let p=0,t=page.first/step;p<page.n;p+=step,t++){
+        if (!stream && t && (t & 16383)===0) yield .8*t/ids.length;
+        const q=p+stride,r=q+stride;
+        const x0=Math.min(a[p],a[q],a[r]), x1=Math.max(a[p],a[q],a[r]);
+        const y0=Math.min(a[p+1],a[q+1],a[r+1]), y1=Math.max(a[p+1],a[q+1],a[r+1]);
+        const z0=Math.min(a[p+2],a[q+2],a[r+2]), z1=Math.max(a[p+2],a[q+2],a[r+2]);
+        if(!Number.isFinite(x0+x1+y0+y1+z0+z1)) {ids[t]=0xffffffff;continue;}
+        const size=Math.max(x1-x0,y1-y0,z1-z0);
+        const level=size>45?2:size>7?1:0;
+        const width=level===0?48:level===1?96:256;
+        const key=(Math.floor((x0+x1)/(2*width))*65536+Math.floor((z0+z1)/(2*width)))*3+level;
+        let b=bins.get(key);
+        if(!b) {
+          b={id:tiles.length,x0,x1,y0,y1,z0,z1,level,n:0};
+          bins.set(key,b);tiles.push(b);
+        }
+        ids[t]=b.id;
+        b.x0=Math.min(b.x0,x0); b.x1=Math.max(b.x1,x1);
+        b.y0=Math.min(b.y0,y0); b.y1=Math.max(b.y1,y1);
+        b.z0=Math.min(b.z0,z0); b.z1=Math.max(b.z1,z1);
+        b.n+=3;
+      }
+      if(stream)yield .8*((page.first+page.n)/buf.n);
+    }
     if(!element) {
       return {stats,draw(matrix,x,z,shadow) {
         gl.drawArrays(gl.TRIANGLES,0,count);
@@ -98,32 +140,6 @@
       }};
     }
 
-    // Two linear passes, one temporary integer per triangle. Large ground
-    // plates, highways and landmarks have their own long-distance group.
-    const bins=new Map(), tiles=[], ids=new Uint32Array(count/3);
-    const a=buf.a, step=stride*3;
-    for(let p=0,t=0;p<buf.n;p+=step,t++) {
-      if (t && (t & 16383)===0) yield .8*t/ids.length;
-      const q=p+stride,r=q+stride;
-      const x0=Math.min(a[p],a[q],a[r]), x1=Math.max(a[p],a[q],a[r]);
-      const y0=Math.min(a[p+1],a[q+1],a[r+1]), y1=Math.max(a[p+1],a[q+1],a[r+1]);
-      const z0=Math.min(a[p+2],a[q+2],a[r+2]), z1=Math.max(a[p+2],a[q+2],a[r+2]);
-      if(!Number.isFinite(x0+x1+y0+y1+z0+z1)) {ids[t]=0xffffffff;continue;}
-      const size=Math.max(x1-x0,y1-y0,z1-z0);
-      const level=size>45?2:size>7?1:0;
-      const width=level===0?48:level===1?96:256;
-      const key=(Math.floor((x0+x1)/(2*width))*65536+Math.floor((z0+z1)/(2*width)))*3+level;
-      let b=bins.get(key);
-      if(!b) {
-        b={id:tiles.length,x0,x1,y0,y1,z0,z1,level,n:0};
-        bins.set(key,b);tiles.push(b);
-      }
-      ids[t]=b.id;
-      b.x0=Math.min(b.x0,x0); b.x1=Math.max(b.x1,x1);
-      b.y0=Math.min(b.y0,y0); b.y1=Math.max(b.y1,y1);
-      b.z0=Math.min(b.z0,z0); b.z1=Math.max(b.z1,z1);
-      b.n+=3;
-    }
     const indices=new Uint32Array(count);
     let offset=0;
     for(const b of tiles){b.first=b.next=offset;offset+=b.n;}
@@ -161,8 +177,8 @@
   }
 
   // Callers building a small map off screen can still use the synchronous API.
-  function cityIndex(gl,buf,stride) {
-    const steps=cityIndexSteps(gl,buf,stride);
+  function cityIndex(gl,buf,stride,vertexBuffer) {
+    const steps=cityIndexSteps(gl,buf,stride,vertexBuffer);
     let item;
     do {item=steps.next();} while(!item.done);
     return item.value;
