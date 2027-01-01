@@ -1000,7 +1000,7 @@ window.GTA={
   carList:function(){return cars.map(function(c,i){return {i:i,v:c.variant,x:c.x,z:c.z,yaw:c.yaw,kind:c.kind};});},
   ageHot:function(sec){var n=0;for(var i=0;i<WANT.hot.length;i++){WANT.hot[i].t-=sec;n++;}return n;},
   markHotNow:function(){markHot();return (WANT.hot||[]).length;},
-  hotNow:function(){return (WANT.hot||[]).map(function(h){return {x:Math.round(h.x),z:Math.round(h.z),age:Math.round(crimeClock()-h.t)};});},
+  hotNow:function(){return (WANT.hot||[]).map(function(h){return {x:Math.round(h.x),z:Math.round(h.z),age:Math.round(GAME_SEC-h.t)};});},
   shopClosedAt:function(i){var s=shops[i];return s?!!shopClosed(s):null;},
   openShopAt:function(i){var s=shops[i];if(!s)return null;openShop(s);return !elOverlay.classList.contains('hide');},
   wreckCar:function(i){if(!cars[i])return null;explodeCar(cars[i]);return cars[i].kind;},

@@ -1,5 +1,8 @@
 /* ============================ loop ============================ */
 var DT=0.016;
+/* time the game has actually been played, in seconds. it only moves when the world does, so a
+   paused menu or a locked phone does not spend a window that exists for him to experience */
+var GAME_SEC=0;
 var last=0, fpsAcc=0, fpsN=0, FPS=60, scale=1, maxScale=1, lowT=0, started=false, labelT=0;
 function resize(){
   var dpr=window.devicePixelRatio||1;
@@ -23,6 +26,7 @@ function frame(now){
   if(!isFinite(dt)||dt<=0)dt=0.016;
   if(dt>0.08)dt=0.08;
   DT=dt;
+  GAME_SEC+=dt;
   fpsAcc+=elapsed;fpsN++;
   if(fpsAcc>0.5){FPS=Math.round(fpsN/fpsAcc);fpsAcc=0;fpsN=0;
     if(DBG)$('fps').textContent=FPS+' fps · '+Math.round(scale*100)+'% · '+Math.round((cityTiles?cityTiles.stats.submitted:0)/1000)+'k';

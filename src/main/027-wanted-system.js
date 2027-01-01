@@ -117,12 +117,12 @@ function markHot(){
   if(typeof WANT.crimeX==='number'){x=WANT.crimeX;z=WANT.crimeZ;}
   else if(WANT.lastOk){x=WANT.lastX;z=WANT.lastZ;}
   else {x=P.x;z=P.z;}
-  WANT.hot.push({x:x,z:z,t:crimeClock()});
+  WANT.hot.push({x:x,z:z,t:(typeof GAME_SEC==='number')?GAME_SEC:crimeClock()});
   if(WANT.hot.length>3)WANT.hot.shift();
 }
 function shopClosed(s){
   if(!s||!WANT.hot||!WANT.hot.length)return false;
-  var now=crimeClock();
+  var now=(typeof GAME_SEC==='number')?GAME_SEC:crimeClock();
   for(var i=WANT.hot.length-1;i>=0;i--){
     var h=WANT.hot[i];
     if(!h||now-h.t>SHOP_SHUT)continue;
