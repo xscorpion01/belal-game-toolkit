@@ -152,7 +152,7 @@ var FS_SKY=[
 '  vec3 grade(vec3 c){','    c=max(c,vec3(0.0));','    c=vec3(1.0)-exp(-c*1.80);','    float l=dot(c,vec3(0.299,0.587,0.114));','    c*=mix(vec3(0.88,0.95,1.10),vec3(1.10,1.02,0.90),smoothstep(0.10,0.72,l));','    c=mix(vec3(l),c,1.14);','    return c*0.99+vec3(0.010,0.012,0.016);','  }',
 
 'uniform vec2 uRes;uniform vec2 uSun;uniform vec3 uTop;uniform vec3 uHor;uniform vec3 uSunCol;uniform float uHaze;',
-'uniform float uNight;uniform float uTime;uniform vec3 uMoonDir;uniform vec3 uCamF;uniform vec3 uCamR;uniform vec3 uCamU;uniform float uTan;uniform float uAsp;',
+'uniform float uNight;uniform float uOver;uniform float uTime;uniform vec3 uMoonDir;uniform vec3 uCamF;uniform vec3 uCamR;uniform vec3 uCamU;uniform float uTan;uniform float uAsp;',
 'varying vec2 vUV;',
 'void main(){',
 '  float h=clamp(vUV.y,0.0,1.0);',
@@ -164,11 +164,12 @@ var FS_SKY=[
 '  float sr=sqrt(r2);',
 '  /* the old sun was one wide exp(-r2*3.2) plus a fuzzy smoothstep blob: no limb, no hot core, */',
 '  /* and the glow spread far enough to wash the whole horizon band to cream. */',
-'  c+=uSunCol*exp(-sr*26.0)*0.20*(1.0-uNight);',
-'  c+=uSunCol*exp(-sr*105.0)*0.40*(1.0-uNight);',
+'  float sunny=(1.0-uNight)*(1.0-uOver);',
+'  c+=uSunCol*exp(-sr*26.0)*0.20*sunny;',
+'  c+=uSunCol*exp(-sr*105.0)*0.40*sunny;',
 '  float disc=smoothstep(0.0210,0.0186,sr);',
 '  vec3 dcol=mix(uSunCol*vec3(1.06,0.86,0.62),vec3(1.0,0.99,0.96),smoothstep(0.0210,0.0060,sr));',
-'  c+=dcol*disc*1.55*(1.0-uNight);',
+'  c+=dcol*disc*1.55*sunny;',
 '  vec2 cp=vUV*vec2(uRes.x/max(uRes.y,1.0),1.0)*3.1+vec2(2.3,0.7);',
 '  float n=0.0,amp=0.58;',
 '  for(int i=0;i<5;i++){ n+=amp*sin(cp.x*1.6+cp.y*0.8+float(i)*1.7)*sin(cp.y*1.2-cp.x*0.6+float(i)*2.3); cp*=2.05; amp*=0.52; }',
@@ -176,6 +177,8 @@ var FS_SKY=[
 '  vec3 cloudCol=mix(vec3(0.74,0.79,0.88),vec3(1.0,1.0,1.0),smoothstep(0.05,0.75,n));',
 '  cloudCol=mix(cloudCol,uSunCol,exp(-sr*4.5)*0.50);',
 '  cloudCol*=mix(1.0,0.22,uNight);',
+'  cloudCol=mix(cloudCol,uHor*0.92,uOver);',
+'  cl=mix(cl,0.35+0.65*cl,uOver);',
 '  c=mix(c,cloudCol,cl*0.95);',
 '  if(uNight>0.02){',
 '    vec3 dir=normalize(uCamF+uCamR*(vUV.x*2.0-1.0)*uAsp*uTan+uCamU*(vUV.y*2.0-1.0)*uTan);',
@@ -668,6 +671,6 @@ var FACEN=0;
 
 var PARTB=new Float32Array(9*3*2000);   /* x,y,z,u,v,r,g,b,a per vertex */
 var PARTN=0;
-var US={};['uRes','uSun','uTop','uHor','uSunCol','uHaze','uNight','uTime','uMoonDir','uCamF','uCamR','uCamU','uTan','uAsp'].forEach(function(k){US[k]=gl.getUniformLocation(progSky,k);});
+var US={};['uRes','uSun','uTop','uHor','uSunCol','uHaze','uNight','uTime','uMoonDir','uCamF','uCamR','uCamU','uTan','uAsp','uOver'].forEach(function(k){US[k]=gl.getUniformLocation(progSky,k);});
 var ASKY=gl.getAttribLocation(progSky,'aP');
 

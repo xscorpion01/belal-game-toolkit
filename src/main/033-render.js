@@ -53,7 +53,8 @@ function drawSky(fov){
   /* the sky's horizon band is the same colour the ground fogs to. in the city that is FOG_COL;
      out in the desert the ground fades to sand, so the sky's horizon has to fade to that same
      sand or the two meet at a razor line. this is the whole of the hard desert horizon. */
-  var DSN0=(typeof inDesertZone==='function'&&inDesertZone(cam.ex,cam.ez));
+  var DSN0=(typeof inDesertZone==='function'&&inDesertZone(cam.ex,cam.ez))&&WXCAP.k<0.4;
+  gl.uniform1f(US.uOver,WXCAP.over);
   gl.uniform3f(US.uHor,DSN0?0.945:FOG_COL[0],DSN0?0.880:FOG_COL[1],DSN0?0.735:FOG_COL[2]);
   gl.uniform3f(US.uSunCol,SUN_COL[0],SUN_COL[1],SUN_COL[2]);
   gl.uniform1f(US.uHaze,1.0);
@@ -101,8 +102,9 @@ function render(){
   gl.uniform3f(U.uSunDir,sunDir[0],sunDir[1],sunDir[2]);
   /* the desert is mostly air: haze starts at 80 m and is full at 400, in sand, so the range
      and the pyramids fade into the horizon instead of standing out at full contrast. */
-  gl.uniform2f(U.uFog,DFOG?80:BelalMobile.mode.near*.69,DFOG?400:BelalMobile.mode.far);
-  gl.uniform3f(U.uFogColor,DFOG?0.945:FOG_COL[0],DFOG?0.880:FOG_COL[1],DFOG?0.735:FOG_COL[2]);
+  gl.uniform2f(U.uFog,wxNear(DFOG?80:BelalMobile.mode.near*.69),wxFar(DFOG?400:BelalMobile.mode.far));
+  var DSAND=DFOG&&WXCAP.k<0.4;
+  gl.uniform3f(U.uFogColor,DSAND?0.945:FOG_COL[0],DSAND?0.880:FOG_COL[1],DSAND?0.735:FOG_COL[2]);
   gl.uniform1f(U.uMirror,MIRROR_UV?1:0);
   gl.uniform1f(U.uDbg,DBG_Q);
   gl.uniform1f(U.uAlpha,1);gl.uniform1f(U.uFogMul,1);
@@ -254,7 +256,7 @@ function render(){
     gl.useProgram(progPart);
     gl.uniformMatrix4fv(UP.uVP,false,vp);
     gl.uniform3f(UP.uCam,cam.ex,cam.ey,cam.ez);
-    gl.uniform2f(UP.uFog,FOG_NEAR,FOG_FAR);
+    gl.uniform2f(UP.uFog,wxNear(FOG_NEAR),wxFar(FOG_FAR));
     gl.uniform3f(UP.uFogColor,FOG_COL[0],FOG_COL[1],FOG_COL[2]);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,PUF);gl.uniform1i(UP.uTex,0);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -336,7 +338,7 @@ function render(){
         gl.useProgram(progPart);
         gl.uniformMatrix4fv(UP.uVP,false,vp);
         gl.uniform3f(UP.uCam,cam.ex,cam.ey,cam.ez);
-        gl.uniform2f(UP.uFog,FOG_NEAR,FOG_FAR);
+        gl.uniform2f(UP.uFog,wxNear(FOG_NEAR),wxFar(FOG_FAR));
         gl.uniform3f(UP.uFogColor,FOG_COL[0],FOG_COL[1],FOG_COL[2]);
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,FACETEX);gl.uniform1i(UP.uTex,0);
         gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -368,7 +370,7 @@ function render(){
     gl.useProgram(progPart);
     gl.uniformMatrix4fv(UP.uVP,false,vp);
     gl.uniform3f(UP.uCam,cam.ex,cam.ey,cam.ez);
-    gl.uniform2f(UP.uFog,FOG_NEAR,FOG_FAR);
+    gl.uniform2f(UP.uFog,wxNear(FOG_NEAR),wxFar(FOG_FAR));
     gl.uniform3f(UP.uFogColor,FOG_COL[0],FOG_COL[1],FOG_COL[2]);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,FACETEX);gl.uniform1i(UP.uTex,0);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -391,7 +393,7 @@ function render(){
     gl.useProgram(progPart);
     gl.uniformMatrix4fv(UP.uVP,false,vp);
     gl.uniform3f(UP.uCam,cam.ex,cam.ey,cam.ez);
-    gl.uniform2f(UP.uFog,FOG_NEAR,FOG_FAR);
+    gl.uniform2f(UP.uFog,wxNear(FOG_NEAR),wxFar(FOG_FAR));
     gl.uniform3f(UP.uFogColor,FOG_COL[0],FOG_COL[1],FOG_COL[2]);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,LOGOTEX);gl.uniform1i(UP.uTex,0);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);

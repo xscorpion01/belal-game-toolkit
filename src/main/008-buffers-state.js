@@ -25,6 +25,10 @@ var cam={yaw:Math.PI,pitch:0.30,dist:7.2,ex:0,ey:0,ez:0,tx:0,ty:0,tz:0,init:fals
 var sunDir=[0.56,0.33,0.68];
 (function normSun(){var l=Math.hypot(sunDir[0],sunDir[1],sunDir[2]);sunDir[0]/=l;sunDir[1]/=l;sunDir[2]/=l;})();
 var FOG_NEAR=165, FOG_FAR=900;
+/* the weather (part 047) narrows the view and greys the sky through this */
+var WXCAP={k:0,near:0,far:0,over:0};
+function wxNear(v){return WXCAP.k?v+(Math.min(v,WXCAP.near)-v)*WXCAP.k:v;}
+function wxFar(v){return WXCAP.k?v+(Math.min(v,WXCAP.far)-v)*WXCAP.k:v;}
 var FOG_COL=[0.815,0.840,0.880];
 /* ---- time of day -------------------------------------------------------------------
    TOD is game hours 0..24. The sky, the sun direction, the fog and the world light all

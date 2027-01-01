@@ -479,7 +479,7 @@ function beginMeshPass(){
   gl.uniformMatrix4fv(UM.uLightVP,false,SHADOW.vp);
   gl.uniform3f(UM.uSunDir,sunDir[0],sunDir[1],sunDir[2]);
   gl.uniform3f(UM.uCam,cam.ex,cam.ey,cam.ez);
-  gl.uniform2f(UM.uFog,FOG_NEAR,FOG_FAR);
+  gl.uniform2f(UM.uFog,wxNear(FOG_NEAR),wxFar(FOG_FAR));
   gl.uniform3f(UM.uFogColor,FOG_COL[0],FOG_COL[1],FOG_COL[2]);
   gl.uniform1f(UM.uFogMul,1);
   gl.uniform1f(UM.uShadowOn,SHADOW.on?1:0);

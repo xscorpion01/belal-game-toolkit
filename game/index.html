@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>شوارع بلال · GTA IB Arab</title>
+<title>شوارع بلال</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#0b1020;color:#fff;
@@ -466,6 +466,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 </script>
 <link rel="stylesheet" href="mobile.css">
 <link rel="stylesheet" href="rally.css">
+<link rel="stylesheet" href="extras.css">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -520,7 +521,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 <div id="start">
   <div id="launch">
     <header>
-      <div class="mark">GTA IB ARAB</div>
+      <div class="mark">القاهرة · عالم مفتوح</div>
       <h1 id="brand">شوارع <strong>بلال</strong></h1>
       <p id="startSub"></p>
     </header>
@@ -540,7 +541,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
       <button id="btnLang2">English</button>
     </div>
   </div>
-  <div class="tiny" id="startVer">v113</div>
+  <div class="tiny" id="startVer">v116+</div>
 </div>
 <div id="driveMeter" class="hide"><b>0</b><span>KM/H</span><i><em></em></i></div>
 <button id="rideAction" class="hide"></button>
@@ -874,7 +875,7 @@ var FS_SKY=[
 '  vec3 grade(vec3 c){','    c=max(c,vec3(0.0));','    c=vec3(1.0)-exp(-c*1.80);','    float l=dot(c,vec3(0.299,0.587,0.114));','    c*=mix(vec3(0.88,0.95,1.10),vec3(1.10,1.02,0.90),smoothstep(0.10,0.72,l));','    c=mix(vec3(l),c,1.14);','    return c*0.99+vec3(0.010,0.012,0.016);','  }',
 
 'uniform vec2 uRes;uniform vec2 uSun;uniform vec3 uTop;uniform vec3 uHor;uniform vec3 uSunCol;uniform float uHaze;',
-'uniform float uNight;uniform float uTime;uniform vec3 uMoonDir;uniform vec3 uCamF;uniform vec3 uCamR;uniform vec3 uCamU;uniform float uTan;uniform float uAsp;',
+'uniform float uNight;uniform float uOver;uniform float uTime;uniform vec3 uMoonDir;uniform vec3 uCamF;uniform vec3 uCamR;uniform vec3 uCamU;uniform float uTan;uniform float uAsp;',
 'varying vec2 vUV;',
 'void main(){',
 '  float h=clamp(vUV.y,0.0,1.0);',
@@ -886,11 +887,12 @@ var FS_SKY=[
 '  float sr=sqrt(r2);',
 '  /* the old sun was one wide exp(-r2*3.2) plus a fuzzy smoothstep blob: no limb, no hot core, */',
 '  /* and the glow spread far enough to wash the whole horizon band to cream. */',
-'  c+=uSunCol*exp(-sr*26.0)*0.20*(1.0-uNight);',
-'  c+=uSunCol*exp(-sr*105.0)*0.40*(1.0-uNight);',
+'  float sunny=(1.0-uNight)*(1.0-uOver);',
+'  c+=uSunCol*exp(-sr*26.0)*0.20*sunny;',
+'  c+=uSunCol*exp(-sr*105.0)*0.40*sunny;',
 '  float disc=smoothstep(0.0210,0.0186,sr);',
 '  vec3 dcol=mix(uSunCol*vec3(1.06,0.86,0.62),vec3(1.0,0.99,0.96),smoothstep(0.0210,0.0060,sr));',
-'  c+=dcol*disc*1.55*(1.0-uNight);',
+'  c+=dcol*disc*1.55*sunny;',
 '  vec2 cp=vUV*vec2(uRes.x/max(uRes.y,1.0),1.0)*3.1+vec2(2.3,0.7);',
 '  float n=0.0,amp=0.58;',
 '  for(int i=0;i<5;i++){ n+=amp*sin(cp.x*1.6+cp.y*0.8+float(i)*1.7)*sin(cp.y*1.2-cp.x*0.6+float(i)*2.3); cp*=2.05; amp*=0.52; }',
@@ -898,6 +900,8 @@ var FS_SKY=[
 '  vec3 cloudCol=mix(vec3(0.74,0.79,0.88),vec3(1.0,1.0,1.0),smoothstep(0.05,0.75,n));',
 '  cloudCol=mix(cloudCol,uSunCol,exp(-sr*4.5)*0.50);',
 '  cloudCol*=mix(1.0,0.22,uNight);',
+'  cloudCol=mix(cloudCol,uHor*0.92,uOver);',
+'  cl=mix(cl,0.35+0.65*cl,uOver);',
 '  c=mix(c,cloudCol,cl*0.95);',
 '  if(uNight>0.02){',
 '    vec3 dir=normalize(uCamF+uCamR*(vUV.x*2.0-1.0)*uAsp*uTan+uCamU*(vUV.y*2.0-1.0)*uTan);',
@@ -1390,7 +1394,7 @@ var FACEN=0;
 
 var PARTB=new Float32Array(9*3*2000);   /* x,y,z,u,v,r,g,b,a per vertex */
 var PARTN=0;
-var US={};['uRes','uSun','uTop','uHor','uSunCol','uHaze','uNight','uTime','uMoonDir','uCamF','uCamR','uCamU','uTan','uAsp'].forEach(function(k){US[k]=gl.getUniformLocation(progSky,k);});
+var US={};['uRes','uSun','uTop','uHor','uSunCol','uHaze','uNight','uTime','uMoonDir','uCamF','uCamR','uCamU','uTan','uAsp','uOver'].forEach(function(k){US[k]=gl.getUniformLocation(progSky,k);});
 var ASKY=gl.getAttribLocation(progSky,'aP');
 
 /* ============================ geometry buffers ============================ */
@@ -1874,7 +1878,7 @@ function beginMeshPass(){
   gl.uniformMatrix4fv(UM.uLightVP,false,SHADOW.vp);
   gl.uniform3f(UM.uSunDir,sunDir[0],sunDir[1],sunDir[2]);
   gl.uniform3f(UM.uCam,cam.ex,cam.ey,cam.ez);
-  gl.uniform2f(UM.uFog,FOG_NEAR,FOG_FAR);
+  gl.uniform2f(UM.uFog,wxNear(FOG_NEAR),wxFar(FOG_FAR));
   gl.uniform3f(UM.uFogColor,FOG_COL[0],FOG_COL[1],FOG_COL[2]);
   gl.uniform1f(UM.uFogMul,1);
   gl.uniform1f(UM.uShadowOn,SHADOW.on?1:0);
@@ -3450,6 +3454,10 @@ var cam={yaw:Math.PI,pitch:0.30,dist:7.2,ex:0,ey:0,ez:0,tx:0,ty:0,tz:0,init:fals
 var sunDir=[0.56,0.33,0.68];
 (function normSun(){var l=Math.hypot(sunDir[0],sunDir[1],sunDir[2]);sunDir[0]/=l;sunDir[1]/=l;sunDir[2]/=l;})();
 var FOG_NEAR=165, FOG_FAR=900;
+/* the weather (part 047) narrows the view and greys the sky through this */
+var WXCAP={k:0,near:0,far:0,over:0};
+function wxNear(v){return WXCAP.k?v+(Math.min(v,WXCAP.near)-v)*WXCAP.k:v;}
+function wxFar(v){return WXCAP.k?v+(Math.min(v,WXCAP.far)-v)*WXCAP.k:v;}
 var FOG_COL=[0.815,0.840,0.880];
 /* ---- time of day -------------------------------------------------------------------
    TOD is game hours 0..24. The sky, the sun direction, the fog and the world light all
@@ -5069,7 +5077,7 @@ var BUILD=359;
 /* the number the PLAYER sees. it has to be the number the package is built with, not my build
    counter: he was reading «نسخة ١٩٠» off a v94 install. set this to the release string each
    time the packager names one. */
-var APPVER='v113';
+var APPVER='v116+';
 
 /* --- map / stick strings (assigned after the STR literal) --- */
 STR.ar.gymTrain='اتمرن · تفاعل';STR.ar.gymBusy='بتتمرن…';STR.ar.gymFit='بقيت في الفورمة · جري أسرع ٣ دقايق';STR.ar.gymAlready='انت لسه في الفورمة';
@@ -14993,7 +15001,8 @@ function drawSky(fov){
   /* the sky's horizon band is the same colour the ground fogs to. in the city that is FOG_COL;
      out in the desert the ground fades to sand, so the sky's horizon has to fade to that same
      sand or the two meet at a razor line. this is the whole of the hard desert horizon. */
-  var DSN0=(typeof inDesertZone==='function'&&inDesertZone(cam.ex,cam.ez));
+  var DSN0=(typeof inDesertZone==='function'&&inDesertZone(cam.ex,cam.ez))&&WXCAP.k<0.4;
+  gl.uniform1f(US.uOver,WXCAP.over);
   gl.uniform3f(US.uHor,DSN0?0.945:FOG_COL[0],DSN0?0.880:FOG_COL[1],DSN0?0.735:FOG_COL[2]);
   gl.uniform3f(US.uSunCol,SUN_COL[0],SUN_COL[1],SUN_COL[2]);
   gl.uniform1f(US.uHaze,1.0);
@@ -15041,8 +15050,9 @@ function render(){
   gl.uniform3f(U.uSunDir,sunDir[0],sunDir[1],sunDir[2]);
   /* the desert is mostly air: haze starts at 80 m and is full at 400, in sand, so the range
      and the pyramids fade into the horizon instead of standing out at full contrast. */
-  gl.uniform2f(U.uFog,DFOG?80:BelalMobile.mode.near*.69,DFOG?400:BelalMobile.mode.far);
-  gl.uniform3f(U.uFogColor,DFOG?0.945:FOG_COL[0],DFOG?0.880:FOG_COL[1],DFOG?0.735:FOG_COL[2]);
+  gl.uniform2f(U.uFog,wxNear(DFOG?80:BelalMobile.mode.near*.69),wxFar(DFOG?400:BelalMobile.mode.far));
+  var DSAND=DFOG&&WXCAP.k<0.4;
+  gl.uniform3f(U.uFogColor,DSAND?0.945:FOG_COL[0],DSAND?0.880:FOG_COL[1],DSAND?0.735:FOG_COL[2]);
   gl.uniform1f(U.uMirror,MIRROR_UV?1:0);
   gl.uniform1f(U.uDbg,DBG_Q);
   gl.uniform1f(U.uAlpha,1);gl.uniform1f(U.uFogMul,1);
@@ -15194,7 +15204,7 @@ function render(){
     gl.useProgram(progPart);
     gl.uniformMatrix4fv(UP.uVP,false,vp);
     gl.uniform3f(UP.uCam,cam.ex,cam.ey,cam.ez);
-    gl.uniform2f(UP.uFog,FOG_NEAR,FOG_FAR);
+    gl.uniform2f(UP.uFog,wxNear(FOG_NEAR),wxFar(FOG_FAR));
     gl.uniform3f(UP.uFogColor,FOG_COL[0],FOG_COL[1],FOG_COL[2]);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,PUF);gl.uniform1i(UP.uTex,0);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -15276,7 +15286,7 @@ function render(){
         gl.useProgram(progPart);
         gl.uniformMatrix4fv(UP.uVP,false,vp);
         gl.uniform3f(UP.uCam,cam.ex,cam.ey,cam.ez);
-        gl.uniform2f(UP.uFog,FOG_NEAR,FOG_FAR);
+        gl.uniform2f(UP.uFog,wxNear(FOG_NEAR),wxFar(FOG_FAR));
         gl.uniform3f(UP.uFogColor,FOG_COL[0],FOG_COL[1],FOG_COL[2]);
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,FACETEX);gl.uniform1i(UP.uTex,0);
         gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -15308,7 +15318,7 @@ function render(){
     gl.useProgram(progPart);
     gl.uniformMatrix4fv(UP.uVP,false,vp);
     gl.uniform3f(UP.uCam,cam.ex,cam.ey,cam.ez);
-    gl.uniform2f(UP.uFog,FOG_NEAR,FOG_FAR);
+    gl.uniform2f(UP.uFog,wxNear(FOG_NEAR),wxFar(FOG_FAR));
     gl.uniform3f(UP.uFogColor,FOG_COL[0],FOG_COL[1],FOG_COL[2]);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,FACETEX);gl.uniform1i(UP.uTex,0);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -15331,7 +15341,7 @@ function render(){
     gl.useProgram(progPart);
     gl.uniformMatrix4fv(UP.uVP,false,vp);
     gl.uniform3f(UP.uCam,cam.ex,cam.ey,cam.ez);
-    gl.uniform2f(UP.uFog,FOG_NEAR,FOG_FAR);
+    gl.uniform2f(UP.uFog,wxNear(FOG_NEAR),wxFar(FOG_FAR));
     gl.uniform3f(UP.uFogColor,FOG_COL[0],FOG_COL[1],FOG_COL[2]);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,LOGOTEX);gl.uniform1i(UP.uTex,0);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -15852,7 +15862,7 @@ function frame(now){
   if(G.job)updTask();
   render();
   updateLabels();
-  mapT+=dt; if(mapT>0.12){mapT=0;drawMap();}
+  mapT+=dt; if(mapT>0.066){mapT=0;drawMap();}
   if(typeof navTick==='function')navTick(dt);
   if(WP){wpT+=dt;if(wpT>0.35){wpT=0;reRoute(false);updWpChip();
     if(!DRV.on&&!G.goal&&!(lastPending()&&lastRide.phase==='drive')&&Math.hypot(P.x-WP.x,P.z-WP.z)<5){toast(t('arrived3'));clearWaypoint(true);}}}
@@ -18047,6 +18057,967 @@ window.LastRideDebug={start:function(){lastStart(null);},ride:function(){return 
   });
   arm();
 })();
+
+/* ============================ extras: shared pieces ============================ */
+/* parts 044-056 add the radio, arrest, weather, radar, lanterns and the paint shop. they keep
+   their own storage slot, because savePayload() writes a fixed list of fields and a new one
+   on G would be dropped on the next load. */
+var XTKEY='belalCity.extras';
+var XTRA={radio:0,radioOff:false,weather:'auto',lanterns:{free:[],story:[]},gold:false};
+(function(){
+  try{
+    var d=JSON.parse(localStorage.getItem(XTKEY)||'null');
+    if(!d||typeof d!=='object')return;
+    if(d.radio>=0&&d.radio<4)XTRA.radio=d.radio|0;
+    XTRA.radioOff=!!d.radioOff;
+    if(['auto','clear','rain','sand'].indexOf(d.weather)>=0)XTRA.weather=d.weather;
+    if(d.lanterns){['free','story'].forEach(function(m){
+      if(Array.isArray(d.lanterns[m]))XTRA.lanterns[m]=d.lanterns[m].filter(function(n){return Number.isInteger(n)&&n>=0&&n<30;});
+    });}
+    XTRA.gold=!!d.gold;
+  }catch(e){}
+})();
+function xtSave(){try{localStorage.setItem(XTKEY,JSON.stringify(XTRA));}catch(e){}}
+/* in the open world: not on the title screen, in a scene or in a rally */
+function xtLive(){return started&&!rally&&!QP.on&&!STORY.on;}
+/* a pause panel or the big map is on screen */
+function xtMenuUp(){
+  return BMO.open||!$('showroom').classList.contains('hide')||
+    (!elOverlay.classList.contains('hide')&&!!elOvCard.querySelector('[data-pause]'));
+}
+function xtEl(tag,id,cls,parent){
+  var e=document.createElement(tag);
+  if(id)e.id=id;
+  if(cls)e.className=cls;
+  (parent||document.body).appendChild(e);
+  return e;
+}
+/* big centre banner: arrest, hospital, a lantern, a jump */
+var xtBanT=0;
+function xtBanner(title,sub,tone,ms){
+  var b=$('xtBanner')||xtEl('div','xtBanner');
+  b.textContent='';
+  xtEl('b',null,null,b).textContent=title;
+  if(sub)xtEl('span',null,null,b).textContent=sub;
+  b.className='show '+(tone||'');
+  clearTimeout(xtBanT);
+  xtBanT=setTimeout(function(){b.className=tone||'';},ms||2600);
+}
+/* every money change, wherever it comes from, floats up beside the wallet */
+var xtLastMoney=null, _xtUpdMoney=updMoney;
+updMoney=function(){
+  _xtUpdMoney();
+  if(started&&xtLastMoney!==null&&G.money!==xtLastMoney){
+    var d=G.money-xtLastMoney;
+    var p=xtEl('div',null,'xtCash'+(d<0?' neg':''));
+    p.textContent=(d>0?'+$':'−$')+Math.abs(d).toLocaleString('en-US');
+    setTimeout(function(){p.remove();},1600);
+  }
+  xtLastMoney=G.money;
+};
+
+/* ============================ car radio ============================ */
+/* four stations, written for this game and synthesised as they play: no audio files and no
+   licensed songs. each one is a sixteenth-note sequencer on the shared AudioContext. */
+var RAD={comp:null,bus:null,noise:null,next:0,step:0,on:false,cur:-1,ks:{},last:0,notes:0,card:0};
+function radHz(m){return 440*Math.pow(2,(m-69)/12);}
+function radBus(){
+  RAD.comp=AC.createDynamicsCompressor();
+  RAD.comp.threshold.value=-18;RAD.comp.ratio.value=5;
+  RAD.comp.connect(AC.destination);
+  var len=AC.sampleRate|0, b=AC.createBuffer(1,len,AC.sampleRate), d=b.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+  RAD.noise=b;
+}
+/* a fresh gain bus per tune-in, so notes already queued on the old station fall silent */
+function radRetune(){
+  var old=RAD.bus;
+  if(old){old.gain.setTargetAtTime(0,AC.currentTime,0.03);setTimeout(function(){old.disconnect();},400);}
+  RAD.bus=AC.createGain();RAD.bus.connect(RAD.comp);
+  RAD.bus.gain.setValueAtTime(0,AC.currentTime);
+  RAD.bus.gain.linearRampToValueAtTime(0.42,AC.currentTime+0.35);
+}
+/* gain envelope: quick rise to v, then fall to silence over dec */
+function radEnv(t,v,att,dec){
+  var g=AC.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002,v),t+att);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+att+dec);
+  g.connect(RAD.bus);
+  return g;
+}
+function radOsc(type,freq,t,stop,out){
+  var o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(freq,t);
+  o.connect(out);o.start(t);o.stop(stop);RAD.notes++;
+  return o;
+}
+function radNoise(t,dur,type,freq,q,v){
+  var s=AC.createBufferSource();s.buffer=RAD.noise;
+  var f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
+  var g=radEnv(t,v,0.002,dur);
+  s.connect(f);f.connect(g);
+  s.start(t,Math.random()*0.5);s.stop(t+dur+0.05);
+}
+function radFilter(t,freq,q,env){
+  var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(freq,t);f.Q.value=q;
+  f.connect(env);return f;
+}
+function radKick(t,v){
+  var o=radOsc('sine',140,t,t+0.22,radEnv(t,v,0.002,0.19));
+  o.frequency.exponentialRampToValueAtTime(46,t+0.12);
+}
+function radDum(t,v){
+  var o=radOsc('sine',118,t,t+0.3,radEnv(t,v,0.003,0.24));
+  o.frequency.exponentialRampToValueAtTime(74,t+0.16);
+  radNoise(t,0.04,'lowpass',420,0.7,v*0.5);
+}
+function radTak(t,v){
+  radNoise(t,0.055,'bandpass',3300,1.4,v);
+  radOsc('triangle',430,t,t+0.05,radEnv(t,v*0.4,0.002,0.035));
+}
+function radHat(t,v){radNoise(t,0.028,'highpass',7600,0.8,v);}
+function radClap(t,v){
+  for(var i=0;i<3;i++)radNoise(t+i*0.011,i===2?0.11:0.018,'bandpass',1550,0.9,v);
+}
+function radBass(t,m,dur,v,type){
+  var e=radEnv(t,v,0.006,dur), f=radFilter(t,520,2,e);
+  radOsc(type||'square',radHz(m),t,t+dur+0.05,f);
+}
+/* the festival lead: two saws that slide into each note */
+function radLead(t,m,dur,from){
+  var e=radEnv(t,0.17,0.01,dur*0.96), f=radFilter(t,2600,4,e);
+  f.frequency.exponentialRampToValueAtTime(1300,t+dur);
+  [-6,7].forEach(function(cents){
+    var o=radOsc('sawtooth',radHz(from||m),t,t+dur+0.05,f);
+    o.detune.value=cents;
+    o.frequency.exponentialRampToValueAtTime(radHz(m),t+0.07);
+  });
+}
+/* oud: a plucked string (Karplus-Strong), rendered once per pitch and reused */
+function radPluckBuf(m){
+  var key=m*10|0;
+  if(RAD.ks[key])return RAD.ks[key];
+  var sr=AC.sampleRate, len=(sr*1.3)|0, n=Math.max(2,Math.round(sr/radHz(m)));
+  var b=AC.createBuffer(1,len,sr), d=b.getChannelData(0), i, prev=0;
+  for(i=0;i<n;i++){var r=Math.random()*2-1;d[i]=(r+prev)*0.5;prev=r;}
+  for(i=n;i<len;i++)d[i]=(d[i-n]+d[i-n+1])*0.4975;
+  RAD.ks[key]=b;
+  return b;
+}
+function radOud(t,m,v){
+  var s=AC.createBufferSource();s.buffer=radPluckBuf(m);
+  var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=3200;
+  var g=AC.createGain();g.gain.setValueAtTime(v,t);g.connect(RAD.bus);
+  s.connect(f);f.connect(g);s.start(t);RAD.notes++;
+}
+function radAcc(t,m,dur,v){
+  var g=AC.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(v,t+0.035);
+  g.gain.setValueAtTime(v,t+Math.max(0.04,dur-0.05));
+  g.gain.linearRampToValueAtTime(0.0001,t+dur+0.04);
+  g.connect(RAD.bus);
+  var f=radFilter(t,2100,1,g);
+  var lfo=AC.createOscillator(), depth=AC.createGain();
+  lfo.frequency.value=5.6;depth.gain.value=7;lfo.connect(depth);
+  lfo.start(t);lfo.stop(t+dur+0.1);
+  [-9,9].forEach(function(cents){
+    var o=radOsc('sawtooth',radHz(m),t,t+dur+0.08,f);
+    o.detune.value=cents;depth.connect(o.detune);
+  });
+}
+function radPad(t,notes,dur,v){
+  notes.forEach(function(m,i){
+    var g=AC.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(v,t+0.35);
+    g.gain.setValueAtTime(v,t+Math.max(0.4,dur-0.4));
+    g.gain.linearRampToValueAtTime(0.0001,t+dur+0.2);
+    g.connect(RAD.bus);
+    var f=radFilter(t,1200,0.7,g);
+    var o=radOsc('triangle',radHz(m),t,t+dur+0.25,f);
+    o.detune.value=(i%2?5:-5);
+  });
+}
+/* play the notes of a two-bar phrase that start on this step. a note is [step, midi, steps] */
+function radPhrase(ph,k,fn){
+  for(var i=0;i<ph.length;i++)if(ph[i][0]===k)fn(ph[i][1],ph[i][2],i?ph[i-1][1]:ph[i][1]);
+}
+var RAD_HARA=[
+  [[0,74,2],[2,74,2],[4,72,1],[5,70,1],[6,69,2],[10,67,2],[12,69,4],[16,70,2],[18,69,2],[20,67,2],[22,66,2],[24,63,2],[26,66,2],[28,62,4]],
+  [[0,69,2],[2,70,2],[4,72,2],[6,74,4],[12,75,2],[14,74,2],[16,72,2],[18,70,2],[20,69,4],[24,66,2],[26,67,2],[28,69,4]]
+];
+var RAD_NILE=[
+  [[0,62,2],[2,63.5,2],[4,65,4],[8,67,2],[10,65,2],[12,63.5,2],[14,62,2],[16,65,2],[18,67,2],[20,69,6],[26,67,2],[28,65,4]],
+  [[0,69,3],[3,70,1],[4,69,2],[6,67,2],[8,72,4],[12,70,2],[14,69,2],[16,67,2],[18,69,1],[19,67,1],[20,65,2],[22,63.5,2],[24,62,8]],
+  [[0,74,1],[1,74,1],[2,74,1],[3,74,1],[4,72,2],[6,70,2],[8,69,4],[12,67,4],[16,65,2],[18,63.5,2],[20,65,2],[22,67,2],[24,62,8]]
+];
+var RAD_NIGHT=[
+  [[4,76,4],[10,72,2],[12,74,4],[20,72,2],[24,69,8]],
+  [[2,69,2],[4,72,2],[6,74,6],[16,76,4],[20,79,4],[26,76,6]]
+];
+var RAD_CHORDS=[[45,[57,60,64,67]],[38,[57,60,62,65]],[43,[55,59,62,65]],[36,[55,59,60,64]],
+                [41,[57,60,64,65]],[38,[57,60,62,65]],[40,[56,59,62,64]],[45,[57,60,64,67]]];
+var RAD_MOUJ=[
+  [[0,67,2],[2,69,1],[3,67,1],[4,65,2],[6,63.5,2],[8,65,4],[12,67,4],[16,69,2],[18,70.5,2],[20,72,4],[24,70.5,2],[26,69,2],[28,67,4]],
+  [[0,72,2],[2,72,2],[4,70.5,2],[6,69,2],[8,70.5,2],[10,69,2],[12,67,4],[16,65,2],[18,67,2],[20,65,2],[22,63.5,2],[24,62,2],[26,63.5,2],[28,60,4]]
+];
+var STATIONS=[
+  {fm:'104.2',ar:'الحارة إف إم',en:'El Hara FM',kind:'مهرجانات',kindEn:'Street beats',bpm:124,
+   play:function(s,t,spb){
+     var k=s%16, k2=s%32, bar=Math.floor(s/16), sec=Math.floor(s/32)%4;
+     if(k===0||k===6||k===8||k===14)radKick(t,0.85);
+     if(k===4||k===12)radClap(t,0.34);
+     if(k%2===0)radHat(t,k%4===2?0.14:0.08);
+     if(k===2||k===10)radTak(t,0.22);
+     if(bar%4===3&&k>=12){radTak(t,0.14+0.03*(k-12));radTak(t+spb/2,0.10);}
+     var line=[38,0,0,38,0,0,50,0,0,0,38,0,0,39,0,45];
+     if(line[k])radBass(t,line[k],spb*1.6,0.24);
+     if(bar>=2)radPhrase(RAD_HARA[sec===2?1:0],k2,function(m,len,prev){radLead(t,m,len*spb,prev);});
+   }},
+  {fm:'88.7',ar:'إذاعة النيل',en:'Nile Radio',kind:'عود وطرب',kindEn:'Oud classics',bpm:92,
+   play:function(s,t,spb){
+     var k=s%16, k2=s%32, sec=Math.floor(s/32)%4;
+     if(k===0||k===8)radDum(t,0.5);
+     if(k===2||k===6||k===12)radTak(t,0.2);
+     if(k===4||k===10||k===14)radTak(t,0.07);
+     if(k%4===2)radHat(t,0.05);
+     if(k===0)radBass(t,Math.floor(s/16)%4===3?43:38,spb*7,0.2,'triangle');
+     if(k===8)radBass(t,38,spb*6,0.14,'triangle');
+     radPhrase(RAD_NILE[[0,0,1,2][sec]],k2,function(m,len){
+       radOud(t,m,0.5);radOud(t+0.012,m-12,0.22);
+       for(var r=2;r<len;r+=2)radOud(t+r*spb,m,0.2);   /* tremolo on the long notes */
+     });
+   }},
+  {fm:'96.4',ar:'ليل القاهرة',en:'Cairo Nights',kind:'هادي لآخر الليل',kindEn:'Late night',bpm:82,
+   play:function(s,t,spb){
+     var k=s%16, k2=s%32, bar=Math.floor(s/16), ch=RAD_CHORDS[bar%8];
+     var swing=(k%4===2)?spb*0.22:0;
+     if(k===0){radPad(t,ch[1],spb*16,0.035);radBass(t,ch[0],spb*5,0.22,'triangle');}
+     if(k===10){radBass(t,ch[0]+7,spb*3,0.12,'triangle');radKick(t,0.4);}
+     if(k===0)radKick(t,0.55);
+     if(k===4||k===12)radNoise(t,0.13,'bandpass',1900,0.8,0.14);
+     if(k%2===0)radHat(t+swing,0.05);
+     if(Math.random()<0.09)radNoise(t+Math.random()*spb,0.006,'highpass',5200,1,0.07);
+     if(bar%8>=2)radPhrase(RAD_NIGHT[Math.floor(s/64)%2],k2,function(m,len){
+       var e=radEnv(t+swing,0.085,0.02,len*spb*1.2);
+       radOsc('sine',radHz(m),t+swing,t+swing+len*spb*1.3,e);
+       radOsc('triangle',radHz(m-12),t+swing,t+swing+len*spb*1.3,e);
+     });
+   }},
+  {fm:'101.5',ar:'موج إسكندرية',en:'Alex Waves',kind:'شعبي وأكورديون',kindEn:'Accordion',bpm:106,
+   play:function(s,t,spb){
+     var k=s%16, k2=s%32, bar=Math.floor(s/16), sec=Math.floor(s/32)%4;
+     if(k===0||k===2||k===8)radDum(t,0.46);
+     if(k===6||k===12)radTak(t,0.24);
+     if(k===4||k===10||k===14||k===15)radTak(t,0.07);
+     var root=(bar%4===2)?41:(bar%4===3?43:48);
+     if(k===0)radBass(t,root,spb*3,0.24,'triangle');
+     if(k===8)radBass(t,root+7,spb*3,0.18,'triangle');
+     if(k===4||k===12){radAcc(t,root+12,spb*1.4,0.018);radAcc(t,root+16,spb*1.4,0.016);radAcc(t,root+19,spb*1.4,0.016);}
+     radPhrase(RAD_MOUJ[sec===2?1:0],k2,function(m,len){radAcc(t,m,len*spb*0.92,0.062);});
+   }}
+];
+var RAD_NEWS=[
+  ['زحمة خفيفة على الكورنيش… كالعادة.','Light traffic on the Corniche, as usual.'],
+  ['سواق تاكسي بيقسم إنه يعرف طريق مختصر.','A taxi driver swears he knows a shortcut.'],
+  ['فوانيس رمضان مستخبية في أركان المدينة، واللي يلاقيها يكسب.','Lanterns are hidden around town, and finding them pays.'],
+  ['مطعم الحارة: الكشري عندنا له جمهور.','El Hara restaurant: our koshary has fans.'],
+  ['ورشة المعلم: نصلّح ونبوّي ومش بنسأل كتير.','The workshop: we fix, we paint, we don’t ask.']
+];
+function radName(s){return local(s.ar,s.en);}
+/* the station card shown on a change, with a line of city news */
+function radCard(){
+  var s=STATIONS[XTRA.radio], c=$('radioCard')||xtEl('div','radioCard');
+  var news=(typeof WANT!=='undefined'&&WANT.stars>=2)?
+    ['عاجل: الشرطة بتدوّر على عربية هربانة في وسط البلد.','Breaking: police are chasing a car downtown.']:
+    RAD_NEWS[Math.floor(Math.random()*RAD_NEWS.length)];
+  c.textContent='';
+  xtEl('b',null,null,c).textContent=s.fm+' · '+radName(s);
+  xtEl('span',null,null,c).textContent=local(news[0],news[1]);
+  c.className='show';
+  clearTimeout(RAD.card);
+  RAD.card=setTimeout(function(){c.className='';},4200);
+}
+function radWanted(){
+  if(XTRA.radioOff||!started||document.hidden||!(P.car||rally))return false;
+  if(QP.on||STORY.on||INDOOR||PTRIDE)return false;
+  if($('radioPanel'))return true;
+  return !(!elOverlay.classList.contains('hide')&&elOvCard.querySelector('[data-pause]'));
+}
+function radTick(){
+  if(!radWanted()){
+    if(RAD.on){
+      RAD.on=false;
+      if(RAD.bus&&AC)RAD.bus.gain.setTargetAtTime(0,AC.currentTime,0.05);
+      var c=$('radioCard');if(c)c.className='';
+    }
+    return;
+  }
+  ensureAudio();
+  if(!AC||AC.state!=='running')return;
+  if(!RAD.comp)radBus();
+  var s=STATIONS[XTRA.radio];
+  if(!RAD.on||RAD.cur!==XTRA.radio){
+    radRetune();
+    RAD.on=true;RAD.cur=XTRA.radio;RAD.next=AC.currentTime+0.08;
+    RAD.step=Math.floor(Math.random()*4)*64;   /* join the broadcast somewhere in the middle */
+    radCard();
+  }
+  var spb=60/s.bpm/4;
+  if(RAD.next<AC.currentTime-0.05)RAD.next=AC.currentTime+0.05;
+  while(RAD.next<AC.currentTime+0.28){
+    s.play(RAD.step,RAD.next,spb);
+    RAD.step++;RAD.next+=spb;
+  }
+}
+setInterval(radTick,60);
+function radSet(i){
+  XTRA.radio=(i+STATIONS.length)%STATIONS.length;XTRA.radioOff=false;RAD.cur=-1;
+  xtSave();ensureAudio();
+}
+/* the music button now opens the radio; YouTube Music stays one tap further in */
+var _radOpenMusic=openMusic;
+openMusic=function(){
+  var h='<section id="radioPanel" data-pause><div class="ovh"><h2>'+local('الراديو','Radio')+
+    '</h2><button class="x" onclick="GTA.close()">'+SVG.x+'</button></div><div class="radioGrid">';
+  STATIONS.forEach(function(s,i){
+    h+='<button class="radioBtn" data-st="'+i+'" aria-pressed="'+(!XTRA.radioOff&&XTRA.radio===i)+'"><b dir="ltr">'+
+      s.fm+'</b><span>'+radName(s)+'</span><small>'+local(s.kind,s.kindEn)+'</small></button>';
+  });
+  h+='</div><div class="radioGrid two"><button class="big gray" id="radOff">'+local('اقفل الراديو','Radio off')+
+    '</button><button class="big blue" id="radYT">'+local('يوتيوب ميوزك','YouTube Music')+'</button></div></section>';
+  releaseControls();
+  openOverlay(h);
+  Array.prototype.forEach.call(elOvCard.querySelectorAll('[data-st]'),function(b){
+    b.onclick=function(){radSet(+b.getAttribute('data-st'));closeOverlay();};
+  });
+  $('radOff').onclick=function(){XTRA.radioOff=true;xtSave();closeOverlay();};
+  $('radYT').onclick=function(){XTRA.radioOff=true;xtSave();_radOpenMusic();};
+};
+var _radUpdMusicBtn=updMusicBtn;
+updMusicBtn=function(){
+  _radUpdMusicBtn();
+  var tx=$('musicTxt');if(!tx)return;
+  var l=XTRA.radioOff?local('الراديو','Radio'):STATIONS[XTRA.radio].fm+' FM';
+  if(tx.textContent!==l)tx.textContent=l;
+};
+
+/* ============================ arrest ============================ */
+/* police who reach him now take him in: an officer beside him on foot, or a car held still
+   while they surround it. he pays a fine by the star, and comes out downtown with his car. */
+var BUST={t:0,freeze:0,fine:0};
+/* how long he has at this range, 0 when nobody is close enough */
+function bustNear(){
+  var i,q,c;
+  if(P.car){
+    /* nobody is pulled out of a boat: releasing him would put it on a road */
+    if(P.car.boat||Math.abs(P.car.v)>3.2)return 0;
+    for(i=0;i<WANT.cops.length;i++){q=WANT.cops[i];if(q.down<=0&&Math.hypot(q.x-P.x,q.z-P.z)<3.4)return 2.2;}
+    for(i=0;i<WANT.police.length;i++){c=WANT.police[i];
+      if(!c.dead&&Math.abs(c.v)<6&&Math.hypot(c.x-P.x,c.z-P.z)<4.4)return 2.2;}
+  }else{
+    for(i=0;i<WANT.cops.length;i++){q=WANT.cops[i];if(q.down<=0&&Math.hypot(q.x-P.x,q.z-P.z)<1.7)return 1.3;}
+  }
+  return 0;
+}
+function bustBar(k){
+  var b=$('bustBar');
+  if(!b){
+    if(!k)return;
+    b=xtEl('div','bustBar');xtEl('span',null,null,b);xtEl('em',null,null,xtEl('i',null,null,b));
+  }
+  b.classList.toggle('show',k>0);
+  if(k>0){
+    b.firstChild.textContent=local('الشرطة بتقبض عليك… اهرب!','You are being arrested. Move!');
+    b.querySelector('em').style.transform='scaleX('+Math.min(1,k)+')';
+  }
+}
+function bustTick(dt){
+  if(BUST.freeze>0){
+    BUST.freeze-=dt;
+    if(BUST.freeze<=0)bustRelease();
+    return;
+  }
+  if(!xtLive()||!WANT.stars||HP.dead||INDOOR||PTRIDE||sprint||!elOverlay.classList.contains('hide')){
+    BUST.t=0;bustBar(0);return;
+  }
+  var need=bustNear();
+  if(need){
+    BUST.t+=dt/need;
+    if(BUST.t>=1){bustNow();return;}
+  }else BUST.t=Math.max(0,BUST.t-dt*1.6);
+  bustBar(BUST.t);
+}
+function bustNow(){
+  BUST.t=0;BUST.freeze=3.0;
+  BUST.fine=Math.min(Math.max(0,G.money),100+150*WANT.stars);
+  releaseControls();bustBar(0);
+  if(P.car)P.car.v=0;
+  P.sp=0;HP.inv=5;
+  if(typeof misEnd==='function')misEnd(false,local('اتقبض عليك · الشغل ضاع','Busted · the job is off'));
+  document.body.classList.add('busted');
+  xtBanner(local('اتقبض عليك!','BUSTED'),
+    local('غرامة $'+BUST.fine,'$'+BUST.fine+' fine'),'police',3000);
+}
+/* the nearest free lane to the station exit, for the car he was arrested in */
+function bustParkSpot(s){
+  var rx=Math.round(s.x/SP)*SP, rz=Math.round(s.z/SP)*SP, best=null, bd=1e9, i, k;
+  var offs=[0,5,-5,10,-10,16,-16];
+  for(i=0;i<offs.length;i++){
+    var tries=[[rx+3.4,s.z+offs[i],0],[rx-3.4,s.z+offs[i],Math.PI],[s.x+offs[i],rz+3.4,-Math.PI/2],[s.x+offs[i],rz-3.4,Math.PI/2]];
+    for(k=0;k<tries.length;k++){
+      var x=tries[k][0], z=tries[k][1], d=Math.hypot(x-s.x,z-s.z);
+      if(d>=bd||d<2.5||vehBlocked(x,z,1.4)||onWater(x,z)||carAt(x,z,3.6))continue;
+      best={x:x,z:z,yaw:tries[k][2]};bd=d;
+    }
+  }
+  return best;
+}
+/* a chase that ends this way still marks the street, as one that times out does */
+function xtAftermath(){if(typeof markHot==='function'&&WANT.wasActive){markHot();WANT.wasActive=false;}}
+/* calls still being made would bring the stars straight back */
+function xtDropCalls(){
+  for(var i=0;i<CALLS.length;i++)if(CALLS[i].ped&&CALLS[i].ped.mode==='calling')CALLS[i].ped.mode='walk';
+  CALLS.length=0;
+}
+function bustRelease(){
+  BUST.freeze=0;
+  document.body.classList.remove('busted');
+  var car=P.car;
+  if(car){forceOnFoot();car.kind='parked';car.parked=true;car.v=0;}
+  if(DRV.on)drvToggle();
+  xtAftermath();
+  WANT.heat=0;WANT.stars=0;WANT.quiet=0;WANT.searching=false;showStars();clearPolice();xtDropCalls();
+  var s=downtownSpot();
+  P.x=s.x;P.z=s.z;P.ry=s.ry;P.y=groundY(P.x,P.z);P.baseY=P.y;P.jy=0;P.air=false;P.sp=0;
+  cam.yaw=P.ry+Math.PI;cam.init=false;
+  if(car){
+    var p=bustParkSpot(s);
+    if(p){car.x=p.x;car.z=p.z;car.yaw=p.yaw;}
+  }
+  G.money-=BUST.fine;updMoney();
+  HP.inv=2.6;
+  save();
+  toast(car?local('خرجت من القسم. عربيتك جنبك.','Released. Your car is parked close by.'):
+    local('خرجت من القسم.','Released.'));
+}
+/* the world holds still around him while the banner is up */
+var _bustUpdatePlayer=updatePlayer;
+updatePlayer=function(dt){if(BUST.freeze>0)return;_bustUpdatePlayer(dt);};
+var _bustWantedTick=wantedTick;
+wantedTick=function(dt){if(BUST.freeze>0){WANT.blink+=dt;return;}_bustWantedTick(dt);};
+var _bustHpTick=hpTick;
+hpTick=function(dt){if(BUST.freeze<=0)_bustHpTick(dt);bustTick(dt);};
+
+/* ============================ weather ============================ */
+/* clear, rain and the khamsin sandstorm. left on auto it changes by itself every few minutes;
+   the pause menu can hold any one of them. */
+var WX={kind:'clear',k:0,auto:'clear',t:80,drops:[],flash:0,next:9,cv:null,ctx:null,dirty:false,snd:null};
+var WX_NAMES={auto:['تلقائي','Auto'],clear:['صافي','Clear'],rain:['مطر','Rain'],sand:['خماسين','Sandstorm']};
+function wxTick(dt){
+  var want=XTRA.weather;
+  if(want==='auto'){
+    if(started&&!rally)WX.t-=dt;
+    if(WX.t<=0){
+      if(WX.auto==='clear'){WX.auto=Math.random()<0.6?'rain':'sand';WX.t=70+Math.random()*50;}
+      else{WX.auto='clear';WX.t=170+Math.random()*110;}
+    }
+    want=WX.auto;
+  }
+  /* story scenes keep the weather they were lit for */
+  if(QP.on||STORY.on){WX.k=0;WX.kind='clear';}
+  else if(want!==WX.kind){
+    WX.k=Math.max(0,WX.k-dt/4);
+    if(!WX.k){
+      WX.kind=want;
+      if(want==='rain')toast(local('الدنيا بتمطر','It is starting to rain'));
+      if(want==='sand')toast(local('الخماسين وصلت','The khamsin is blowing in'));
+    }
+  }else WX.k=want==='clear'?0:Math.min(1,WX.k+dt/6);
+  WXCAP.k=WX.k;
+  if(WX.kind==='rain'){WXCAP.near=45;WXCAP.far=430;WXCAP.over=WX.k;}
+  else if(WX.kind==='sand'){WXCAP.near=8;WXCAP.far=175;WXCAP.over=WX.k*0.85;}
+  else WXCAP.over=0;
+}
+/* recolour what todUpdate has just worked out for the hour */
+function wxTint(){
+  var k=WX.k;if(!k)return;
+  var rain=WX.kind==='rain', day=1-NIGHT*0.84;
+  var fog=rain?[0.52,0.57,0.64]:[0.80,0.60,0.37];
+  var top=rain?[0.17,0.21,0.28]:[0.56,0.40,0.24];
+  var sun=rain?[0.40,0.45,0.56]:[0.90,0.60,0.32];
+  for(var i=0;i<3;i++){
+    FOG_COL[i]=lerp(FOG_COL[i],fog[i]*day,k);
+    SKY_TOP[i]=lerp(SKY_TOP[i],top[i]*day,k*0.92);
+    SUN_COL[i]=lerp(SUN_COL[i],sun[i]*day,k*0.9);
+  }
+  if(rain)NIGHT=Math.max(NIGHT,0.2*k);
+}
+var _wxTodUpdate=todUpdate;
+todUpdate=function(dt){_wxTodUpdate(dt);wxTick(dt);wxTint();};
+function wxLayer(){
+  if(!WX.cv){
+    var g=$('gl');
+    WX.cv=document.createElement('canvas');WX.cv.id='wxCanvas';
+    g.parentNode.insertBefore(WX.cv,g.nextSibling);
+    WX.ctx=WX.cv.getContext('2d');
+  }
+  /* half resolution is plenty for streaks and dust, and a quarter of the fill cost */
+  var w=Math.max(2,Math.round(cssW*0.6)), h=Math.max(2,Math.round(cssH*0.6));
+  if(WX.cv.width!==w||WX.cv.height!==h){WX.cv.width=w;WX.cv.height=h;}
+  return WX.ctx;
+}
+function wxDraw(){
+  var k=(INDOOR||rally)?0:WX.k;
+  if(!k){
+    if(WX.dirty){WX.ctx.clearRect(0,0,WX.cv.width,WX.cv.height);WX.dirty=false;}
+    return;
+  }
+  var c=wxLayer(), w=WX.cv.width, h=WX.cv.height, dt=DT, rain=WX.kind==='rain', i, d;
+  c.clearRect(0,0,w,h);WX.dirty=true;
+  var want=Math.round((rain?170:130)*(BelalMobile.mode.shadows?1:0.6));
+  while(WX.drops.length<want)WX.drops.push({x:Math.random()*w,y:Math.random()*h,s:Math.random()});
+  /* speed drags the streaks out from the middle of the screen */
+  var spd=P.car?Math.min(60,Math.abs(P.car.v)):0;
+  c.fillStyle=rain?'rgba(22,36,62,'+(0.13*k)+')':'rgba(196,142,72,'+(0.17*k)+')';
+  c.fillRect(0,0,w,h);
+  if(rain){
+    c.strokeStyle='rgba(196,218,255,'+(0.5*k)+')';c.lineWidth=1;c.beginPath();
+    for(i=0;i<want;i++){
+      d=WX.drops[i];
+      var vx=-40+(d.x-w/2)*spd*0.06, vy=520+260*d.s+(d.y-h*0.42)*spd*0.08;
+      d.x+=vx*dt;d.y+=vy*dt;
+      if(d.y>h||d.x<-20||d.x>w+20){d.x=Math.random()*(w+40)-20;d.y=-20+Math.random()*(spd>8?h*0.7:20);}
+      c.moveTo(d.x,d.y);c.lineTo(d.x-vx*0.028,d.y-vy*0.028);
+    }
+    c.stroke();
+    WX.next-=dt;
+    if(WX.next<=0&&k>0.8){WX.next=9+Math.random()*16;WX.flash=1;setTimeout(wxThunder,700+Math.random()*900);}
+    if(WX.flash>0){
+      c.fillStyle='rgba(225,236,255,'+(0.4*WX.flash*(Math.random()<0.5?1:0.4))+')';c.fillRect(0,0,w,h);
+      WX.flash=Math.max(0,WX.flash-dt*3.4);
+    }
+  }else{
+    for(i=0;i<want;i++){
+      d=WX.drops[i];
+      d.x+=(210+300*d.s)*dt*(1+spd*0.02);d.y+=Math.sin((d.x+i*37)*0.03)*34*dt;
+      if(d.x>w){d.x=-12;d.y=Math.random()*h;}
+      c.fillStyle='rgba(232,196,130,'+((0.18+0.34*d.s)*k)+')';
+      c.fillRect(d.x,d.y,2+d.s*9,1+d.s*1.6);
+    }
+  }
+}
+var _wxRender=render;
+render=function(){_wxRender();wxDraw();};
+/* rain hiss and wind, on two looping noise sources */
+function wxSounds(){
+  var len=AC.sampleRate*2, b=AC.createBuffer(1,len,AC.sampleRate), d=b.getChannelData(0), i, last=0;
+  for(i=0;i<len;i++){var r=Math.random()*2-1;last=(last+0.06*r)/1.06;d[i]=r*0.6+last*2.4;}
+  function layer(type,freq,q){
+    var s=AC.createBufferSource();s.buffer=b;s.loop=true;
+    var f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
+    var g=AC.createGain();g.gain.value=0;
+    s.connect(f);f.connect(g);g.connect(AC.destination);s.start(0,Math.random());
+    return {f:f,g:g};
+  }
+  WX.snd={rain:layer('highpass',1300,0.5),wind:layer('bandpass',380,1.1),buf:b};
+}
+function wxThunder(){
+  if(!WX.snd||!AC||WX.kind!=='rain'||xtMenuUp()||document.hidden)return;
+  var t=AC.currentTime, s=AC.createBufferSource();s.buffer=WX.snd.buf;
+  var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(420,t);f.frequency.exponentialRampToValueAtTime(70,t+1.8);
+  var g=AC.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.55,t+0.08);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+2.0);
+  s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+2.1);
+}
+setInterval(function(){
+  if(!AC||AC.state!=='running')return;
+  var quiet=!started||document.hidden||rally||xtMenuUp(), k=quiet?0:WX.k*(INDOOR?0.25:1);
+  if(!WX.snd){if(!k)return;wxSounds();}
+  var t=AC.currentTime;
+  WX.snd.rain.g.gain.setTargetAtTime(WX.kind==='rain'?0.075*k:0,t,0.25);
+  WX.snd.wind.g.gain.setTargetAtTime(WX.kind==='sand'?0.22*k*(0.7+0.3*Math.sin(t*1.7)):0,t,0.25);
+  WX.snd.wind.f.frequency.setTargetAtTime(340+140*Math.sin(t*0.9),t,0.3);
+  if(quiet&&WX.cv&&rally&&WX.dirty){WX.ctx.clearRect(0,0,WX.cv.width,WX.cv.height);WX.dirty=false;}
+},180);
+function wxSet(kind){
+  XTRA.weather=kind;xtSave();
+  if(kind==='auto'){WX.auto=WX.kind;WX.t=60;}
+}
+
+/* ============================ radar ============================ */
+/* a round, heading-up radar, on foot as well as at the wheel: roads, traffic, police, his
+   parked car, the workshop, hidden lanterns nearby, the job and the waypoint. the whole city
+   is still one tap away on the big map. */
+function radarDraw(){
+  var c=mctx, mid=104, cx=104, cz=118;
+  var h=P.car?P.car.yaw:cam.yaw+Math.PI, sh=Math.sin(h), ch=Math.cos(h);
+  var sc=P.car?1.4-Math.min(.55,Math.abs(P.car.v)*.009):1.55;
+  var reach=150/sc+40, i, o, p;
+  function at(x,z){var dx=x-P.x,dz=z-P.z;return [cx+(-dx*ch+dz*sh)*sc,cz+(-dx*sh-dz*ch)*sc];}
+  /* keep a far target on the rim, pointing the way */
+  function rim(q){
+    var dx=q[0]-mid,dy=q[1]-mid,d=Math.hypot(dx,dy);
+    return d>88?[mid+dx/d*88,mid+dy/d*88]:q;
+  }
+  function dot(q,r,col,edge){
+    c.beginPath();c.arc(q[0],q[1],r,0,6.283);c.fillStyle=col;c.fill();
+    if(edge){c.lineWidth=2.5;c.strokeStyle=edge;c.stroke();}
+  }
+  c.save();
+  c.fillStyle='#0e2029';c.fillRect(0,0,208,208);
+  c.save();
+  c.translate(cx,cz);c.rotate(h+Math.PI);c.scale(sc,sc);c.translate(-P.x,-P.z);
+  c.lineCap='round';c.lineJoin='round';
+  function line(points,width,col){
+    c.strokeStyle=col;c.lineWidth=width;c.beginPath();
+    for(var k=0;k<points.length;k++)c[k?'lineTo':'moveTo'](points[k][0],points[k][1]);
+    c.stroke();
+  }
+  var roads=[];
+  if(freeMode){
+    c.fillStyle='#14607c';c.fillRect(466,-550,1500,1100);
+    if(typeof BOAT_PIER!=='undefined'){
+      c.fillStyle='#b39a74';c.fillRect(BOAT_PIER.x0,BOAT_PIER.z0,BOAT_PIER.x1-BOAT_PIER.x0,BOAT_PIER.z1-BOAT_PIER.z0);
+    }
+    roads.push([[BelalCoast.center,-SPAN],[BelalCoast.center,SPAN]]);
+  }
+  for(i=-HALF;i<=HALF;i++){
+    var a=i*SP;
+    if(Math.abs(P.x-a)<reach)roads.push([[a,-SPAN],[a,SPAN]]);
+    if(Math.abs(P.z-a)<reach)roads.push([[-SPAN,a],[freeMode?BelalCoast.center:SPAN,a]]);
+  }
+  roads.push([[0,-SPAN],[0,DESERT.z]],[[DESERT.x0,DESERT.z],[DESERT.x1,DESERT.z]]);
+  for(i=0;i<roads.length;i++)line(roads[i],RW+2,'#57777f');
+  for(i=0;i<roads.length;i++)line(roads[i],RW,'#33505f');
+  if(WANT.stars&&RB.on&&RB.on.cars.length){
+    /* the roadblock, as a striped bar across both lanes */
+    var ua=RB.on.cars[0], ub=RB.on.cars[RB.on.cars.length-1], bar=[[ua.x,ua.z],[ub.x,ub.z]];
+    line(bar,14/sc,'#351620');line(bar,8/sc,'#ff505a');
+  }
+  if(WP&&WP.path&&WP.path.length>1){line(WP.path,9/sc,'#2f1f5c');line(WP.path,5/sc,'#c296ff');}
+  if(sprint&&!sprint.done){
+    for(var g=sprint.index;g<BelalCoast.gates.length;g++){
+      var gt=BelalCoast.gates[g];
+      line([[gt.x-gt.radius,gt.z],[gt.x+gt.radius,gt.z]],4/sc,g===sprint.index?'#56ffde':'#e9bc79');
+    }
+  }
+  c.restore();
+  /* flashing while they can see him, steady blue while they are searching */
+  var blink=WANT.searching?1:Math.floor(WANT.blink*5)%2;
+  for(i=0;i<cars.length;i++){
+    o=cars[i];
+    if(o===P.car||o.dead||o.police||Math.abs(o.x-P.x)>reach||Math.abs(o.z-P.z)>reach)continue;
+    if(o.boat){c.font='17px sans-serif';c.textAlign='center';c.textBaseline='middle';p=at(o.x,o.z);c.fillText('⛵',p[0],p[1]);}
+    else dot(at(o.x,o.z),2.6,'#a9c3ca');
+  }
+  /* workshops in range; the nearest one stays on the rim while he needs it */
+  var near=null, nd=1e9, seen=false;
+  c.font='17px sans-serif';c.textAlign='center';c.textBaseline='middle';
+  for(i=0;i<shops.length;i++){
+    if(shops[i].key!=='workshop')continue;
+    var wd=Math.hypot(shops[i].x-P.x,shops[i].z-P.z);
+    if(wd<nd){nd=wd;near=shops[i];}
+    p=at(shops[i].x,shops[i].z);
+    if(Math.hypot(p[0]-mid,p[1]-mid)<=88){c.fillText('🔧',p[0],p[1]);seen=true;}
+  }
+  if(!seen&&near&&(WANT.stars||(P.car&&P.car.dmg>0.12))){p=rim(at(near.x,near.z));c.fillText('🔧',p[0],p[1]);}
+  if(playerCoupe&&P.car!==playerCoupe){
+    p=rim(at(playerCoupe.x,playerCoupe.z));
+    c.fillStyle='#56ffde';c.strokeStyle='#04231f';c.lineWidth=3;
+    c.strokeRect(p[0]-5,p[1]-7,10,14);c.fillRect(p[0]-5,p[1]-7,10,14);
+  }
+  if(typeof lanternBlips==='function'){
+    var ls=lanternBlips(150);
+    for(i=0;i<ls.length;i++){
+      p=at(ls[i].x,ls[i].z);
+      if(Math.hypot(p[0]-mid,p[1]-mid)>92)continue;
+      c.fillStyle='#ffd45e';c.strokeStyle='#3d2a00';c.lineWidth=2;
+      c.beginPath();c.moveTo(p[0],p[1]-8);c.lineTo(p[0]+6,p[1]);c.lineTo(p[0],p[1]+8);c.lineTo(p[0]-6,p[1]);c.closePath();c.stroke();c.fill();
+    }
+  }
+  if(G.job)dot(rim(at(G.job.x,G.job.z)),7,'#f9c857','#3d2a00');
+  if(WP)dot(rim(at(WP.x,WP.z)),7,'#a258fc','#fff');
+  /* a job's moving target has no waypoint: the car he is chasing, or the one he has to take */
+  o=typeof MIS!=='undefined'&&MIS.on?(MIS.kind==='chase'?MIS.target:MIS.kind==='car'&&MIS.step===2?MIS.car:null):null;
+  if(o){
+    p=rim(at(o.x,o.z));
+    c.beginPath();c.moveTo(p[0],p[1]-10);c.lineTo(p[0]+10,p[1]);c.lineTo(p[0],p[1]+10);c.lineTo(p[0]-10,p[1]);c.closePath();
+    c.fillStyle='#4ccfff';c.fill();c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke();
+  }
+  for(i=0;i<WANT.cops.length;i++){o=WANT.cops[i];if(o.down<=0)dot(rim(at(o.x,o.z)),3.5,blink?'#ff4d5e':'#4aa3ff');}
+  for(i=0;i<WANT.police.length;i++){
+    o=WANT.police[i];
+    if(!o.dead&&!o.rb)dot(rim(at(o.x,o.z)),6,WANT.searching?'#69cdfb':(blink^(i&1))?'#ff4d5e':'#4aa3ff','#fff');
+  }
+  /* north, on the rim */
+  p=[mid-sh*86,mid+ch*86];
+  dot(p,10,'rgba(4,16,22,.85)');
+  c.fillStyle='#fff';c.font='bold 14px sans-serif';c.textAlign='center';c.textBaseline='middle';
+  c.fillText(local('ش','N'),p[0],p[1]+1);
+  /* him: on foot the arrow can point away from where the camera looks */
+  c.save();c.translate(cx,cz);if(!P.car)c.rotate(h-P.ry);
+  c.beginPath();c.moveTo(0,-16);c.lineTo(11,11);c.lineTo(0,6);c.lineTo(-11,11);c.closePath();
+  c.lineWidth=4;c.strokeStyle='#05272b';c.stroke();c.fillStyle='#56ffde';c.fill();
+  c.restore();
+  if(WANT.stars){
+    c.beginPath();c.arc(mid,mid,100,0,6.283);c.lineWidth=7;
+    c.strokeStyle=blink?'#ff4d5e':'#4aa3ff';c.stroke();
+  }
+  c.restore();
+}
+var _radarDrawMap=drawMap;
+drawMap=function(){
+  $('mapWrap').classList.toggle('radar',!INDOOR);
+  if(INDOOR){_radarDrawMap();return;}
+  radarDraw();
+};
+
+/* ============================ hidden lanterns ============================ */
+/* thirty fawanees tucked at street corners and along the desert road, in the same places every
+   time. walk or drive through one to take it. */
+var LAN={list:null,paintAdded:false};
+var LAN_COLS=[[1.0,0.28,0.24],[0.22,0.92,0.52],[0.30,0.66,1.0],[1.0,0.78,0.20],[0.85,0.42,1.0]];
+function lanternPlaces(){
+  var seed=1999;
+  function rnd01(){
+    seed=(seed+0x6D2B79F5)|0;
+    var t=Math.imul(seed^(seed>>>15),1|seed);
+    t=(t+Math.imul(t^(t>>>7),61|t))^t;
+    return ((t^(t>>>14))>>>0)/4294967296;
+  }
+  var out=[], i, j, k;
+  /* not on a doorstep: rides and jobs end at these, and a lantern there is handed to him, not found */
+  var doors=[].concat(shops,jobs,mosques,houses,apartments);
+  function free(x,z){
+    if(blocked(x,z,0.7)||onWater(x,z)||Math.hypot(x,z)<30)return false;
+    for(var d=0;d<doors.length;d++)if(Math.hypot(doors[d].x-x,doors[d].z-z)<20)return false;
+    for(var q=0;q<out.length;q++)if(Math.hypot(out[q].x-x,out[q].z-z)<58)return false;
+    return true;
+  }
+  var cand=[];
+  for(i=-HALF+1;i<HALF;i++)for(j=-HALF+1;j<HALF;j++)for(k=0;k<4;k++)
+    cand.push([i*SP+(k&1?1:-1)*(RW2+1.7),j*SP+(k&2?1:-1)*(RW2+1.7)]);
+  for(i=cand.length-1;i>0;i--){var s=Math.floor(rnd01()*(i+1)),tmp=cand[i];cand[i]=cand[s];cand[s]=tmp;}
+  /* five out on the desert highway, for a reason to drive there */
+  for(i=0;i<5;i++){
+    var dx=DESERT.x0+110+(DESERT.x1-DESERT.x0-220)*i/4, dz=DESERT.z+(i%2?1:-1)*(DESERT.half-3.5);
+    for(k=0;k<12&&!free(dx,dz);k++)dx+=9;
+    if(free(dx,dz))out.push({x:dx,z:dz});
+  }
+  for(i=0;i<cand.length&&out.length<30;i++)
+    if(free(cand[i][0],cand[i][1]))out.push({x:cand[i][0],z:cand[i][1]});
+  for(i=0;i<out.length;i++){out[i].id=i;out[i].col=LAN_COLS[i%LAN_COLS.length];}
+  return out;
+}
+function lanternGot(){return XTRA.lanterns[freeMode?'free':'story'];}
+function lanternTotal(){return LAN.list?LAN.list.length:30;}
+/* gold paint joins the garage once every lantern has been found */
+function lanternPaint(){
+  if(LAN.paintAdded||!XTRA.gold)return;
+  BelalModels.paints.push({name:'دهبي',hex:0xe0ac2b});
+  LAN.paintAdded=true;
+}
+lanternPaint();
+function lanternReady(){
+  if(!LAN.list&&started&&built)LAN.list=lanternPlaces();
+  return LAN.list;
+}
+function lanternBlips(range){
+  var out=[], l=lanternReady(), got, i;
+  if(!l)return out;
+  got=lanternGot();
+  for(i=0;i<l.length;i++)if(got.indexOf(l[i].id)<0&&Math.hypot(l[i].x-P.x,l[i].z-P.z)<range)out.push(l[i]);
+  return out;
+}
+function lanternTake(f){
+  var got=lanternGot(), pay=250, n, sub;
+  got.push(f.id);n=got.length;
+  sub='+$250';
+  if(n===lanternTotal()){
+    pay+=10000;XTRA.gold=true;lanternPaint();
+    sub=local('جمعتهم كلهم! +$10,000 ودهان دهبي في الجراج','All found! +$10,000 and gold paint');
+  }else if(n%10===0){pay+=2000;sub=local('مكافأة العشرة +$2,250','Bonus for ten +$2,250');}
+  G.money+=pay;updMoney();xtSave();save();
+  xtBanner(local('فانوس ','Lantern ')+n+'/'+lanternTotal(),sub,'gold',n===lanternTotal()?5000:2200);
+  lanternChime(n===lanternTotal());
+}
+function lanternChime(big){
+  ensureAudio();if(!AC)return;
+  var notes=big?[72,76,79,84,88,91]:[84,88,91], t=AC.currentTime;
+  notes.forEach(function(m,i){
+    var o=AC.createOscillator(), g=AC.createGain();
+    o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);
+    g.gain.setValueAtTime(0.0001,t+i*0.08);g.gain.exponentialRampToValueAtTime(0.16,t+i*0.08+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.08+0.35);
+    o.connect(g);g.connect(AC.destination);o.start(t+i*0.08);o.stop(t+i*0.08+0.4);
+  });
+}
+function lanternTick(){
+  if(!xtLive()||INDOOR||PTRIDE||HP.dead||BUST.freeze>0)return;
+  var near=lanternBlips(P.car?3.6:1.9);
+  if(near.length)lanternTake(near[0]);
+}
+var _lanHpTick=hpTick;
+hpTick=function(dt){_lanHpTick(dt);lanternTick();};
+/* a hanging lantern: brass foot, lit glass, brass cap and ring, turning slowly */
+function lanternDraw(f,t){
+  var bob=Math.sin(t*2.2+f.id)*0.12, y=groundY(f.x,f.z)+1.05+bob, a=t*1.3+f.id, c=f.col;
+  DYN.box(f.x,y-0.36,f.z,0.34,0.10,0.34,a,0.78,0.58,0.18,0.5);
+  DYN.box(f.x,y-0.26,f.z,0.22,0.12,0.22,a,0.86,0.66,0.22,0.5);
+  DYN.box(f.x,y+0.02,f.z,0.46,0.46,0.46,a,c[0]*1.5,c[1]*1.5,c[2]*1.5,0.9);
+  DYN.box(f.x,y+0.02,f.z,0.49,0.04,0.49,a,0.86,0.66,0.22,0.5);
+  DYN.box(f.x,y+0.29,f.z,0.40,0.09,0.40,a,0.78,0.58,0.18,0.5);
+  DYN.box(f.x,y+0.40,f.z,0.24,0.13,0.24,a,0.86,0.66,0.22,0.5);
+  DYN.box(f.x,y+0.55,f.z,0.07,0.17,0.07,a,0.86,0.66,0.22,0.5);
+  shadowAt(f.x,f.z,0.6,0.6);
+  pushBillboard(f.x,y+0.02,f.z,1.9+bob,c[0],c[1],c[2],0.34);
+}
+var _lanDrawMarkers=drawMarkers;
+drawMarkers=function(){
+  _lanDrawMarkers();
+  if(QP.on||STORY.on)return;
+  var l=lanternReady(), got, t=performance.now()*0.001, i;
+  if(!l)return;
+  got=lanternGot();
+  for(i=0;i<l.length;i++){
+    if(got.indexOf(l[i].id)>=0)continue;
+    var dx=l[i].x-cam.ex, dz=l[i].z-cam.ez;
+    if(dx*dx+dz*dz<95*95)lanternDraw(l[i],t);
+  }
+};
+
+/* ============================ workshop: repair and respray ============================ */
+/* the workshop was a repair on the action key, which a driver on a touch screen does not have.
+   now it has a button and a short menu, and a respray that loses the police. */
+var RESPRAY=200, sprayHiss=null;
+function sprayWatched(){
+  var i,o;
+  for(i=0;i<WANT.police.length;i++){o=WANT.police[i];if(!o.dead&&Math.hypot(o.x-P.x,o.z-P.z)<30)return true;}
+  for(i=0;i<WANT.cops.length;i++){o=WANT.cops[i];if(Math.hypot(o.x-P.x,o.z-P.z)<22)return true;}
+  return false;
+}
+function respray(){
+  var c=P.car;
+  if(!c||G.money<RESPRAY)return;
+  G.money-=RESPRAY;updMoney();
+  if(c===playerCoupe){
+    var next=((playerCoupe.paint||0)+1+Math.floor(Math.random()*(BelalModels.paints.length-1)))%BelalModels.paints.length;
+    paintCoupe(next);
+  }else{
+    var col=c.col||[0.5,0.5,0.5];
+    c.col=[col[2]*0.8+Math.random()*0.2,col[0]*0.8+Math.random()*0.2,col[1]*0.8+Math.random()*0.2];
+  }
+  var lost=WANT.stars>0;
+  if(lost)xtAftermath();
+  WANT.heat=0;WANT.stars=0;WANT.quiet=0;WANT.searching=false;showStars();clearPolice();xtDropCalls();
+  ensureAudio();
+  if(AC){
+    var len=(AC.sampleRate*0.9)|0, b=AC.createBuffer(1,len,AC.sampleRate), d=b.getChannelData(0);
+    for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    var s=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain();
+    s.buffer=b;f.type='highpass';f.frequency.value=2600;g.gain.value=0.14;
+    s.connect(f);f.connect(g);g.connect(AC.destination);s.start();
+  }
+  save();
+  xtBanner(local('رشّة جديدة','Fresh paint'),
+    lost?local('الشرطة مش هتعرف العربية','The police lost you'):local('لون جديد','New colour'),'gold',2200);
+}
+function sprayMenu(){
+  var c=P.car;if(!c)return;
+  var dmg=c.dmg||0, price=repairPrice(dmg), fine=dmg<0.02, seen=WANT.stars>0&&sprayWatched();
+  var h='<section id="sprayPanel" class="rideOffer" data-pause><h2>'+local('ورشة المعلم','The workshop')+'</h2><p>'+
+    (seen?local('الشرطة شايفاك. ابعد عنهم شوية وتعالى.','The police can see you. Shake them first.'):
+      WANT.stars?local('رشّة جديدة تمسح المطلوبية.','A respray clears your wanted level.'):
+      local('تصليح أو لون جديد للعربية.','Repairs, or a new colour.'))+
+    '</p><div class="choices"><button class="big" id="spFix"'+(fine||G.money<price?' disabled':'')+'>'+
+    (fine?local('العربية سليمة','No damage'):local('صلّح','Repair')+' · $'+price)+'</button>'+
+    '<button class="big blue" id="spPaint"'+(seen||G.money<RESPRAY?' disabled':'')+'>'+local('رش','Respray')+' · $'+RESPRAY+'</button>'+
+    '<button class="big gray" id="spBack">'+local('رجوع','Back')+'</button></div></section>';
+  releaseControls();
+  if(c)c.v=0;
+  openOverlay(h);
+  $('spFix').onclick=function(){closeOverlay();_sprayDoRepair();save();};
+  $('spPaint').onclick=function(){closeOverlay();respray();};
+  $('spBack').onclick=closeOverlay;
+}
+/* 7 m from the door left a car in the near lane out of reach; a driver now gets 11 */
+atWorkshop=function(){
+  var r=P.car?11:7;
+  for(var i=0;i<shops.length;i++){
+    var s=shops[i];
+    if(s.key==='workshop'&&Math.hypot(s.x-P.x,s.z-P.z)<r)return s;
+  }
+  return null;
+};
+var _sprayDoRepair=doRepair;
+doRepair=function(){
+  if(!atWorkshop())return false;
+  if(!P.car){toast(t('needCar'));return true;}
+  sprayMenu();
+  return true;
+};
+$('sprayBtn')||xtEl('button','sprayBtn','hide');
+$('sprayBtn').onclick=function(){if(P.car&&atWorkshop())sprayMenu();};
+var _sprayHud=mobileHud;
+mobileHud=function(dt){
+  _sprayHud(dt);
+  var b=$('sprayBtn'), show=!!P.car&&!INDOOR&&!QP.on&&!STORY.on&&Math.abs(P.car.v)<7&&!!atWorkshop();
+  b.classList.toggle('hide',!show);
+  document.body.classList.toggle('atShop',show);
+  if(show){var l='🔧 '+local('ورشة المعلم','Workshop');if(b.textContent!==l)b.textContent=l;}
+};
+
+/* ============================ pause menu entries and witnesses ============================ */
+var _xtMobileMenu=mobileMenu;
+mobileMenu=function(){
+  var radio=XTRA.radioOff?local('مقفول','Off'):STATIONS[XTRA.radio].fm;
+  var w=WX_NAMES[XTRA.weather];
+  var extra='<button class="big blue" id="mRadio">'+local('الراديو','Radio')+' · <bdi>'+radio+'</bdi></button>'+
+    '<button class="big blue" id="mWeather">'+local('الجو','Weather')+' · '+local(w[0],w[1])+'</button>'+
+    '<div class="ovsub xtLine">🏮 '+local('الفوانيس','Lanterns')+' <bdi>'+lanternGot().length+'/'+lanternTotal()+'</bdi></div>';
+  return _xtMobileMenu().replace(/<\/div>$/,extra+'</div>');
+};
+var _xtWireMenu=wireMenu;
+wireMenu=function(){
+  _xtWireMenu();
+  if($('mRadio'))$('mRadio').onclick=function(){openMusic();};
+  if($('mWeather'))$('mWeather').onclick=function(){
+    var order=['auto','clear','rain','sand'];
+    wxSet(order[(order.indexOf(XTRA.weather)+1)%order.length]);
+    $('menuBtn').click();
+  };
+};
+/* pulling a driver out of a car is a crime: the crime table lists it but nothing raised it.
+   the driver he threw out is the witness, so the call takes a few seconds to land. */
+var _xtEnterCar=enterCar;
+enterCar=function(c){
+  var stolen=c.kind==='traffic';
+  _xtEnterCar(c);
+  if(!stolen||!xtLive())return;
+  var calls=CALLS.length;
+  commitCrime('carjack');
+  if(CALLS.length>calls)toast(local('صاحب العربية بيكلّم البوليس!','The owner is calling the police!'));
+};
+/* read-only view of the new systems, for tests */
+window.GTA.extras=function(){
+  return {
+    lanterns:(lanternReady()||[]).map(function(l){return {id:l.id,x:l.x,z:l.z};}),
+    got:lanternGot().slice(),
+    money:G.money,
+    weather:{kind:WX.kind,k:Math.round(WX.k*100)/100},
+    bust:{t:Math.round(BUST.t*100)/100,freeze:Math.round(BUST.freeze*100)/100,near:bustNear(),boat:!!(P.car&&P.car.boat)},
+    radio:{station:XTRA.radio,off:XTRA.radioOff,on:RAD.on,notes:RAD.notes},
+    workshops:shops.filter(function(s){return s.key==='workshop';}).map(function(s){return {x:s.x,z:s.z,nx:s.nx,nz:s.nz};}),
+    coupe:playerCoupe?{x:playerCoupe.x,z:playerCoupe.z,paint:playerCoupe.paint,kind:playerCoupe.kind}:null,
+    onFoot:!P.car
+  };
+};
+window.GTA.carTo=function(x,z,yaw){
+  if(!P.car)return false;
+  P.car.x=x;P.car.z=z;P.car.yaw=yaw||0;P.car.v=0;P.x=x;P.z=z;P.ry=P.car.yaw;cam.init=false;return true;
+};
 })();
 </script>
 </body>

@@ -83,7 +83,7 @@ function frame(now){
   if(G.job)updTask();
   render();
   updateLabels();
-  mapT+=dt; if(mapT>0.12){mapT=0;drawMap();}
+  mapT+=dt; if(mapT>0.066){mapT=0;drawMap();}
   if(typeof navTick==='function')navTick(dt);
   if(WP){wpT+=dt;if(wpT>0.35){wpT=0;reRoute(false);updWpChip();
     if(!DRV.on&&!G.goal&&!(lastPending()&&lastRide.phase==='drive')&&Math.hypot(P.x-WP.x,P.z-WP.z)<5){toast(t('arrived3'));clearWaypoint(true);}}}

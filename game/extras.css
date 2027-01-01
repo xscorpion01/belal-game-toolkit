@@ -1,0 +1,69 @@
+/* radio, arrest, weather, radar, lanterns and workshop (src/main/044-051) */
+#start .mark{letter-spacing:0;direction:rtl}
+#wxCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#mapWrap.radar,#mapWrap.radar #map{border-radius:50%}
+#mapWrap.radar{box-shadow:0 0 0 2px rgba(86,255,222,.35),0 6px 16px rgba(0,0,0,.35)}
+/* the stars sat on the square map's bottom edge; on a round one they move up where it is wider */
+#mapWrap.radar #stars{left:15px;right:15px;bottom:9px;border-radius:9px;padding:0 1px 1px;font-size:13px}
+#mapWrap.radar #stars b{width:19%}
+#mapWrap.radar #stars.searching{left:11px;right:11px;font-size:11px}
+#mapWrap.radar #stars.searching b{width:13%}
+#mapWrap.radar #stars span{font-size:10px;margin-left:2px}
+body.busted #gl{filter:grayscale(1) brightness(.72)}
+body.busted #drvL,body.busted #drvR,body.busted #acts,body.busted #dpad{pointer-events:none;opacity:.35}
+
+#xtBanner{position:fixed;left:50%;top:30%;z-index:14;pointer-events:none;text-align:center;
+  transform:translate(-50%,-40%) scale(.92);opacity:0;visibility:hidden;
+  transition:opacity .22s,transform .22s,visibility .22s;white-space:nowrap}
+#xtBanner.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
+#xtBanner b{display:block;font:900 clamp(28px,8vh,52px)/1.25 system-ui,sans-serif;color:#fff;
+  text-shadow:0 3px 0 #0a1622,0 0 22px rgba(0,0,0,.7)}
+#xtBanner span{display:inline-block;margin-top:4px;padding:5px 14px;border-radius:10px;background:rgba(8,18,30,.82);
+  font:800 13px/1.5 system-ui,sans-serif;color:#eaf6ff}
+#xtBanner.police b{color:#fff;text-shadow:-4px 0 0 rgba(255,60,80,.9),4px 0 0 rgba(60,140,255,.9),0 4px 18px #000}
+#xtBanner.gold b{color:#ffd76a}
+
+.xtCash{position:fixed;right:calc(18px + var(--sr));top:calc(48px + var(--st));z-index:13;pointer-events:none;
+  font:900 20px/1 system-ui,sans-serif;color:#8ef7a8;text-shadow:0 2px 4px #000;direction:ltr;
+  animation:xtRise 1.55s ease-out forwards}
+.xtCash.neg{color:#ff9a9a}
+@keyframes xtRise{0%{opacity:0;transform:translateY(10px)}15%{opacity:1;transform:translateY(0)}
+  75%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+
+#bustBar{position:fixed;left:50%;top:calc(58px + var(--st));transform:translateX(-50%);z-index:13;
+  pointer-events:none;display:none;text-align:center;padding:6px 14px 8px;border-radius:12px;
+  background:rgba(28,8,16,.86);border:1px solid #ff5d6c;color:#fff;font:900 12px/1.6 system-ui,sans-serif;min-width:190px}
+#bustBar.show{display:block}
+#bustBar i{display:block;height:6px;margin-top:4px;border-radius:4px;background:#ffffff26;overflow:hidden}
+#bustBar em{display:block;height:100%;transform-origin:right;background:linear-gradient(90deg,#ff5d6c,#4aa3ff)}
+
+#radioCard{position:fixed;left:50%;top:calc(140px + var(--st));transform:translate(-50%,-8px);z-index:11;
+  pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;text-align:center;
+  max-width:min(46vw,420px);width:max-content;padding:6px 14px;border-radius:12px;
+  background:rgba(9,22,34,.86);border:1px solid #3f6f86;color:#eaf6ff}
+#radioCard.show{opacity:1;transform:translate(-50%,0)}
+#radioCard b{display:block;font:900 14px/1.5 system-ui,sans-serif;color:#7ff0d6}
+#radioCard span{display:block;font:700 11px/1.55 system-ui,sans-serif;opacity:.85}
+
+#radioPanel{display:block}
+.radioGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.radioBtn{min-height:64px;padding:8px;border-radius:14px;border:2px solid transparent;background:#16384a;
+  color:#eefaff;font:inherit;cursor:pointer;display:grid;gap:1px;justify-items:center}
+.radioBtn b{font:900 18px/1.2 system-ui,sans-serif;color:#7ff0d6}
+.radioBtn span{font-weight:900;font-size:14px}
+.radioBtn small{font-size:11px;opacity:.72}
+.radioBtn[aria-pressed="true"]{border-color:#57f4dd;background:#1d5262}
+
+#sprayBtn{position:fixed;left:50%;bottom:calc(84px + var(--sb));transform:translateX(-50%);z-index:13;
+  min-height:44px;padding:0 18px;border-radius:22px;border:2px solid #ffd45e;background:rgba(52,36,6,.92);
+  color:#fff3cf;font:900 14px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#sprayPanel p{margin:0}
+body.atShop #hint{display:none}
+.xtLine{grid-column:1/-1;text-align:center}
+.racing #sprayBtn,.racing #radioCard,.racing #bustBar{display:none!important}
+@media (max-height:500px){
+  #sprayBtn{left:43%;bottom:calc(70px + var(--sb));font-size:13px;padding:0 12px}
+  .radioBtn{min-height:52px;padding:5px}
+  .radioBtn b{font-size:15px}
+  #radioCard span{font-size:10px}
+}
