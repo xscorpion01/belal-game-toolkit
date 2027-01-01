@@ -5137,7 +5137,7 @@ var CATALOG={
 
 /* ============================ state ============================ */
 var START_MONEY=7000;
-var G={money:START_MONEY,shirt:0,gift7000:1,items:{},house:null,apts:{},job:null,saveT:0,prayed:0,praySlots:{},adhan:{},invStick:false,
+var G={money:START_MONEY,shirt:0,jobs:0,gift7000:1,items:{},house:null,apts:{},job:null,saveT:0,prayed:0,praySlots:{},adhan:{},invStick:false,
   /* where he is in the story, in the save: sc is the scene he is due to play next (null when
      the story is finished), rides counts his completed app rides across sessions. */
   story:{sc:'P1',rides:0},goal:null};
@@ -5163,7 +5163,7 @@ function savePayload(){
     rally:freeMode?rallyTable:undefined,barq:freeMode?selectedCar==='barq':undefined,
     vehicle:freeMode?selectedCar:undefined,
     shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD,
-    wrecks:WRECKS.length?WRECKS.slice(-10):undefined,shirt:G.shirt||0};
+    wrecks:WRECKS.length?WRECKS.slice(-10):undefined,shirt:G.shirt||0,jobs:G.jobs||0};
 }
 function saveSettings(){
   try{localStorage.setItem(SET_KEY,JSON.stringify({invStick:G.invStick,lang:LANG}));}catch(e){}
@@ -5221,6 +5221,7 @@ function findLegacySave(){
 }
 function applySave(d){
   if(d&&typeof d.shirt==='number')G.shirt=d.shirt;
+  if(d&&typeof d.jobs==='number')G.jobs=d.jobs;
   SAVED_WRECKS=(d&&d.wrecks&&d.wrecks.length)?d.wrecks.slice(-10):[];
   /* load() writes the save again a few lines later, before the cars exist; without this the
      wrecks would be dropped from the save on the very reload that was meant to keep them */
@@ -16485,8 +16486,13 @@ function misEnd(ok,why){
      and a job that ends without the chip clearing leaves him holding a task he cannot finish */
   MIS.cool=ok?18:10;
   if(ok){
-    G.money+=MIS.pay;updMoney();save();
-    toast(t('misDone')+' · '+t('misPay')+MIS.pay);
+    /* the more he works, the better the jobs pay: a small bonus every five, capped, so the loop
+       has a direction instead of paying the same forever */
+    G.jobs=(G.jobs||0)+1;
+    var bonus=Math.min(150,25*Math.floor(G.jobs/5));
+    var paid=MIS.pay+bonus;
+    G.money+=paid;updMoney();save();
+    toast(t('misDone')+' · '+t('misPay')+paid+(bonus?' · '+G.jobs:''));
   }else{
     toast(why||t('misTimeUp'));
   }
@@ -17707,6 +17713,8 @@ window.GTA={
   gotoShop:function(k){for(var i=0;i<shops.length;i++){if(shops[i].key===k){GTA.teleport(shops[i].x+1.5,shops[i].z+1.5);return {x:Math.round(shops[i].x),z:Math.round(shops[i].z)};}}return null;},
   hp:function(){return Math.round(HP.v);},
   heatTo:function(n){WANT.heat=Math.max(0,Math.min(10,n));if(WANT.heat>0)startPursuit();updStars();return {heat:WANT.heat,stars:WANT.stars};},
+  jobsTo:function(n){G.jobs=Math.max(0,n|0);return G.jobs;},
+  jobsNow:function(){return {jobs:G.jobs||0};},
   dressNow:function(){doDress();return {shirt:G.shirt,money:G.money};},
   shirtNow:function(){return {i:G.shirt,n:SHIRTS[G.shirt].n,tee:HERO.tee.slice()};},
   mealNow:function(){doMeal();return {money:G.money,heat:WANT.heat,stars:WANT.stars};},

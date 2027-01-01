@@ -138,8 +138,13 @@ function misEnd(ok,why){
      and a job that ends without the chip clearing leaves him holding a task he cannot finish */
   MIS.cool=ok?18:10;
   if(ok){
-    G.money+=MIS.pay;updMoney();save();
-    toast(t('misDone')+' · '+t('misPay')+MIS.pay);
+    /* the more he works, the better the jobs pay: a small bonus every five, capped, so the loop
+       has a direction instead of paying the same forever */
+    G.jobs=(G.jobs||0)+1;
+    var bonus=Math.min(150,25*Math.floor(G.jobs/5));
+    var paid=MIS.pay+bonus;
+    G.money+=paid;updMoney();save();
+    toast(t('misDone')+' · '+t('misPay')+paid+(bonus?' · '+G.jobs:''));
   }else{
     toast(why||t('misTimeUp'));
   }
