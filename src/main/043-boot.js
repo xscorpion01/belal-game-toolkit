@@ -998,6 +998,7 @@ window.GTA={
   shadowCut:function(on){SHADOW_CUT=on?1:0;return SHADOW_CUT;},
   lampList:function(){var a=lamps.map(function(l){return {x:l.x,z:l.z,d:+Math.hypot(l.x-P.x,l.z-P.z).toFixed(1)};});a.sort(function(p,q){return p.d-q.d;});return a.slice(0,6);},
   carList:function(){return cars.map(function(c,i){return {i:i,v:c.variant,x:c.x,z:c.z,yaw:c.yaw,kind:c.kind};});},
+  wsNow:function(){var w=atWorkshop();return {at:!!w,key:w?w.key:'',inCar:!!P.car,indoor:!!INDOOR,x:Math.round(P.x),z:Math.round(P.z),shop:w?{x:Math.round(w.x),z:Math.round(w.z)}:null};},
   nearNow:function(){var n=findNear();return n?{type:n.type,key:(n.shop&&n.shop.key)||(n.car&&n.car.kind)||'',d:n.d||0}:null;},
   hintNow:function(){return hintFor(findNear());},
   gotoShop:function(k){for(var i=0;i<shops.length;i++){if(shops[i].key===k){GTA.teleport(shops[i].x+1.5,shops[i].z+1.5);return {x:Math.round(shops[i].x),z:Math.round(shops[i].z)};}}return null;},
