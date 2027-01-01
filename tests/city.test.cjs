@@ -122,6 +122,61 @@ for(const indexed of [true,false])test('chunked WebGL 1 upload with uint indices
   }
 });
 
+test('the ring draws the same triangles as the streamed buffer and hides the same ones',()=>{
+  const identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+  function fake(){
+    const bufs=new Map(); let curA=null, curE=null; const drawn=[];
+    const gl={ARRAY_BUFFER:1,ELEMENT_ARRAY_BUFFER:2,UNSIGNED_INT:0,TRIANGLES:0,
+      getExtension:()=>true, createBuffer:()=>({}),
+      bindBuffer:(t,b)=>{ if(t===1)curA=b; else curE=b; },
+      bufferData:(t,data)=>{ bufs.set(t===1?curA:curE, data instanceof Float32Array?data.slice():Float64Array.from(data)); },
+      bufferSubData:(t,off,data)=>{ const arr=bufs.get(t===1?curA:curE);
+        for(let i=0;i<data.length;i++)arr[off/4+i]=data[i]; },
+      drawElements:(_,n,kind,off)=>{ const arr=bufs.get(curE);
+        for(let i=0;i<n;i++)drawn.push(arr[off/4+i]); },
+      drawArrays:()=>{}};
+    return {gl,drawn,bufs,reset:()=>{drawn.length=0;}};
+  }
+  const coordsOf=(arr,i)=>[0,1,2].map(k=>Math.round(arr[i*STRIDE+k]*1000)/1000);
+
+  const plainFake=fake();
+  const flat=mobile.cityIndex(plainFake.gl,plain,STRIDE);
+  flat.draw(identity,0,0,false);
+  const plainDrawn=plainFake.drawn.map(i=>coordsOf(reference,i));
+  assert.ok(plainDrawn.length>0);
+
+  const r=fake();
+  const it=mobile.cityRingSteps(r.gl,packed,STRIDE,{verts:200000,perFrame:64});
+  assert.ok(it,'ring builds on the replayable geometry');
+  let step=it.next(); while(!step.done)step=it.next();
+  const city=step.value;
+  assert.equal(city.ring,true);
+  assert.equal(city.stats.ring,200000);
+  assert.equal(city.stats.ringBytes,200000*STRIDE*4);
+  for(let i=0;i<12;i++){r.reset();city.draw(identity,0,0,false);}   /* let the streamer settle */
+  const verts=r.bufs.get(city.vertexBuffer);
+  r.reset();
+  city.draw(identity,0,0,false);
+  const ringDrawn=r.drawn.map(i=>coordsOf(verts,i));
+  assert.equal(ringDrawn.length,plainDrawn.length);
+  assert.deepEqual(ringDrawn.slice(0,300),plainDrawn.slice(0,300));
+  assert.deepEqual(ringDrawn.slice(-300),plainDrawn.slice(-300));
+
+  /* a scene hides a prop: the same triangles disappear from the ring, no vertex moves */
+  const s0=packed.offset(0), s1=packed.offset(1);
+  assert.equal(city.hide([[s0/STRIDE,s1/STRIDE]]),12);
+  const live=city.stats.live;
+  r.reset(); city.draw(identity,0,0,false);
+  assert.equal(r.drawn.length,ringDrawn.length);
+  assert.ok(city.stats.live===live,'a hidden triangle keeps its slot');
+  assert.equal(city.clearHidden(),12);
+  r.reset(); city.draw(identity,0,0,false);
+  const back=r.drawn.map(i=>coordsOf(verts,i));
+  assert.equal(back.length,ringDrawn.length);
+  assert.deepEqual(back.slice(0,300),ringDrawn.slice(0,300));
+  assert.deepEqual(back.slice(-300),ringDrawn.slice(-300));
+});
+
 test('the loading meter reserves each whole value for its own stage',()=>{
   const boot=read('src/main/043-boot.js');
   const track={firstElementChild:{style:{}},setAttribute(k,v){this[k]=v;}};

@@ -16028,6 +16028,17 @@ var buildLabelsByStage=[
   ['بننزّل الناس والعربيات','Adding people and traffic']
 ];
 
+/* The city lives in a ring of this many vertices by default; ?ring=0 keeps the whole map
+   in one buffer, ?ring=N sizes the ring. */
+var RING_DEFAULT=260000;
+function ringVerts(){
+  var m=/[?&]ring=(\d+)/.exec(location.search);
+  if(!m)return RING_DEFAULT;
+  var n=+m[1];
+  if(!(n>=3000))return 0;
+  return Math.min(n,600000);
+}
+
 function* worldSteps(){
   yield [0,0];
   STATIC=new BelalCityGeometry(Buf,STRIDE,BelalModels);
@@ -16039,13 +16050,18 @@ function* worldSteps(){
   for(var part of buildDesert())yield [2,part*.91];
   if(freeMode)BelalCoast.build(STATIC,BelalModels,addBox,addCol,TEXID);
   yield [3,0];
-  var index=BelalMobile.cityIndexSteps(gl,STATIC,STRIDE,staticBuf),next=index.next();
+  /* ?ring=N keeps only N vertices of the city in GPU memory and streams the tiles around the
+     camera into them. ?ring=0 puts the whole map in one buffer, the way it worked before. */
+  var ringCap=ringVerts();
+  var index=(ringCap?BelalMobile.cityRingSteps(gl,STATIC,STRIDE,{verts:ringCap}):null)||
+    BelalMobile.cityIndexSteps(gl,STATIC,STRIDE,staticBuf),next=index.next();
   while(!next.done){
     var f=next.value;
     yield f<.8?[3,f/.8]:[4,(f-.8)/.2];
     next=index.next();
   }
   cityTiles=next.value;
+  if(cityTiles&&cityTiles.vertexBuffer)staticBuf=cityTiles.vertexBuffer;
   yield [5,0];
   buildJobs();
   makeTraffic();
