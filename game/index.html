@@ -16320,7 +16320,9 @@ function misStart(){
 }
 function misEnd(ok,why){
   if(!MIS.on)return;
-  MIS.on=false;MIS.step=0;MIS.car=null;MIS.target=null;
+  MIS.on=false;MIS.step=0;MIS.car=null;
+  /* hand the car back to the street at the speed it had before the job */
+  if(MIS.target){MIS.target.cruise=12;MIS.target=null;}
   clearWaypoint(true);
   setTask('');
   /* the offer comes back after a beat either way: a job that can only happen once is a demo,
@@ -16365,6 +16367,11 @@ function updateMission(dt){
          a target that stands still is a pickup, not a chase */
       MIS.stall=(MIS.target.v||0)<0.5?(MIS.stall||0)+dt:0;
       if(MIS.stall>1.2){MIS.target.v=8.0;MIS.stall=0;}
+      /* the street answers back: a car being chased floors it. the traffic sim already drives
+         each car up to its own cruise speed, so the job raises that instead of fighting it */
+      if(MIS.target.cruise===undefined)MIS.target.cruise=12;
+      var want=gap<32?20:(gap<70?17:12);
+      if(want>MIS.target.cruise)MIS.target.cruise=want;
       setTask(MIS.title+' · '+t('misClose')+' · '+Math.round(gap)+'م');
       return;
     }
