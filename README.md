@@ -169,5 +169,6 @@ python3 -m http.server 3000
 - [موديلات الكورنيش والرالي الـ١٢](assets/models/corniche/) وكود توليدها متاحين برخصة MIT.
 
 - الكود (`js/` و`demo/`): MIT — شوف `LICENSE`.
+- كل حاجة اللعبة واخداها من بره ورخصتها في [`CREDITS.md`](CREDITS.md).
 - الوثائق (`docs/`): CC BY 4.0.
 - الأصول (`assets/`): زي ما هو مكتوب في `assets/ATTRIBUTION.txt` و`assets/manifest.csv` — أغلبها CC0، وموديلين CC-BY محتاجين سطر كريديت.
