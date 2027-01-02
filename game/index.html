@@ -2738,6 +2738,17 @@ function* buildCity(){
     // Keep the seeded random stream, but clear the east bank and offshore lots.
     outerCity=true;
     var seaX2=SPAN+76;
+    /* layer 7: pipes and cables. a building is a plain box until something runs up and across
+       it: a downpipe in the corner, the service cable along the front, the junction box where
+       they meet, and an air-conditioner hung on the wall. four small boxes per building, and
+       the facade stops reading as a slab. */
+    function addServiceRun(px,pz,w,d,h){
+      var mx=px+w/2-0.22;
+      addBox(mx,h*0.5,pz+d/2-0.10,0.16,h-0.6,0.16,0.44,0.45,0.47,0.35,0,TEXID.metal);
+      addBox(px,h*0.62,pz+d/2+0.09,w*0.92,0.07,0.07,0.26,0.26,0.27,0.20,0,TEXID.metal);
+      addBox(mx,h*0.62,pz+d/2+0.14,0.42,0.52,0.22,0.50,0.50,0.48,0.30,0,TEXID.metal);
+      addBox(px+w*0.16,h*0.30,pz+d/2+0.14,0.60,0.42,0.30,0.62,0.62,0.60,0.25,0,TEXID.metal);
+    }
     function outerBuilding(px,pz,ring){
       var w=rndW(13,22), d=rndW(13,22);
       var h=(ring<=1?rndW(10,34):rndW(8,26));
@@ -2746,6 +2757,7 @@ function* buildCity(){
       var col=glass?pick(GLASS):pick(PAL);
       addBox(px,0.16+h/2,pz,w,h,d,col[0],col[1],col[2],glass?0.32:0.05,0,glass?TEXID.office:(wrnd()<0.5?TEXID.facadeA:TEXID.facadeB));
       addBox(px,0.16+h+0.35,pz,w+0.9,0.7,d+0.9,col[0]*0.7,col[1]*0.7,col[2]*0.72,0.06);
+      addServiceRun(px,pz,w,d,h);
       addCol(px,pz,w+0.4,d+0.4);
     }
     /* ground pass for the outer ring first: a slab painted after a neighbouring block's
@@ -2783,6 +2795,7 @@ function* buildCity(){
       var cc2=pick(PAL);
       addBox(wx,0.16+wh/2,wz,ww,wh,wd,cc2[0],cc2[1],cc2[2],0.05,0,wrnd()<0.4?TEXID.facadeA:TEXID.facadeB);
       addBox(wx,0.16+wh+0.4,wz,ww+1.0,0.8,wd+1.0,cc2[0]*0.72,cc2[1]*0.72,cc2[2]*0.74,0.06);
+      addServiceRun(wx,wz,ww,wd,wh);
       addCol(wx,wz,ww,wd);
     }
     /* far skyline: soft silhouettes so the eye reads more city */
@@ -3149,6 +3162,16 @@ function makeShop(pk,lotx,lotz,lx2,lz2,key){
     addBox(dx,base+5.34,dz+f.nz*(O+0.34),5.80,0.12,0.26,1.6,1.6,1.6,0.6);
     addBox(dx,base+3.90,dz+f.nz*(O+0.34),5.80,0.12,0.26,1.6,1.6,1.6,0.6);
   }
+  /* layer 7: pipes and cables at the shopfront. the drainpipe runs the full height in the
+     corner of the facade, and the service cable crosses the front above the sign, so the shop
+     has something running over it instead of a clean edge. */
+  sbx(O+0.18,0.07,w-0.9,base+3.34,0.07,0.26,0.26,0.27,0.20,TEXID.metal);
+  (function(){
+    var side=(f.nx!==0)?(dz-(w/2-0.35)):(dx-(w/2-0.35));
+    var yh=(h-0.7);
+    if(f.nx!==0) addBox(dx+f.nx*(O+0.14),base+yh*0.5,side,0.14,yh,0.14,0.44,0.45,0.47,0.35,0,TEXID.metal);
+    else addBox(side,base+yh*0.5,dz+f.nz*(O+0.14),0.14,yh,0.14,0.44,0.45,0.47,0.35,0,TEXID.metal);
+  })();
   /* sloped striped awning above the entrance */
   addAwning(dx+f.nx*(O+0.05),base+3.72,dz+f.nz*(O+0.05),f.nx,f.nz,5.0,1.85,col);
   addColOpen(lotx,lotz,w+0.6,d+0.6,f.nx,f.nz,3.6);
