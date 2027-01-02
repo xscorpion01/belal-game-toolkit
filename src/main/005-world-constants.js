@@ -1027,7 +1027,12 @@ function makeShop(pk,lotx,lotz,lx2,lz2,key){
     }
   }
   /* backlit sign box above the awning: flat colour panel (no lettering, so it reads clean from every side) */
-  var sgr=col[0]*1.55+0.10, sgg=col[1]*1.55+0.10, sgb=col[2]*1.55+0.10;
+  /* the sign panel is backlit: the part of its colour above white is kept out of the light
+     multiply in the shader, so the panel keeps its colour after dark. at 1.55 the lit part was
+     so small that every shop sign went flat and dark at night, which is what the night frame
+     showed. 1.75 puts enough of it above white to read as a lit sign without turning the
+     daytime signs into lamps. */
+  var sgr=col[0]*1.75+0.14, sgg=col[1]*1.75+0.14, sgb=col[2]*1.75+0.14;
   if(f.nx!==0){
     addBox(dx+f.nx*(O+0.30),base+4.62,dz,0.22,1.30,5.60,sgr,sgg,sgb,0.55);
     addBox(dx+f.nx*(O+0.34),base+5.34,dz,0.26,0.12,5.80,1.6,1.6,1.6,0.6);
@@ -1062,8 +1067,12 @@ function makeShop(pk,lotx,lotz,lx2,lz2,key){
       /* each one is turned a little off the grid, so a row of them does not read as mats laid
          out square along the shopfront */
       var pa=0.18+((hv+pi*37)%100)/100*0.9;
-      if(f.nx!==0) addBox(px,gy+0.015,pz2,pu[2],0.012,pu[3],0.19,0.23,0.29,0.95,pa);
-      else addBox(px,gy+0.015,pz2,pu[3],0.012,pu[2],0.19,0.23,0.29,0.95,pa);
+      /* water, not a grey mat: darker and cooler than the pavement, so the slab reads as a
+         hole in the ground with sky in it rather than as a tile laid on top. the gloss was
+         already there at 0.95; what made them look like mats was the colour sitting almost
+         on top of the pavement's own tone. */
+      if(f.nx!==0) addBox(px,gy+0.015,pz2,pu[2],0.012,pu[3],0.11,0.14,0.20,0.95,pa);
+      else addBox(px,gy+0.015,pz2,pu[3],0.012,pu[2],0.11,0.14,0.20,0.95,pa);
     }
   })();
   /* sloped striped awning above the entrance */
