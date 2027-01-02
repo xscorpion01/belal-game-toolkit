@@ -118,7 +118,11 @@ button.chip{min-height:44px;min-width:44px;justify-content:center}
 /* arrest: the banner, the bar that fills while they close in, and the world held grey */
 #xtBanner{position:fixed;left:50%;top:52%;z-index:14;pointer-events:none;text-align:center;
   transform:translate(-50%,-40%) scale(.92);opacity:0;visibility:hidden;
-  transition:opacity .22s,transform .22s,visibility .22s;white-space:nowrap}
+  transition:opacity .22s,transform .22s,visibility .22s;white-space:nowrap;
+  /* a reward he just earned has to read on tarmac, on sand and against a bright sky, so it
+     sits on the same dark pill the toasts use instead of floating as bare text */
+  padding:10px 22px 12px;border-radius:18px;background:rgba(8,16,26,.88);
+  border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 24px rgba(0,0,0,.45)}
 #xtBanner.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
 #xtBanner b{display:block;font:900 clamp(28px,8vh,52px)/1.25 system-ui,sans-serif;color:#fff;
   text-shadow:0 3px 0 #0a1622,0 0 22px rgba(0,0,0,.7)}
