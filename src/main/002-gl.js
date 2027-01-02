@@ -24,7 +24,7 @@ var VS_MAIN=[
 'attribute vec3 aPos;attribute vec3 aNrm;attribute vec3 aCol;attribute float aSpec;',
 'uniform highp mat4 uVP;uniform vec3 uCam;uniform vec3 uSunDir;uniform vec2 uFog;uniform mat4 uLightVP;uniform float uAmbBoost;uniform highp float uNight;',
 'varying vec3 vCol;varying float vFog;varying float vSpec;varying vec3 vW;',
-'varying vec2 vUV;varying float vTile;varying vec3 vL;varying float vNy;',
+'varying vec2 vUV;varying float vTile;varying vec3 vL;varying float vNy;varying vec3 vMetal;',
 'void main(){',
 '  gl_Position=uVP*vec4(aPos,1.0);',
 '  vL=(uLightVP*vec4(aPos,1.0)).xyz;',
@@ -45,6 +45,15 @@ var VS_MAIN=[
 '  vTile=floor(aSpec/8.0);',
 '  float sp=aSpec-vTile*8.0;',
 '  vSpec=pow(max(dot(n,h),0.0),36.0)*sp;',
+  /* layer 3: a metal does not only catch the sun, it mirrors the world around it. the reflected
+     ray is followed to the sky gradient (warm ground below the horizon, cool sky above) and the
+     reflection is sharpened at grazing angles, which is the cue that separates metal from paint.
+     computed here in the vertex shader, so it costs nothing per pixel. */
+'  vec3 Rf=reflect(-vd,n);',
+'  float skyT=clamp(Rf.y*0.5+0.5,0.0,1.0);',
+'  float fres=0.28+0.72*pow(1.0-max(dot(n,vd),0.0),3.0);',
+'  vec3 skyC=mix(vec3(0.20,0.18,0.16),vec3(0.50,0.60,0.80),skyT);',
+'  vMetal=skyC*fres*sp*0.55*mix(1.0,0.35,uNight);',
 '  vec3 an=abs(n);',
 '  if(an.y>0.6)vUV=vec2(aPos.x,aPos.z);',
 '  else if(an.x>0.6)vUV=vec2(aPos.z,aPos.y);',
@@ -61,7 +70,7 @@ var FS_MAIN=[
 'uniform vec3 uFogColor;uniform float uAlpha;uniform float uFogMul;uniform vec3 uTint;uniform float uTintAmt;',
 'uniform highp vec3 uCam;uniform highp vec2 uFog;',
 'varying vec3 vCol;varying float vFog;varying float vSpec;varying vec3 vW;',
-'varying vec2 vUV;varying float vTile;varying vec3 vL;varying float vNy;',
+'varying vec2 vUV;varying float vTile;varying vec3 vL;varying float vNy;varying vec3 vMetal;',
 'uniform sampler2D uTex;uniform float uMirror;uniform float uDbg;',
 'uniform sampler2D uShadow;uniform float uShadowOn;uniform vec2 uShTexel;',
 'uniform highp float uNight;uniform highp vec4 uLamp[4];uniform float uPool;uniform float uIndoor;',
@@ -89,7 +98,7 @@ var FS_MAIN=[
 '    ao*=mix(0.66,1.0,smoothstep(0.02,0.62,vW.y));',
 '    ao*=mix(0.78,1.0,smoothstep(0.02,0.55,4.40-vW.y));',
 '  }',
-'  vec3 c=mix(vCol*tex,uTint,uTintAmt)*ao+vec3(1.0,0.97,0.9)*vSpec;',
+'  vec3 c=mix(vCol*tex,uTint,uTintAmt)*ao+vec3(1.0,0.97,0.9)*vSpec+vMetal;',
 '  if(uNight>0.02){',
 '    float win=smoothstep(0.015,0.09,tex.b-tex.r)*step(0.30,tex.b)*(1.0-step(0.35,abs(vNy)));',
 '    float ch=fract(sin(dot(floor(vW.xz*0.85),vec2(12.9898,78.233))+floor(vW.y*0.85)*3.17)*43758.5453);',
