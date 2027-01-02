@@ -20,6 +20,9 @@ const BelalHarborUI=(()=>{
     const n=Math.round(100*t);
     return String(Math.floor(n/6000)).padStart(2,'0')+':'+String(Math.floor(n/100)%60).padStart(2,'0')+'.'+String(n%100).padStart(2,'0');
   }
+  /* a locked route says so twice: a padlock on the title, and the reason in the label and the
+     hint line. the padlock is the part a twelve-year-old reads without reading. */
+  const lockMark='<svg class="seaLock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/></svg>';
   function picker(local,data,jet){
     const unlocked=!!data.best[0];
     const boat='<button id="seaCraft" aria-pressed="'+jet+'" '+(unlocked?'':'disabled')+'>'+
@@ -34,7 +37,7 @@ const BelalHarborUI=(()=>{
           best?'✓ <bdi>'+format(best)+'</bdi>':'<bdi>+$'+route.prize+'</bdi>';
         return '<button id="seaRoute'+i+'" class="seaJob" '+(locked?'disabled':'')+'>'+
           '<span class="seaContents"><svg viewBox="0 0 68 68" aria-hidden="true">'+svg[i]+'</svg>'+
-          '<span><strong>'+local(...titles[i])+'</strong><small>'+local(...lines[i])+'</small><b>'+label+'</b></span></span></button>';
+          '<span><strong>'+(locked?lockMark:'')+local(...titles[i])+'</strong><small>'+local(...lines[i])+'</small><b>'+label+'</b></span></span></button>';
       }).join('')+'</div><div class="craftRow">'+boat+'<span>'+
       (unlocked?local('اختار مركب الجولة البحرية','Choose a craft for Free sail'):
          local('خلّص نداء استغاثة عشان تفتح الجِت سكي','Finish Distress call to unlock the jet ski'))+'</span></div></section>';

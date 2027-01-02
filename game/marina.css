@@ -45,6 +45,7 @@
 #seaRoute2{background:linear-gradient(116deg,#342e62,#16294c);border-color:#726bb2}
 #seaRoute3{background:linear-gradient(118deg,#115860,#0d3745);border-color:#4c9f99}
 .seaJob:disabled{filter:saturate(.6);cursor:default;opacity:.86}
+.seaJob .seaLock{width:15px;height:15px;vertical-align:-2px;margin-inline-end:6px;color:#ffd291}
 .seaJob:disabled b{font-size:11px;color:#ffd291}
 .craftRow{display:flex;align-items:center;justify-content:space-between;margin:12px auto 0;font:700 12px/1.65 BelalKufi,system-ui}
 .craftRow span{text-align:end;max-width:69%;color:#d2e5f4}
