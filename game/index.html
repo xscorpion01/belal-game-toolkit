@@ -2670,7 +2670,9 @@ function* buildCity(){
     deckFlat(-R,0, RWd, len);
     /* two ramps up onto the ring, south side, one each way */
     function ramp(cx,z0,z1,dir){
-      var steps=30, span=(z1-z0)/steps;
+      /* 30 steps of 0.25 m each read as a staircase from the road; 60 halves the rise so the ramp
+         reads as a slope. the deck height the physics uses is unchanged. */
+      var steps=60, span=(z1-z0)/steps;
       for(var i=0;i<steps;i++){
         var zz=z0+span*(i+0.5);
         var yy=0.2+(RY-0.2)*((i+0.5)/steps);
@@ -2685,8 +2687,18 @@ function* buildCity(){
         var zz2=z0+span*(k+0.5);
         var yy2=0.2+(RY-0.2)*((k+0.5)/steps);
         if(dir<0)yy2=0.2+(RY-0.2)*(1-(k+0.5)/steps);
-        addBox(cx-hw+0.3,yy2+0.55,zz2,0.6,1.1,Math.abs(span)+0.3,0.74,0.75,0.77,0.12);
-        addBox(cx+hw-0.3,yy2+0.55,zz2,0.6,1.1,Math.abs(span)+0.3,0.74,0.75,0.77,0.12);
+        /* a guardrail, not a slab: two galvanised beams on posts, with the post showing between
+           them. the old rail was one 1.1 m solid wall of box per step, which read as a concrete
+           block from the road. the footprint is the same, so nothing that leans on it changes. */
+        var run=Math.abs(span)+0.3;
+        addBox(cx-hw+0.34,yy2+0.80,zz2,0.13,0.26,run,0.80,0.82,0.85,0.40);
+        addBox(cx+hw-0.34,yy2+0.80,zz2,0.13,0.26,run,0.80,0.82,0.85,0.40);
+        addBox(cx-hw+0.34,yy2+0.44,zz2,0.11,0.20,run,0.74,0.76,0.79,0.35);
+        addBox(cx+hw-0.34,yy2+0.44,zz2,0.11,0.20,run,0.74,0.76,0.79,0.35);
+        if((k%2)===0){
+          addBox(cx-hw+0.34,yy2+0.47,zz2,0.17,0.94,0.17,0.56,0.58,0.61,0.20);
+          addBox(cx+hw-0.34,yy2+0.47,zz2,0.17,0.94,0.17,0.56,0.58,0.61,0.20);
+        }
       }
     }
     /* ONE slip road, and it is both the way on and the way off: 13 m wide, two lanes, the climb
