@@ -887,7 +887,12 @@ var FS_MAIN=[
 '      for(int li=0;li<4;li++){',
 '        float dl=length(vW.xz-uLamp[li].xy);',
 '        float f=1.0-clamp(dl/uLamp[li].z,0.0,1.0);',
-'        pool+=uLamp[li].w*f*f*f;',
+'        float lh=fract(sin(dot(floor(uLamp[li].xy),vec2(12.9898,78.233)))*43758.5453);',
+  /* layer 9: bad lights. not every lamp in this city works. a quarter of them are dying: the
+     pool under them drops to a fifth of the light the others throw, so a street at night is lit
+     in patches with dead stretches between, instead of one even wash. */
+'        float lw=(lh>0.24)?1.0:0.20;',
+'        pool+=uLamp[li].w*f*f*f*lw;',
 '      }',
 '      c+=uNight*pool*tex*vec3(1.35,0.96,0.52)*1.30*uPool;',
 '    }',
