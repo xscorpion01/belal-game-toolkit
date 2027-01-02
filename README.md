@@ -2,7 +2,7 @@
 
 [**نزّل اللعبة الكاملة لأندرويد (APK، ٦٫٧ MiB)**](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/BelalGame-v117-marina.apk) · [كود المارينا على GitHub](https://github.com/xscorpion01/belal-game-toolkit/tree/marina/v117) · [بصمات الملفات](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/SHA256SUMS)
 
-[الويب والمصدر ZIP](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/BelalGame-v117-marina-web.zip) · [١٨ موديل GLB والعارض ZIP](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/Corniche-Models-v117-marina.zip) · [فيديو اللعب MP4](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/BelalGame-v117-marina.mp4)
+[الويب والمصدر ZIP](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/BelalGame-v117-marina-web.zip) · [١٨ موديل GLB والعارض ZIP](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/Corniche-Models-v117-marina.zip) · [معرض الموبايل من غير نت ZIP](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/Corniche-3D-v117-marina.zip) · [فيديو اللعب MP4](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/BelalGame-v117-marina.mp4)
 
 **لو معاك نسخة v106 أو مش متأكد من النسخة اللي عندك، نزّل أول ملف وسيب التطبيق القديم على جهازك.** افتح **شوارع بلال مارينا** من أيقونة المركب. دوس **المارينا** لبدء الإنقاذ على طول، أو **جولة حرة** عشان تدخل المدينة. القصة والسباق والبحر شغّالين من غير إنترنت.
 
@@ -141,6 +141,14 @@
 | جولة حرة | تحدّي الكورنيش |
 | --- | --- |
 | ![السواقة في المدينة](docs/screenshots/drive.png) | ![خط بداية التحدّي](docs/screenshots/corniche.png) |
+
+## معرض الموديلات على الموبايل
+
+[معرض الموبايل من غير نت ZIP](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/Corniche-3D-v117-marina.zip) فيه ملف واحد. فكّ الضغط وافتح `Corniche-3D-v117-marina.html` بمتصفح بيدعم JavaScript. اختار من **المارينا** أو **المركبات** أو **المعالم**. اسحب للتدوير، كبّر بإصبعين، واضغط علامة المعلومات عشان تعرف الأبعاد وعدد المثلثات. زر **تنزيل GLB** بيحفظ الموديل المختار لوحده. لو الجهاز مفيهوش WebGL، الصور الثابتة والتنزيل شغّالين برضه.
+
+[شوف المعرض بالطول](docs/screenshots/viewer-mobile.png) · [الموديلات الـ١٨ وكود التوليد](assets/models/corniche/)
+
+لإعادة تجميع المعرض من مجلّد المشروع، شغّل `python3 tools/pack-viewer.py`. هتلاقي الـHTML والـZIP في `releases/downloads/`. بعد تغيير شكل الموديلات، شغّل `node tools/export-models.mjs` ثم `python3 tools/pack-viewer.py --renders` لتحديث المعاينات بمحرك الجراج. أمر المعاينات واختبار `python3 tests/viewer.py` محتاجين Chromium وحزمة Playwright لبايثون.
 
 ## التشغيل والتطوير
 

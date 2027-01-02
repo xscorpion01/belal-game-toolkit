@@ -1,0 +1,86 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081d29">
+<link rel="icon" href="data:,">
+<title>شوارع بلال | معرض الموديلات</title>
+<style>@@STYLES@@</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+  <symbol id="inspect" viewBox="0 0 24 24"><path d="M12 7h.01M11 11h1v6m-1 0h3"/><circle cx="12" cy="12" r="10"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M3 10c.5-3 5-5 10-5 6 0 9.5 3 9.5 6.5S18 18 12 18s-9.5-3-9.5-6.5M7 10 3 11 1 7"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M9 3H4v5M15 3h5v5M9 21H4v-5m11 5h5v-5M8 12h8m-4-4v8"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+</svg>
+<header>
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 60 45" aria-hidden="true">
+      <circle cx="39" cy="14" r="12" fill="#ffb25c"/>
+      <path fill="#aceee4" d="M18 9h11l6 10h-5l-4-6h-9l-4 6H8l6-10Z"/>
+      <path fill="#46efcc" d="M2 22h26l29-6-15 15H12Z"/>
+      <path d="M7 34c9 0 11 8 22 2 9-6 14 3 23-2" fill="none" stroke="#46efcc" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <strong>شوارع <span>بلال</span></strong><span class="sub">معرض الموديلات</span>
+  </div>
+  <a id="download" class="download" download><svg aria-hidden="true"><use href="#save"/></svg>تنزيل GLB</a>
+</header>
+<main>
+  <section class="scene" aria-label="معاينة الموديل" dir="rtl">
+    @@SKY@@
+    <div class="nameplate">
+      <div aria-live="polite" aria-atomic="true"><h1 id="title"></h1><p id="facts"></p></div>
+      <button id="info" aria-label="تفاصيل الموديل" aria-haspopup="dialog"><svg><use href="#inspect"/></svg></button>
+    </div>
+    <div id="viewport">
+      <canvas id="object" aria-label="اسحب لتدوير الموديل، أو استخدم أسهم الكيبورد" tabindex="0"></canvas>
+      <img id="photo" hidden alt="">
+    </div>
+    <button class="step" id="prev" aria-label="الموديل السابق"><svg><use href="#right"/></svg></button>
+    <button class="step" id="next" aria-label="الموديل التالي"><svg><use href="#left"/></svg></button>
+    <div class="controls" dir="ltr">
+      <div class="tools">
+        <button id="less" aria-label="تصغير"><svg><use href="#minus"/></svg></button>
+        <button id="center" aria-label="استعادة الحجم الأصلي"><svg><use href="#reset"/></svg></button>
+        <button id="more" aria-label="تكبير"><svg><use href="#plus"/></svg></button>
+      </div>
+      <div class="tool">
+        <button id="rotate" aria-label="دوران تلقائي" aria-pressed="false"><svg><use href="#play"/></svg><span>دوران</span></button>
+      </div>
+    </div>
+    <div id="notice" role="status" hidden>معاينة ثابتة</div>
+  </section>
+  <aside dir="rtl" aria-label="اختيار الموديل">
+    <nav aria-label="أقسام المعرض">
+      <button data-category="0" aria-pressed="true">المارينا</button>
+      <button data-category="1" aria-pressed="false">المركبات</button>
+      <button data-category="2" aria-pressed="false">المعالم</button>
+    </nav>
+    <div id="rack"></div>
+    <div id="hint"><span>اسحب لتدوير الموديل</span> <bdi id="position" dir="ltr"></bdi></div>
+  </aside>
+</main>
+<dialog id="about" aria-labelledby="part">
+  <div class="head">
+    <div><h2 id="part"></h2><bdi id="file" dir="ltr"></bdi></div>
+    <button id="close" aria-label="إغلاق" autofocus><svg><use href="#cross"/></svg></button>
+  </div>
+  <p id="desc"></p>
+  <dl id="data"></dl>
+  <p class="instructions">اسحب لتدوير المجسّم، وافتح بإصبعين للتكبير. اضغط زر التنزيل لحفظ المجسّم بألوانه. الوحدة متر، والمحور الرأسي Y.</p>
+  <details><summary>حقوق الاستخدام والخط</summary><pre dir="ltr" lang="en">@@LICENSES@@</pre></details>
+</dialog>
+<script type="application/json" id="catalog">@@CATALOG@@</script>
+@@SCRIPTS@@
+<script>@@VIEWER@@</script>
+</body>
+</html>
