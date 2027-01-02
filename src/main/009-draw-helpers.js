@@ -337,6 +337,22 @@ function drawCar(c){
   }else if(c.corniche){
     BelalModels.drawCar(DYN,c,y,c===P.car&&(IN.brake||KEYS[' ']),NIGHT);
     shadowAt(c.x,c.z,2.12,4.45);
+    /* this body is the coupe, and it keeps its own detailed wheel, so it needs no drawn rim -
+       only the nuts. the numbers are the coupe's own, read out of game/models.js: wheels at
+       x +-0.965, y 0.37, z +1.40 front / -1.44 rear, tyre radius 0.365, and the alloy face
+       sits 0.193 m outboard of the hub, so the studs go just proud of that face. */
+    if(Math.hypot(c.x-cam.ex,c.z-cam.ez)<40){
+      var cyc=Math.cos(c.yaw), syc=Math.sin(c.yaw);
+      for(var ws=-1;ws<=1;ws+=2)for(var wz2=0;wz2<2;wz2++){
+        var wlz=wz2?1.40:-1.44;
+        var wbx=c.x+cyc*(0.965*ws)+syc*wlz, wbz=c.z-syc*(0.965*ws)+cyc*wlz;
+        for(var nj2=0;nj2<5;nj2++){
+          var na2=nj2*1.2566+0.31, c2=Math.cos(na2), s2=Math.sin(na2);
+          DYN.box(wbx+syc*c2*0.105+ws*0.205*cyc, y+0.37+s2*0.105, wbz+cyc*c2*0.105-ws*0.205*syc,
+                  0.042,0.042,0.030, c.yaw, 0.62,0.64,0.68, 0.35);
+        }
+      }
+    }
   }else{
   var nm=CAR_MODEL[vv]||'car_sedan';
   pushMesh(nm,c.x,y,c.z,c.yaw,1,c.col,0.86,0,crashDmg(c.dmg||0),BODYH[vv]||1.35);
