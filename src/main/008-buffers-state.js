@@ -141,7 +141,9 @@ var WH_CAR={sedan:[0.74,1.22,-1.28,0.381], small:[0.775,1.18,-1.07,0.33],
   suv:[0.87,1.42,-1.36,0.40], taxi:[0.75,1.19,-1.32,0.33],
   /* the truck-bodied van and the pickup were re-measured off their own vertices: the old
      figures put the rim disc inside the body, so those two kept their body-coloured rims */
-  van:[1.10,2.00,-1.90,0.52], pickup:[0.94,1.79,-1.33,0.42]};
+  van:[1.10,2.00,-1.90,0.52], pickup:[0.94,1.79,-1.33,0.42],
+  /* the sport body IS the small car model, so it takes the small car's measured wheel */
+  sport:[0.775,1.18,-1.07,0.33]};
 function makeTraffic(){
   for(var i=0;i<84;i++){
     var ax=Math.random()<0.5?'x':'z';
