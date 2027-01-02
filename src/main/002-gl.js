@@ -493,6 +493,92 @@ var TEX=gl.createTexture();
   })();
   /* 12 white wall / plaster */
   fill(12,'#f7f2ea');speck(12,200,['#e8e2d8','#f6f1e8'],1,2);
+  /* ---------- layer 5: old paint and rust ----------
+     everything here has stood in the Cairo sun for years. rust bleeds down from the fixings,
+     paint flakes off and leaves the bare wall showing, dirt collects along the foot. it is all
+     painted straight into the atlas, so it costs nothing at run time: the same triangles just
+     carry a weathered colour. */
+  (function(){
+    var sd=20270102;
+    function rr(){sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff;}
+    function streaks(id,count,c0,c1,c2,fromY,toY,len){
+      var c=cell(id);
+      for(var i=0;i<count;i++){
+        var px=c[0]+rr()*TS, w=0.9+rr()*2.8, h=len*(0.35+rr()*0.95);
+        var y0=c[1]+fromY+rr()*(toY-fromY);
+        var g=x.createLinearGradient(0,y0,0,y0+h);
+        g.addColorStop(0,c0);g.addColorStop(0.30,c1);g.addColorStop(1,c2);
+        x.fillStyle=g;
+        x.beginPath();
+        x.moveTo(px,y0);x.lineTo(px+w,y0);
+        x.lineTo(px+w*0.55,y0+h);x.lineTo(px-w*0.25,y0+h);
+        x.closePath();x.fill();
+      }
+    }
+    function blotch(id,count,col,rmin,rmax){
+      var c=cell(id);
+      for(var i=0;i<count;i++){
+        var px=c[0]+rr()*TS, py=c[1]+rr()*TS, r=rmin+rr()*(rmax-rmin);
+        var g=x.createRadialGradient(px,py,r*0.12,px,py,r);
+        g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');
+        x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,6.283);x.fill();
+      }
+    }
+    function foot(id,h,col){
+      var c=cell(id);
+      var g=x.createLinearGradient(0,c[1]+TS-h,0,c[1]+TS);
+      g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,col);
+      x.fillStyle=g;x.fillRect(c[0],c[1]+TS-h,TS,h);
+    }
+    function chips(id,count,col){
+      var c=cell(id);x.fillStyle=col;
+      for(var i=0;i<count;i++){
+        var px=c[0]+rr()*TS, py=c[1]+rr()*TS, r=1.3+rr()*3.6;
+        x.beginPath();
+        for(var a=0;a<7;a++){var th=a/7*6.283, rad=r*(0.55+rr()*0.85);
+          var vx=px+Math.cos(th)*rad, vy=py+Math.sin(th)*rad;
+          if(a===0)x.moveTo(vx,vy);else x.lineTo(vx,vy);}
+        x.closePath();x.fill();
+      }
+    }
+    /* ribbed metal: the panel is the thing that rusts worst, and the streaks run the full tile */
+    streaks(18,30,'rgba(126,66,30,0.42)','rgba(158,88,40,0.30)','rgba(92,48,24,0.08)',0,TS*0.5,TS*0.95);
+    blotch(18,22,'rgba(138,70,30,0.34)',2.5,8.5);
+    chips(18,16,'rgba(176,178,182,0.30)');
+    /* bare concrete: rain streaks from every ledge, dirt at the foot */
+    streaks(6,20,'rgba(88,80,70,0.30)','rgba(104,96,84,0.15)','rgba(70,64,56,0.04)',0,TS*0.45,TS*0.85);
+    blotch(6,14,'rgba(78,72,62,0.16)',6,20);
+    foot(6,26,'rgba(58,54,46,0.22)');
+    /* painted plaster: paint flaking to the bare wall, and a dirty foot */
+    streaks(12,12,'rgba(150,124,88,0.18)','rgba(168,144,108,0.12)','rgba(140,120,92,0.03)',0,TS*0.4,TS*0.7);
+    chips(12,46,'rgba(198,184,160,0.70)');
+    blotch(12,10,'rgba(160,148,126,0.14)',5,16);
+    foot(12,22,'rgba(120,110,94,0.16)');
+    /* facades: streaks start under the sill and run to the floor band */
+    streaks(13,14,'rgba(96,88,76,0.20)','rgba(120,110,96,0.13)','rgba(88,80,70,0.03)',96,116,34);
+    blotch(13,12,'rgba(120,112,98,0.14)',5,18);
+    chips(13,30,'rgba(188,178,162,0.58)');
+    /* rust bleeding out of the window fixings, straight down the wall under the sill */
+    streaks(13,7,'rgba(122,70,36,0.30)','rgba(150,90,48,0.20)','rgba(100,58,30,0.04)',96,98,26);
+    foot(13,14,'rgba(96,90,78,0.16)');
+    streaks(14,12,'rgba(150,126,96,0.18)','rgba(172,150,118,0.12)','rgba(140,120,96,0.03)',90,104,30);
+    chips(14,34,'rgba(206,190,164,0.60)');
+    streaks(14,6,'rgba(126,74,38,0.26)','rgba(154,94,50,0.18)','rgba(102,60,32,0.04)',88,90,24);
+    blotch(14,10,'rgba(168,152,126,0.12)',5,16);
+    /* storefront: rust off the awning rail, dirt up from the pavement */
+    streaks(15,10,'rgba(120,66,32,0.26)','rgba(150,86,42,0.18)','rgba(90,50,26,0.04)',40,52,60);
+    foot(15,18,'rgba(40,38,34,0.30)');
+    /* sandstone: the mosque still reads clean, just a little weather */
+    streaks(17,8,'rgba(150,130,98,0.14)','rgba(168,150,118,0.10)','rgba(140,124,96,0.02)',0,TS*0.4,TS*0.6);
+    /* flat roofs: tar patches and dirt pooling */
+    blotch(10,20,'rgba(56,54,50,0.26)',5,22);
+    /* tiled floors: grime along the wall line */
+    foot(9,16,'rgba(58,54,48,0.18)');
+    /* glazing: dust, so the shopfront glass stops looking brand new */
+    blotch(31,12,'rgba(150,150,140,0.16)',5,18);
+    /* brick: mortar staining */
+    streaks(5,10,'rgba(110,90,72,0.16)','rgba(130,110,90,0.10)','rgba(100,84,68,0.02)',0,TS*0.4,TS*0.6);
+  })();
   gl.bindTexture(gl.TEXTURE_2D,TEX);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);
   /* no mipmaps on the atlas: the tiled uv wraps inside the shader, and at the wrap the

@@ -736,13 +736,15 @@ function* buildCity(){
            straight line instead of stepping with it. the posts below still follow the height. */
         if(k===0){
           for(var sd=-1;sd<=1;sd+=2){
-            STATIC.box(cx+sd*(hw-0.34),yMid+0.80,zMid,0.13,0.26,L,0,0.80,0.82,0.85,0.40,rx);
-            STATIC.box(cx+sd*(hw-0.34),yMid+0.44,zMid,0.11,0.20,L,0,0.74,0.76,0.79,0.35,rx);
+            /* layer 5: the rail carries the galvanised metal tile, so it weathers where it is
+               actually seen - rust bleeding down the beam instead of a flat grey bar. */
+            STATIC.box(cx+sd*(hw-0.34),yMid+0.80,zMid,0.13,0.26,L,0,0.80,0.82,0.85,0.40,rx,undefined,TEXID.metal);
+            STATIC.box(cx+sd*(hw-0.34),yMid+0.44,zMid,0.11,0.20,L,0,0.74,0.76,0.79,0.35,rx,undefined,TEXID.metal);
           }
         }
         if((k%2)===0){
-          addBox(cx-hw+0.34,yy2+0.47,zz2,0.17,0.94,0.17,0.56,0.58,0.61,0.20);
-          addBox(cx+hw-0.34,yy2+0.47,zz2,0.17,0.94,0.17,0.56,0.58,0.61,0.20);
+          addBox(cx-hw+0.34,yy2+0.47,zz2,0.17,0.94,0.17,0.56,0.58,0.61,0.20,0,TEXID.metal);
+          addBox(cx+hw-0.34,yy2+0.47,zz2,0.17,0.94,0.17,0.56,0.58,0.61,0.20,0,TEXID.metal);
         }
       }
     }
