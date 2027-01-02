@@ -79,6 +79,7 @@ var FS_MAIN=[
 'uniform sampler2D uTex;uniform float uMirror;uniform float uDbg;',
 'uniform sampler2D uShadow;uniform float uShadowOn;uniform vec2 uShTexel;',
 'uniform highp float uNight;uniform highp vec4 uLamp[4];uniform float uPool;uniform float uIndoor;',
+'uniform sampler2D uRefl;uniform float uReflOn;uniform vec2 uRes;uniform float uReflHz;uniform float uGTime;',
 'void main(){',
 '  vec2 to=vec2(mod(vTile,8.0),floor(vTile/8.0))*vec2(0.125,0.25);',
   /* a vertical face tiles its V in world METRES, and fract() jumps at every wrap: the GPU sees a
@@ -89,7 +90,8 @@ var FS_MAIN=[
 '  vec2 tw=fract(vUV*vec2(0.3400,vsc));',
 '  if(uMirror>0.5)tw=abs(tw*2.0-1.0);',
 '  vec2 uv=to+vec2(0.0030,0.0030)+tw*vec2(0.1180,0.2390);',
-'  vec4 tx=texture2D(uTex,uv);',
+'  float isPud=step(39.5,vTile);',
+'  vec4 tx=(isPud>0.5)?vec4(1.0):texture2D(uTex,uv);',
   /* the hand box filter that sat here banded the whole world: four taps at a fixed uv offset
      walk out of the atlas cell and average the neighbours in. reverted. */
 '  if(tx.a<0.42)discard;',
@@ -104,6 +106,26 @@ var FS_MAIN=[
 '    ao*=mix(0.78,1.0,smoothstep(0.02,0.55,4.40-vW.y));',
 '  }',
 '  vec3 c=mix(vCol*tex,uTint,uTintAmt)*ao+vec3(1.0,0.97,0.9)*vSpec+vMetal;',
+'  if(isPud>0.5){',
+'    vec2 suv=gl_FragCoord.xy/uRes;',
+'    vec2 rp=vec2(sin(vW.x*3.1+uGTime*1.7)+sin(vW.z*4.3-uGTime*2.1),',
+'                 cos(vW.z*3.7+uGTime*1.3)+sin(vW.x*2.7-uGTime*1.9))*0.0042;',
+'    vec3 refl=texture2D(uRefl,clamp(vec2(suv.x,2.0*uReflHz-suv.y)+rp,vec2(0.002),vec2(0.998))).rgb;',
+'    vec3 vdp=normalize(uCam-vW);',
+'    float fr=0.30+0.70*pow(1.0-clamp(vdp.y,0.0,1.0),2.0);',
+  /* at night the street is dark, so a straight reflection turns the puddle into a black hole in
+     the pavement. the reflected light is lifted after dark, which is also how a wet street reads
+     at night: the puddle is the brightest thing on the pavement because it is the only thing
+     showing you the lamps. */
+'    refl*=mix(vec3(1.0),vec3(1.45,1.40,1.55),uNight);',
+  /* sediment and depth: a real puddle is not an even sheet of glass, and a uniform tint is what
+     made the first pass read as blue paint. the weight wanders across the surface. */
+'    float mott=0.72+0.28*sin(vW.x*7.3+vW.z*5.1)*sin(vW.z*3.9-vW.x*2.3);',
+'    vec3 water=mix(vec3(0.040,0.052,0.072),refl*vec3(0.92,0.96,1.02),clamp(mix(0.30,0.92,fr)*mott,0.0,0.95));',
+'    float rip=sin(vW.x*2.3+uGTime*1.1)*sin(vW.z*2.9-uGTime*0.9);',
+'    water+=vec3(0.90,0.95,1.0)*pow(max(0.0,rip),6.0)*0.12;',
+'    c=mix(c,water,uReflOn);',
+'  }',
 '  if(uNight>0.02){',
 '    float win=smoothstep(0.015,0.09,tex.b-tex.r)*step(0.30,tex.b)*(1.0-step(0.35,abs(vNy)));',
 '    float ch=fract(sin(dot(floor(vW.xz*0.85),vec2(12.9898,78.233))+floor(vW.y*0.85)*3.17)*43758.5453);',
@@ -228,7 +250,7 @@ var progSky=mkProg(VS_SKY,FS_SKY);
 if(!prog||!progSky){document.body.innerHTML='<div style="padding:24px;font-size:16px">حصل خطأ في تشغيل الرسومات (shader). جرّب متصفح تاني.</div>';return;}
 
 var U={};
-['uVP','uCam','uSunDir','uFog','uFogColor','uAlpha','uFogMul','uTint','uTintAmt','uTex','uMirror','uDbg','uShadow','uShadowOn','uShTexel','uLightVP','uAmbBoost','uNight','uLamp','uPool','uIndoor'].forEach(function(k){U[k]=gl.getUniformLocation(prog,k);});
+['uVP','uCam','uSunDir','uFog','uFogColor','uAlpha','uFogMul','uTint','uTintAmt','uTex','uMirror','uDbg','uShadow','uShadowOn','uShTexel','uLightVP','uAmbBoost','uNight','uLamp','uPool','uIndoor','uRefl','uReflOn','uRes','uReflHz','uGTime'].forEach(function(k){U[k]=gl.getUniformLocation(prog,k);});
 
 /* ---------- surface atlas: 4x4 tiles drawn once at startup ---------- */
 var TEX=gl.createTexture();

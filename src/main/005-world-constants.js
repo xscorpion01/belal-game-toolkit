@@ -127,6 +127,8 @@ function onRingBand(x,z,sx,sz,m){
   return false;
 }
 var __RINGBUILD=false, __DESERTBUILD=false, outerCity=false;
+/* where the puddles are, so the renderer can decide whether the reflection is worth its cost */
+var PUDDLES=[];
 function addBox(x,y,z,sx,sy,sz,r,g,b,spec,ry,tex){
   /* a box is dropped when it stands on ground nothing may be built on. the test used to be
      sy>2.0, i.e. "is this a wall", and that is what left the roof plates hanging: a building's
@@ -1071,8 +1073,11 @@ function makeShop(pk,lotx,lotz,lx2,lz2,key){
          hole in the ground with sky in it rather than as a tile laid on top. the gloss was
          already there at 0.95; what made them look like mats was the colour sitting almost
          on top of the pavement's own tone. */
-      if(f.nx!==0) addBox(px,gy+0.015,pz2,pu[2],0.012,pu[3],0.11,0.14,0.20,0.95,pa);
-      else addBox(px,gy+0.015,pz2,pu[3],0.012,pu[2],0.11,0.14,0.20,0.95,pa);
+      /* spec 320.95 is tile id 40 with 0.95 gloss: the tile id is the marker that tells the
+         shader this face is water and takes the mirrored frame instead of the atlas */
+      if(f.nx!==0) addBox(px,gy+0.015,pz2,pu[2],0.012,pu[3],0.11,0.14,0.20,320.95,pa);
+      else addBox(px,gy+0.015,pz2,pu[3],0.012,pu[2],0.11,0.14,0.20,320.95,pa);
+      PUDDLES.push([px,pz2]);
     }
   })();
   /* sloped striped awning above the entrance */

@@ -5,6 +5,21 @@ var skyQuad=gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER,skyQuad);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 
+/* the frame the puddles read: created on first use, re-made when the canvas resizes */
+var REFL={tex:null,w:0,h:0};
+function reflTexture(){
+  if(!REFL.tex)REFL.tex=gl.createTexture();
+  if(REFL.w!==cvs.width||REFL.h!==cvs.height){
+    gl.bindTexture(gl.TEXTURE_2D,REFL.tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,cvs.width,cvs.height,0,gl.RGB,gl.UNSIGNED_BYTE,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    REFL.w=cvs.width;REFL.h=cvs.height;
+  }
+  return REFL.tex;
+}
 function bindMain(){
   gl.enableVertexAttribArray(A.aPos);gl.vertexAttribPointer(A.aPos,3,gl.FLOAT,false,STRIDE*4,0);
   gl.enableVertexAttribArray(A.aNrm);gl.vertexAttribPointer(A.aNrm,3,gl.FLOAT,false,STRIDE*4,12);
@@ -93,6 +108,30 @@ function render(){
   m4persp(proj,fv,cssW/cssH,0.4,3200);
   m4look(view,cam.ex,cam.ey,cam.ez,cam.tx,cam.ty,cam.tz,0,1,0);
   m4mul(vp,proj,view);
+  /* ---- puddle reflection -------------------------------------------------------------------
+     the puddles were dark slabs with a sky gradient in them, which reads as wet paint, not water.
+     what makes water is that it shows you what is standing next to it. the frame is copied into a
+     texture at the end of each frame, and the puddle faces read it flipped about the horizon with
+     a ripple over it, so the shopfronts, the street and the sky are in the water. the copy is
+     skipped unless a puddle is within 46 m and the tier is not battery saver, so a phone in the
+     street pays nothing for it. */
+  var reflOn=0, reflHz=0.5;
+  if(typeof PUDDLES!=='undefined'&&PUDDLES.length&&BelalMobile.mode.shadows&&!INDOOR){
+    for(var qi=0;qi<PUDDLES.length;qi++){
+      var qdx=PUDDLES[qi][0]-cam.ex, qdz=PUDDLES[qi][1]-cam.ez;
+      if(qdx*qdx+qdz*qdz<2116){reflOn=1;break;}
+    }
+  }
+  if(reflOn){
+    var ffx=cam.tx-cam.ex, ffy=cam.ty-cam.ey, ffz=cam.tz-cam.ez;
+    var ffl=Math.sqrt(ffx*ffx+ffy*ffy+ffz*ffz)||1; ffx/=ffl;ffy/=ffl;ffz/=ffl;
+    var dl=Math.sqrt(ffx*ffx+ffz*ffz)||1, dxh=ffx/dl, dzh=ffz/dl;
+    var rgx=-ffz, rgz=ffx, rgl=Math.sqrt(rgx*rgx+rgz*rgz)||1; rgx/=rgl; rgz/=rgl;
+    var upx=-rgz*ffy, upy=rgz*ffx-rgx*ffz, upz=rgx*ffy;
+    var vyh=dxh*upx+dzh*upz, vzh=dxh*ffx+dzh*ffz;
+    var ndch=(1/Math.tan(fv*0.5))*vyh/Math.max(vzh,1e-4);
+    reflHz=0.5+ndch*0.5;
+  }
   if(marine){
     harborView.draw(marine,cam,vp,sunDir,FOG_COL,NIGHT,fv);
     return;
@@ -133,6 +172,11 @@ function render(){
   gl.uniform4fv(U.uLamp,LAMPU);
   gl.uniform1f(U.uPool,NOPOOL?0:1);
   gl.uniform1f(U.uIndoor,INDOOR?1:0);
+  gl.uniform1f(U.uReflOn,reflOn);
+  gl.uniform2f(U.uRes,cssW,cssH);
+  gl.uniform1f(U.uReflHz,reflHz);
+  gl.uniform1f(U.uGTime,GAME_T);
+  if(reflOn){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,reflTexture());gl.uniform1i(U.uRefl,2);gl.activeTexture(gl.TEXTURE0);}
   if(SHADOW.on){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,SHADOW.tex);gl.uniform1i(U.uShadow,1);gl.activeTexture(gl.TEXTURE0);}
   /* static city */
   gl.bindBuffer(gl.ARRAY_BUFFER,staticBuf);
@@ -436,6 +480,11 @@ function render(){
     gl.uniform1f(U.uAlpha,1);gl.uniform1f(U.uFogMul,1);
   }
   SHAD.reset();
+  if(reflOn){
+    gl.bindTexture(gl.TEXTURE_2D,reflTexture());
+    gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGB,0,0,cvs.width,cvs.height,0);
+    gl.bindTexture(gl.TEXTURE_2D,TEX);
+  }
 }
 /* ---- static geometry near the shot ------------------------------------------------------------
    moving lamps, then traffic lights, then whatever the next frame showed is a fix per class, and a
