@@ -115,6 +115,24 @@ button.chip{min-height:44px;min-width:44px;justify-content:center}
 #mapWrap.radar #stars.searching{left:11px;right:11px;font-size:11px}
 #mapWrap.radar #stars.searching b{width:13%}
 #mapWrap.radar #stars span{font-size:10px;margin-left:2px}
+/* arrest: the banner, the bar that fills while they close in, and the world held grey */
+#xtBanner{position:fixed;left:50%;top:30%;z-index:14;pointer-events:none;text-align:center;
+  transform:translate(-50%,-40%) scale(.92);opacity:0;visibility:hidden;
+  transition:opacity .22s,transform .22s,visibility .22s;white-space:nowrap}
+#xtBanner.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
+#xtBanner b{display:block;font:900 clamp(28px,8vh,52px)/1.25 system-ui,sans-serif;color:#fff;
+  text-shadow:0 3px 0 #0a1622,0 0 22px rgba(0,0,0,.7)}
+#xtBanner span{display:inline-block;margin-top:4px;padding:5px 14px;border-radius:10px;background:rgba(8,18,30,.82);
+  font:800 13px/1.5 system-ui,sans-serif;color:#eaf6ff}
+#xtBanner.police b{color:#fff;text-shadow:-4px 0 0 rgba(255,60,80,.9),4px 0 0 rgba(60,140,255,.9),0 4px 18px #000}
+#bustBar{position:fixed;left:50%;top:calc(58px + var(--st));transform:translateX(-50%);z-index:13;
+  pointer-events:none;display:none;text-align:center;padding:6px 14px 8px;border-radius:12px;
+  background:rgba(28,8,16,.86);border:1px solid #ff5d6c;color:#fff;font:900 12px/1.6 system-ui,sans-serif;min-width:190px}
+#bustBar.show{display:block}
+#bustBar i{display:block;height:6px;margin-top:4px;border-radius:4px;background:#ffffff26;overflow:hidden}
+#bustBar em{display:block;height:100%;transform-origin:right;background:linear-gradient(90deg,#ff5d6c,#4aa3ff)}
+body.busted #gl{filter:grayscale(1) brightness(.72)}
+body.busted #drvL,body.busted #drvR,body.busted #acts,body.busted #dpad{pointer-events:none;opacity:.35}
 #mapBtn{pointer-events:auto;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:900;
   background:rgba(120,60,220,.85);border:1px solid rgba(200,160,255,.6);color:#fff}
 #wpChip{position:absolute;top:calc(108px + env(safe-area-inset-top));inset-inline-start:12px;
