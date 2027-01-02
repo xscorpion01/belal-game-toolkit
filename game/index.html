@@ -16386,7 +16386,7 @@ STR.en.misClose='Close the gap';
 STR.ar.misGotAway='العربية هربت';
 STR.en.misGotAway='It got away';
 
-var MIS={on:false,step:0,kind:'car',title:'',t:0,limit:0,car:null,target:null,from:null,to:null,pay:350,cool:0,offers:0,force:null,tight:70};
+var MIS={distPay:true,on:false,step:0,kind:'car',title:'',t:0,limit:0,car:null,target:null,from:null,to:null,pay:350,cool:0,offers:0,force:null,tight:70};
 function misDist(x,z){var p=(typeof cityPos==='function')?cityPos():{x:P.x,z:P.z};return Math.hypot(p.x-x,p.z-z);}
 function misPickCar(){
   var cand=[],sh=(typeof shops!=='undefined')?shops:[];
@@ -16492,6 +16492,12 @@ function misEnd(ok,why){
     G.jobs=(G.jobs||0)+1;
     var bonus=Math.min(150,25*Math.floor(G.jobs/5));
     var paid=MIS.pay+bonus;
+    if(MIS.distPay){
+      var di=(MIS.to?distAt(MIS.to.x,MIS.to.z):-1);
+      var mult=(di>=0)?DIST[di].pay:1;
+      paid=Math.round(MIS.pay*mult)+bonus;
+    }
+    MIS.lastPay={base:MIS.pay,bonus:bonus,mult:(MIS.distPay?(MIS.to&&distAt(MIS.to.x,MIS.to.z)>=0?DIST[distAt(MIS.to.x,MIS.to.z)].pay:1):1),distPay:!!MIS.distPay,paid:paid};
     G.money+=paid;updMoney();save();
     toast(t('misDone')+' · '+t('misPay')+paid+(bonus?' · '+G.jobs:''));
   }else{
@@ -17742,6 +17748,9 @@ window.GTA={
   gotoShop:function(k){for(var i=0;i<shops.length;i++){if(shops[i].key===k){GTA.teleport(shops[i].x+1.5,shops[i].z+1.5);return {x:Math.round(shops[i].x),z:Math.round(shops[i].z)};}}return null;},
   hp:function(){return Math.round(HP.v);},
   heatTo:function(n){WANT.heat=Math.max(0,Math.min(10,n));if(WANT.heat>0)startPursuit();updStars();return {heat:WANT.heat,stars:WANT.stars};},
+  misMult:function(v){MIS.distPay=!!v;return MIS.distPay;},
+  lastPay:function(){return MIS.lastPay||null;},
+  misGap:function(){var t=MIS.to||MIS.from;var c=cityPos();return t?{gap:+misDist(t.x,t.z).toFixed(2),px:Math.round(c.x),pz:Math.round(c.z),to:{x:Math.round(t.x),z:Math.round(t.z)},step:MIS.step,on:MIS.on,di:(MIS.to?distAt(MIS.to.x,MIS.to.z):-1),mult:(MIS.to&&distAt(MIS.to.x,MIS.to.z)>=0?DIST[distAt(MIS.to.x,MIS.to.z)].pay:1),distPay:!!MIS.distPay}:null;},
   distNow:function(){var p=GTA.pos();var i=distAt(p.x,p.z);return {i:i,name:i>=0?DIST[i].n:'',pay:i>=0?DIST[i].pay:1};},
   jobsTo:function(n){G.jobs=Math.max(0,n|0);return G.jobs;},
   jobsNow:function(){return {jobs:G.jobs||0};},

@@ -37,7 +37,7 @@ STR.en.misClose='Close the gap';
 STR.ar.misGotAway='العربية هربت';
 STR.en.misGotAway='It got away';
 
-var MIS={on:false,step:0,kind:'car',title:'',t:0,limit:0,car:null,target:null,from:null,to:null,pay:350,cool:0,offers:0,force:null,tight:70};
+var MIS={distPay:true,on:false,step:0,kind:'car',title:'',t:0,limit:0,car:null,target:null,from:null,to:null,pay:350,cool:0,offers:0,force:null,tight:70};
 function misDist(x,z){var p=(typeof cityPos==='function')?cityPos():{x:P.x,z:P.z};return Math.hypot(p.x-x,p.z-z);}
 function misPickCar(){
   var cand=[],sh=(typeof shops!=='undefined')?shops:[];
@@ -143,6 +143,12 @@ function misEnd(ok,why){
     G.jobs=(G.jobs||0)+1;
     var bonus=Math.min(150,25*Math.floor(G.jobs/5));
     var paid=MIS.pay+bonus;
+    if(MIS.distPay){
+      var di=(MIS.to?distAt(MIS.to.x,MIS.to.z):-1);
+      var mult=(di>=0)?DIST[di].pay:1;
+      paid=Math.round(MIS.pay*mult)+bonus;
+    }
+    MIS.lastPay={base:MIS.pay,bonus:bonus,mult:(MIS.distPay?(MIS.to&&distAt(MIS.to.x,MIS.to.z)>=0?DIST[distAt(MIS.to.x,MIS.to.z)].pay:1):1),distPay:!!MIS.distPay,paid:paid};
     G.money+=paid;updMoney();save();
     toast(t('misDone')+' · '+t('misPay')+paid+(bonus?' · '+G.jobs:''));
   }else{
