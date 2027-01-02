@@ -1006,6 +1006,7 @@ window.GTA={
   hp:function(){return Math.round(HP.v);},
   heatTo:function(n){WANT.heat=Math.max(0,Math.min(10,n));if(WANT.heat>0)startPursuit();updStars();return {heat:WANT.heat,stars:WANT.stars};},
   misMult:function(v){MIS.distPay=!!v;return MIS.distPay;},
+  placesNow:function(k){if(k){PL.k=k;plBuild();if(typeof plOpen==='function')plOpen();}var rows=plRows();return {k:PL.k,n:rows.length,first:rows[0]?{n:rows[0].n,x:Math.round(rows[0].x),z:Math.round(rows[0].z)}:null};},
   lastPay:function(){return MIS.lastPay||null;},
   misGap:function(){var t=MIS.to||MIS.from;var c=cityPos();return t?{gap:+misDist(t.x,t.z).toFixed(2),px:Math.round(c.x),pz:Math.round(c.z),to:{x:Math.round(t.x),z:Math.round(t.z)},step:MIS.step,on:MIS.on,di:(MIS.to?distAt(MIS.to.x,MIS.to.z):-1),mult:(MIS.to&&distAt(MIS.to.x,MIS.to.z)>=0?DIST[distAt(MIS.to.x,MIS.to.z)].pay:1),distPay:!!MIS.distPay}:null;},
   distNow:function(){var p=GTA.pos();var i=distAt(p.x,p.z);return {i:i,name:i>=0?DIST[i].n:'',pay:i>=0?DIST[i].pay:1};},

@@ -10,6 +10,7 @@ STR.ar.places='الأماكن';STR.en.places='Places';
 STR.ar.tabShops='المتاجر';STR.en.tabShops='Shops';
 STR.ar.tabHouses='البيوت';STR.en.tabHouses='Houses';
 STR.ar.tabMosque='المسجد';STR.en.tabMosque='Mosque';
+STR.ar.tabDist='الأحياء';STR.en.tabDist='Districts';
 STR.ar.tabJobs='الوظايف';STR.en.tabJobs='Jobs';
 STR.ar.tabHyper='هايبر ماركت';STR.en.tabHyper='Hypermarket';
 STR.ar.pickPlace='اختار مكان والمسار هيتحدد';STR.en.pickPlace='Pick a place and the route is set';
@@ -26,6 +27,14 @@ function plRows(){
       if(PL.k==='hyper'&&!hyper)continue;
       if(PL.k==='shop'&&hyper)continue;
       out.push({x:s.x,z:s.z,n:t(s.key),d:Math.hypot(s.x-P.x,s.z-P.z),c:hyper?PCOL.hyper:PCOL.shop});
+    }
+  }else if(PL.k==='dist'){
+    /* a district you can navigate to, so the map has regions instead of a field of shops */
+    for(i=0;i<DIST.length;i++){
+      var d1=DIST[i];
+      var cx=Math.max(-420,Math.min(420,(d1.x0+d1.x1)/2));
+      var cz=Math.max(-420,Math.min(420,(d1.z0+d1.z1)/2));
+      out.push({x:cx,z:cz,n:local(d1.n,d1.e),d:Math.hypot(cx-P.x,cz-P.z),c:'#ffd166'});
     }
   }else if(PL.k==='house'){
     var best=null,bd=1e9;
@@ -51,7 +60,7 @@ function plRows(){
 function plBuild(){
   var tabs=$('plTabs'), list=$('plList');
   if(!tabs||!list)return;
-  var kinds=[['shop','tabShops'],['hyper','tabHyper'],['house','tabHouses'],['mosque','tabMosque'],['job','tabJobs']];
+  var kinds=[['dist','tabDist'],['shop','tabShops'],['hyper','tabHyper'],['house','tabHouses'],['mosque','tabMosque'],['job','tabJobs']];
   if(freeMode)kinds.splice(1,0,['coast','coast']);
   var th='';
   for(var i=0;i<kinds.length;i++)th+='<button class="pltab'+(PL.k===kinds[i][0]?' on':'')+'" data-k="'+kinds[i][0]+'">'+t(kinds[i][1])+'</button>';
