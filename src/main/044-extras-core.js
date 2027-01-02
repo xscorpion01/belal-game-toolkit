@@ -3,8 +3,26 @@
    are the only shared pieces it needs: whether the open world is live, a way to make an element,
    and the big centre banner. the rest of the plus core - its own storage slot and the floating
    money number - comes with the radio, weather and lanterns that need it, not before. */
+/* the extras keep their own storage slot, because savePayload() writes a fixed list of fields
+   and a new one on G would be dropped on the next load. the weather lives here first; the radio
+   and the lanterns move in when they are harvested. */
+var XTKEY='belalCity.extras';
+var XTRA={weather:'auto'};
+(function(){
+  try{
+    var d=JSON.parse(localStorage.getItem(XTKEY)||'null');
+    if(!d||typeof d!=='object')return;
+    if(['auto','clear','rain','sand'].indexOf(d.weather)>=0)XTRA.weather=d.weather;
+  }catch(e){}
+})();
+function xtSave(){try{localStorage.setItem(XTKEY,JSON.stringify(XTRA));}catch(e){}}
 /* in the open world: not on the title screen, in a scene or in a rally */
 function xtLive(){return started&&!rally&&!QP.on&&!STORY.on;}
+/* a pause panel or the big map is on screen */
+function xtMenuUp(){
+  return BMO.open||!$('showroom').classList.contains('hide')||
+    (!elOverlay.classList.contains('hide')&&!!elOvCard.querySelector('[data-pause]'));
+}
 function xtEl(tag,id,cls,parent){
   var e=document.createElement(tag);
   if(id)e.id=id;
