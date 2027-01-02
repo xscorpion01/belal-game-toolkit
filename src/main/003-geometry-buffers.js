@@ -412,7 +412,10 @@ function renderShadow(){
   gl.viewport(0,0,cvs.width,cvs.height);
 }
 function shadowMaybe(){
-  if(!SHADOW.on||!BelalMobile.mode.shadows||NOSHADOW_QA||INDOOR||(SHADOW_CUT&&NIGHT>=0.35))return;
+  /* the shadow map is no longer switched off by the quality tier or by nightfall. it was gated on
+     mode.shadows, so every phone the table puts on battery saver had no shadows at all, and the
+     night cut killed them after dark as well - which is why there was nothing under the cars. */
+  if(!SHADOW.on||NOSHADOW_QA||INDOOR)return;
   var dx=P.x-SHADOW.cx, dz=P.z-SHADOW.cz;
   if(dx*dx+dz*dz>29*29)renderShadow();
 }

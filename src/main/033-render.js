@@ -7,6 +7,7 @@ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW
 
 /* the frame the puddles read: created on first use, re-made when the canvas resizes */
 var REFL={tex:null,w:0,h:0},REFL_READY=0,FRAME_N=0;
+var CARU=new Float32Array(32);
 function reflTexture(){
   if(!REFL.tex)REFL.tex=gl.createTexture();
   if(REFL.w!==cvs.width||REFL.h!==cvs.height){
@@ -165,7 +166,7 @@ function render(){
      four-tap edge came out as a regular herringbone band wherever a shadow line crossed a wall,
      plus a dead-straight dark patch on the floor where the map ran out. rooms are lit by ambient
      and the lamps; the shadow map has no business in them. */
-  gl.uniform1f(U.uShadowOn,(SHADOW.on&&BelalMobile.mode.shadows&&!NOSHADOW_QA&&!INDOOR&&(!SHADOW_CUT||NIGHT<0.35))?1:0);
+  gl.uniform1f(U.uShadowOn,(SHADOW.on&&!NOSHADOW_QA&&!INDOOR)?1:0);
   gl.uniformMatrix4fv(U.uLightVP,false,SHADOW.vp);
   gl.uniform2f(U.uShTexel,1/SHADOW.size,1/SHADOW.size);
   /* cutscenes get a warm fill so faces read instead of falling into their own shadow */
@@ -177,6 +178,28 @@ function render(){
   gl.uniform1f(U.uAmbBoost,AMB);
   gl.uniform1f(U.uNight,NIGHT);
   gl.uniform4fv(U.uLamp,LAMPU);
+  /* contact shadow under every car: a soft dark pool on the ground that follows the car, so a car
+     sits on the road instead of floating over it. eight nearest, biggest first, nothing beyond
+     42 m where a contact shadow is too small to see anyway. */
+  (function(){
+    var near=[];
+    for(var ci=0;ci<cars.length;ci++){
+      var cc=cars[ci];
+      if(!cc||cc.dead)continue;
+      var dx=cc.x-cam.ex, dz=cc.z-cam.ez, d2=dx*dx+dz*dz;
+      if(d2<1764)near.push([d2,cc]);
+    }
+    near.sort(function(p,q){return p[0]-q[0];});
+    for(var i=0;i<8;i++){
+      if(i<near.length){
+        var cc=near[i][1];
+        CARU[i*4]=cc.x; CARU[i*4+1]=cc.z;
+        CARU[i*4+2]=(cc.bike||cc.variant==='bike')?1.5:2.5;
+        CARU[i*4+3]=(cc.bike||cc.variant==='bike')?0.45:0.60;
+      } else { CARU[i*4]=0;CARU[i*4+1]=0;CARU[i*4+2]=1;CARU[i*4+3]=0; }
+    }
+    gl.uniform4fv(U.uCar,CARU);
+  })();
   gl.uniform1f(U.uPool,NOPOOL?0:1);
   gl.uniform1f(U.uIndoor,INDOOR?1:0);
   gl.uniform1f(U.uReflOn,(reflOn||REFL_READY)?1:0);
