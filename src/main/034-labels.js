@@ -53,7 +53,7 @@ function projPt(x,y,z){
    is picked up without a layout read on every single frame. */
 var hudRects=[],hudT=0;
 function hudBoxes(){
-  var sel=['#chipGrid','#menuBtn','#driveMeter','#drvL','#drvR','#musicBtn','#navArrow','#rideAction','#topLeft','#topright','#wpChip','#prayer','#fps','#acts','#dpad','#hint','#task','#roomChip','#wpnChip','#stars'];
+  var sel=['#mapWrap','#chipGrid','#menuBtn','#driveMeter','#drvL','#drvR','#musicBtn','#navArrow','#rideAction','#topLeft','#topright','#wpChip','#prayer','#fps','#acts','#dpad','#hint','#task','#roomChip','#wpnChip','#stars'];
   hudRects=[];
   for(var i=0;i<sel.length;i++){
     var el=document.querySelector(sel[i]);
