@@ -638,11 +638,16 @@ var TEX=gl.createTexture();
     /* asphalt: cut and repaired in patches, cracks, oil, and the polish of the wheel tracks */
     /* only two repairs, both dark: a light patch every tile turns the road into a chequerboard
        because the tile repeats every 2.94 m and the eye finds the grid at once. */
-    patch(1,2,'rgba(50,52,56,0.40)');
-    crack(1,6,'rgba(34,36,40,0.55)',1.7);
-    /* stains stay small: a big soft circle repeats every tile and the road turns into dots */
-    stain(1,3,'rgba(26,28,32,0.24)',4,10);
-    stain(1,2,'rgba(120,122,128,0.06)',7,14);
+    /* the asphalt cell was carrying a pale repair patch and a dark disc, one of each per tile.
+       against the old pale road they were invisible; against real asphalt they stamp a lattice
+       of light lozenges every 2.94 m that the eye finds from 14 m up and from the driver's seat
+       alike. so the cell is washed back to its base tone and the wear that survives is the wear
+       that cannot form a grid: cracks cross the tile edge, and fine grain is too small to line up.
+       the blobs are what made the repeat; the cracks are what make it a road. */
+    (function(){var c=cell(1);x.globalAlpha=0.62;x.fillStyle='#74777d';x.fillRect(c[0],c[1],TS,TS);x.globalAlpha=1;})();
+    crack(1,6,'rgba(34,36,40,0.46)',1.7);
+    crack(1,4,'rgba(88,90,96,0.30)',1.2);
+    speck(1,700,['#6c6f75','#7c7f86','#80838a'],1,2);
     /* pavement: slabs cracked and stained, one replaced slab lighter than its neighbours */
     patch(2,1,'rgba(196,192,184,0.55)');
     crack(2,4,'rgba(126,122,114,0.55)',1.4);
