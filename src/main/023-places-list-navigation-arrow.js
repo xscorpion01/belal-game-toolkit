@@ -18,7 +18,7 @@ var PL={k:'shop',built:false};
 function plRows(){
   var out=[],i;
   if(PL.k==='coast'&&freeMode){
-    [[-324,local('خط البداية','Start line')],[-229,local('الفنار الجنوبي','South lighthouse')],[265,local('الفنار الشمالي','North lighthouse')]].forEach(function(entry){
+    [[-186,local('رصيف المركب','Boat pier')],[-324,local('خط البداية','Start line')],[-229,local('الفنار الجنوبي','South lighthouse')],[265,local('الفنار الشمالي','North lighthouse')]].forEach(function(entry){
       out.push({x:BelalCoast.center,z:entry[0],n:entry[1],d:Math.hypot(BelalCoast.center-P.x,entry[0]-P.z),c:'#57f4dd'});
     });
   }else if(PL.k==='shop'||PL.k==='hyper'){

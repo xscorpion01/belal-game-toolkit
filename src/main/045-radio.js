@@ -223,7 +223,7 @@ function radCard(){
   RAD.card=setTimeout(function(){c.className='';},4200);
 }
 function radWanted(){
-  if(XTRA.radioOff||!started||document.hidden||!(P.car||rally))return false;
+  if(XTRA.radioOff||!started||document.hidden||marine||!(P.car||rally))return false;
   if(QP.on||STORY.on||INDOOR||PTRIDE)return false;
   if($('radioPanel'))return true;
   return !(!elOverlay.classList.contains('hide')&&elOvCard.querySelector('[data-pause]'));

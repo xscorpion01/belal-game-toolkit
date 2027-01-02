@@ -14,6 +14,21 @@ var FREE=null;   /* debug only: {ex,ey,ez,tx,ty,tz} pins the lens, used by the t
 function updateCamera(dt){
   if(FREE){cam.ex=FREE.ex;cam.ey=FREE.ey;cam.ez=FREE.ez;cam.tx=FREE.tx;cam.ty=FREE.ty;cam.tz=FREE.tz;cam.init=true;return;}
   if(AIM&&(P.car||INDOOR||PTRIDE))toggleAim();
+  if(P.car&&P.car.boat){
+    // Keep the full stern in view, including at full reverse. A car-sized
+    // chase camera sits almost inside the 16 m hull.
+    var yacht=P.car;
+    if(dragId===null)cam.yaw=angLerp(cam.yaw,yacht.yaw+Math.PI,1-Math.exp(-5.2*dt));
+    var angle=clamp(cam.pitch+.135,.28,.69);
+    var range=24+Math.min(3,Math.abs(yacht.v)*.18);
+    var follow=cam.init?1-Math.exp(-10*dt):1;
+    var x=yacht.x-Math.sin(cam.yaw)*4.4,z=yacht.z-Math.cos(cam.yaw)*4.4;
+    cam.tx=lerp(cam.tx,x,follow);cam.tz=lerp(cam.tz,z,follow);
+    cam.ty=2.6;cam.ex=cam.tx+Math.sin(cam.yaw)*Math.cos(angle)*range;
+    cam.ez=cam.tz+Math.cos(cam.yaw)*Math.cos(angle)*range;
+    cam.ey=cam.ty+Math.sin(angle)*range;cam.init=true;
+    return;
+  }
   /* aim is the only first-person state: the eye sits at his head and looks along his facing,
      so the reticle is on the world ahead instead of on his own back. */
   if(AIM&&!P.car&&!INDOOR&&!PTRIDE){

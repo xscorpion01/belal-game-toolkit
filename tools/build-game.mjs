@@ -21,6 +21,10 @@ const template = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8');
 const partsDir = path.join(root, 'src/main');
 const parts = fs.readdirSync(partsDir).filter((f) => f.endsWith('.js')).sort();
 if (!parts.length) { console.error('src/main has no .js parts'); process.exit(2); }
+if (parts.at(-1) !== '099-end.js') {
+  console.error('099-end.js must close the script. Place all new parts before it.');
+  process.exit(2);
+}
 const main = parts.map((f) => fs.readFileSync(path.join(partsDir, f), 'utf8')).join('');
 const MARK = '<!--BUILD:MAIN_JS-->';
 

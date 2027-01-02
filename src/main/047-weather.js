@@ -44,7 +44,12 @@ function wxTint(){
   if(rain)NIGHT=Math.max(NIGHT,0.2*k);
 }
 var _wxTodUpdate=todUpdate;
-todUpdate=function(dt){_wxTodUpdate(dt);wxTick(dt);wxTint();};
+todUpdate=function(dt){
+  _wxTodUpdate(dt);
+  // Marine routes have their own lighting. Keep the city's storm on hold.
+  if(marine){WXCAP.k=WXCAP.over=0;return;}
+  wxTick(dt);wxTint();
+};
 function wxLayer(){
   if(!WX.cv){
     var g=$('gl');
@@ -58,7 +63,7 @@ function wxLayer(){
   return WX.ctx;
 }
 function wxDraw(){
-  var k=(INDOOR||rally)?0:WX.k;
+  var k=(INDOOR||rally||marine)?0:WX.k;
   if(!k){
     if(WX.dirty){WX.ctx.clearRect(0,0,WX.cv.width,WX.cv.height);WX.dirty=false;}
     return;
@@ -113,7 +118,7 @@ function wxSounds(){
   WX.snd={rain:layer('highpass',1300,0.5),wind:layer('bandpass',380,1.1),buf:b};
 }
 function wxThunder(){
-  if(!WX.snd||!AC||WX.kind!=='rain'||xtMenuUp()||document.hidden)return;
+  if(!WX.snd||!AC||marine||rally||WX.kind!=='rain'||xtMenuUp()||document.hidden)return;
   var t=AC.currentTime, s=AC.createBufferSource();s.buffer=WX.snd.buf;
   var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(420,t);f.frequency.exponentialRampToValueAtTime(70,t+1.8);
   var g=AC.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.55,t+0.08);
@@ -122,13 +127,13 @@ function wxThunder(){
 }
 setInterval(function(){
   if(!AC||AC.state!=='running')return;
-  var quiet=!started||document.hidden||rally||xtMenuUp(), k=quiet?0:WX.k*(INDOOR?0.25:1);
+  var quiet=!started||document.hidden||rally||marine||xtMenuUp(), k=quiet?0:WX.k*(INDOOR?0.25:1);
   if(!WX.snd){if(!k)return;wxSounds();}
   var t=AC.currentTime;
   WX.snd.rain.g.gain.setTargetAtTime(WX.kind==='rain'?0.075*k:0,t,0.25);
   WX.snd.wind.g.gain.setTargetAtTime(WX.kind==='sand'?0.22*k*(0.7+0.3*Math.sin(t*1.7)):0,t,0.25);
   WX.snd.wind.f.frequency.setTargetAtTime(340+140*Math.sin(t*0.9),t,0.3);
-  if(quiet&&WX.cv&&rally&&WX.dirty){WX.ctx.clearRect(0,0,WX.cv.width,WX.cv.height);WX.dirty=false;}
+  if(quiet&&WX.cv&&(rally||marine)&&WX.dirty){WX.ctx.clearRect(0,0,WX.cv.width,WX.cv.height);WX.dirty=false;}
 },180);
 function wxSet(kind){
   XTRA.weather=kind;xtSave();

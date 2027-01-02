@@ -74,7 +74,7 @@ function drawSky(fov){
   gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
 }
 function render(){
-  shadowMaybe();
+  if(!marine)shadowMaybe();
   gl.viewport(0,0,cvs.width,cvs.height);
   gl.clearColor(FOG_COL[0],FOG_COL[1],FOG_COL[2],1);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -88,11 +88,17 @@ function render(){
   var DFOG=(typeof inDesertZone==='function'&&inDesertZone(cam.ex,cam.ez));
   /* a close story shot widens the lens instead of backing into a wall: QP.fov is set by the shot */
   var fv=(typeof QP!=='undefined'&&QP.fov)?QP.fov:((typeof AIM!=='undefined'&&AIM&&!P.car)?0.74:1.02);
-  if(P.car&&!QP.on&&!STORY.on)fv+=Math.min(.16,Math.abs(P.car.v)*.003);
+  if(marine)fv=.947+Math.abs(marine.v)*.0041;
+  else if(P.car&&!QP.on&&!STORY.on)fv+=Math.min(.16,Math.abs(P.car.v)*.003);
   m4persp(proj,fv,cssW/cssH,0.4,3200);
   m4look(view,cam.ex,cam.ey,cam.ez,cam.tx,cam.ty,cam.tz,0,1,0);
   m4mul(vp,proj,view);
+  if(marine){
+    harborView.draw(marine,cam,vp,sunDir,FOG_COL,NIGHT,fv);
+    return;
+  }
   drawSky(fv);
+  drawCoastWater();
   gl.useProgram(prog);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TEX);gl.uniform1i(U.uTex,0);
   gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
@@ -233,7 +239,7 @@ function render(){
   if(typeof drawViewModel==='function')drawViewModel();
   if(typeof updBuyBtn==='function')updBuyBtn();
   if(typeof updWpnChip==='function')updWpnChip();
-  if(!INDOOR&&typeof drawSeaFoam==='function')drawSeaFoam();
+  if(!INDOOR&&!pierWater&&typeof drawSeaFoam==='function')drawSeaFoam();
   if(typeof updMusicBtn==='function')updMusicBtn();
   /* the building's other residents are set dressing for the free-roam flat, not for a scene:
      a prologue shot with two people in it had a third standing by the door. */

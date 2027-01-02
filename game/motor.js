@@ -38,7 +38,7 @@ const BelalMotor = (() => {
     graph.body.gain.setTargetAtTime(0,t,.024);
     graph.tyres.gain.setTargetAtTime(0,t,.025);
   }
-  function step(ctx,v,gas,slide,boost,truck){
+  function step(ctx,v,gas,slide,boost,truck,water){
     if(!enabled||!supported||!ctx||ctx.state!=='running'){quiet();return;}
     if(!graph){
       try{graph=create(ctx);}catch(e){supported=false;return;}
@@ -47,6 +47,16 @@ const BelalMotor = (() => {
     if(graph.active&&t-graph.t<.032)return;
     graph.t=t;graph.active=true;
     const sp=Math.min(80,Math.abs(v)),accel=Math.max(0,Math.min(1,gas||0));
+    if(water){
+      // Continuous outboard revs plus a filtered spray layer at the stern.
+      const power=Math.min(1,sp/(truck?23:32));
+      graph.body.source.playbackRate.setTargetAtTime((truck?.517:.658)+power*1.283+accel*.205,t,.115);
+      graph.body.cutoff.setTargetAtTime(196+power*482+accel*137+(boost?322:0),t,.13);
+      graph.body.gain.setTargetAtTime(.019+.049*power+.013*accel,t,.089);
+      graph.tyres.cutoff.setTargetAtTime(622+power*981,t,.16);
+      graph.tyres.gain.setTargetAtTime(.003+.071*power+(boost?.046:0),t,.12);
+      return;
+    }
     // Drop revs after each shift, with a lower engine note for the truck.
     const gear=sp<11?0:sp<21?1:sp<34?2:sp<48?3:4;
     const rpm=[31,68,80,90,102][gear]+(sp-[0,11,21,34,48][gear])*[7.9,5.7,4.3,3.5,2.4][gear];

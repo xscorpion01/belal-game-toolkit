@@ -97,6 +97,7 @@ async function buildWorld(){
 var freeMode=false,starting=false;
 function showLoadError(message){
   started=false;
+  document.body.classList.remove('harborPick','chooseRally','transferring');
   $('start').classList.remove('hide','preparing');
   $('start').classList.add('interrupted');
   $('buildInfo').classList.add('hide');
@@ -115,7 +116,7 @@ async function startGame(loopRunning){
   $('start').classList.add('preparing');
   $('buildInfo').classList.remove('hide');
   $('loadStatus').textContent='';
-  $('launch').querySelectorAll('button').forEach(function(b){b.disabled=true;});
+  $('start').querySelectorAll('button').forEach(function(b){b.disabled=true;});
   try{
     if(!PT.length)ptInit();
     await buildWorld();
@@ -183,6 +184,9 @@ function launchLabels(){
   $('storyPlay').textContent=saved?local('كمّل القصة','Continue story'):local('ابدأ القصة','Story mode');
   $('roamText').textContent=local('جولة حرة','Free drive');
   $('rallyText').textContent=local('الرالي وضد الساعة','Rally & time trial');
+  $('marinaText').textContent=local('المارينا','Marina');
+  $('drvMarina').textContent=local('المارينا','Marina');
+  $('transferText').textContent=local('نقل الحفظ','Transfer save');
   $('qualityText').textContent=qualityName();
   $('quality').setAttribute('aria-label',local('تغيير جودة الرسومات','Change graphics')+' · '+qualityName());
 }
@@ -197,15 +201,18 @@ function startMode(roam){
 }
 $('btnPlay').addEventListener('click',function(){startMode(false);});
 $('roam').addEventListener('click',function(){startMode(true);});
+function readFreeSlot(){
+  var data=null;
+  try{data=JSON.parse(localStorage.getItem(FREE_KEY));}catch(e){}
+  return data&&typeof data==='object'&&!Array.isArray(data)?data:{gift:1};
+}
 $('rallyBtn').addEventListener('click',function(){
   if(started||starting||building)return;
-  var data=null;
+  quickSlot=readFreeSlot();
   try{
-    data=JSON.parse(localStorage.getItem(FREE_KEY));
     var selected=Number(localStorage.getItem('belalCity.paint')||'1');
     if(Number.isInteger(selected)&&selected>=0&&selected<BelalModels.paints.length)quickPaint=selected;
   }catch(e){}
-  quickSlot=data&&typeof data==='object'&&!Array.isArray(data)?data:{gift:1};
   rallyTable=BelalRally.records(quickSlot.rally);
   selectedCar=BelalRally.selected(quickSlot,rallyTable);
   document.body.classList.add('chooseRally');
@@ -237,6 +244,7 @@ window.addEventListener('blur',releaseControls);
 function parkSession(){
   if(!started)return;
   releaseControls();BelalMotor.quiet();
+  if(marine&&!marine.done&&elOverlay.classList.contains('hide'))marinePause();
   if(rally&&!rally.done&&elOverlay.classList.contains('hide'))racePause();
   save();
 }
@@ -363,7 +371,10 @@ function finishSprint(back){
     NIT.tank=origin.nitro;
     racePosition(origin.x,origin.z,origin.y,origin.yaw);
   }
-  if(origin.wp)setWaypoint(origin.wp.x,origin.wp.z,origin.wp.name,true);
+  if(origin.wp){
+    setWaypoint(origin.wp.x,origin.wp.z,origin.wp.name,true);
+    if(origin.wp.jobPin&&WP)WP.jobPin=true;
+  }
   save();
 }
 function sprintTick(dt){
@@ -488,15 +499,16 @@ function rallyMenu(){
   });
   rallyOptions();
 }
+function quickStart(){
+  starting=true;freeMode=true;SAVE_KEY=FREE_KEY;
+  G.money=Number.isFinite(quickSlot.money)?quickSlot.money:START_MONEY;
+  wantLandscape();ensureAudio();
+  $('start').classList.add('hide');
+  document.body.classList.remove('chooseRally');
+  started=true;resize();setTimeout(checkRot,900);requestAnimationFrame(frame);
+}
 function beginRally(id){
-  if(!built&&!started){
-    starting=true;freeMode=true;SAVE_KEY=FREE_KEY;
-    G.money=Number.isFinite(quickSlot.money)?quickSlot.money:START_MONEY;
-    wantLandscape();ensureAudio();
-    $('start').classList.add('hide');
-    document.body.classList.remove('chooseRally');
-    started=true;resize();setTimeout(checkRot,900);requestAnimationFrame(frame);
-  }
+  if(!built&&!started)quickStart();
   releaseControls();
   if(!rally)rallyTank=NIT.tank;
   rally=BelalRally.start(id,selectedCar,soloRace);
@@ -717,12 +729,15 @@ function mobileMenu(){
     text+='</div>';
   }
   text+='<button class="big" id="mResume">'+local('كمّل اللعب','Resume')+'</button>';
+  if(jobAvailable())text+='<button class="big" id="mJobs">'+local('شغل الشارع','Street jobs')+'</button>';
+  if(P.car&&P.car.boat)text+='<button class="big" id="mPier">'+local('ارجع للرصيف','Back to pier')+'</button>';
   if(freeMode&&!sprint)text+='<button class="big" id="mRally">'+local('الرالي وضد الساعة','Rally & time trial')+'</button>';
+  if(freeMode&&!sprint&&!INDOOR&&!PTRIDE)text+='<button class="big" id="mMarina">'+local('المارينا','Marina')+'</button>';
   if(freeMode&&P.car===playerCoupe&&P.car&&!sprint&&unlockedBarq())
     text+='<button class="big" id="mTruck">'+(selectedCar==='barq'?local('اركب الكوبيه','Switch to coupe'):local('اركب برق 4×4','Drive Barq 4×4'))+'</button>';
   if(freeMode&&P.car===playerCoupe&&P.car&&!DRV.on)text+='<button class="big" id="mRace">'+(sprint?local('اخرج من التحدّي','Exit sprint'):local('تحدّي الكورنيش','Corniche sprint'))+'</button>';
   if(lastPending())text+='<button class="big" id="mLast">'+local('آخر مشوار','Last ride')+'</button>';
-  if((freeMode||storyGate()||(lastPending()&&lastRide.phase==='waiting'))&&!sprint)text+='<button class="big blue" id="mRide">'+(DRV.on?local('إلغاء الشغل','Stop driving jobs'):local('طلب مشوار','Find a fare'))+'</button>';
+  if((freeMode||storyGate()||(lastPending()&&lastRide.phase==='waiting'))&&!sprint&&!(P.car&&P.car.boat))text+='<button class="big blue" id="mRide">'+(DRV.on?local('إلغاء الشغل','Stop driving jobs'):local('طلب مشوار','Find a fare'))+'</button>';
   text+='<button class="big blue" id="mQuality">'+local('الرسومات','Graphics')+' · '+qualityName()+'</button>';
   text+='<button class="big blue" id="mSteer">'+local('التوجيه','Steering')+' · '+(BelalMobile.arrows?local('أسهم','Arrows'):local('دركسيون','Wheel'))+'</button>';
   text+='<button class="big blue" id="mMotor"></button>';
@@ -739,6 +754,9 @@ function wireMenu(){
   $('mHome').onclick=function(){save();location.reload();};
   if($('mRace'))$('mRace').onclick=raceMenu;
   if($('mRally'))$('mRally').onclick=rallyMenu;
+  if($('mMarina'))$('mMarina').onclick=marinePicker;
+  if($('mJobs'))$('mJobs').onclick=workBoard;
+  if($('mPier'))$('mPier').onclick=boatReturnPanel;
   if($('mTruck'))$('mTruck').onclick=function(){switchVehicle(selectedCar==='barq'?'coupe':'barq');save();closeOverlay();};
   if($('mLast'))$('mLast').onclick=function(){closeOverlay();lastPrompt();};
   if($('mRide'))$('mRide').onclick=function(){closeOverlay();drvToggle();};
@@ -759,6 +777,7 @@ $('btnFs').addEventListener('click',function(){
   setTimeout(function(){resize();checkRot();},300);
 });
 $('menuBtn').addEventListener('click',function(){
+  if(typeof BUST!=='undefined'&&BUST.freeze>0)return;
   if(rally){racePause();return;}
   var keys=Object.keys(G.items);
   var inv=keys.length?keys.map(function(k){return ti(k)+' x'+G.items[k];}).join(' · '):t('nothing');
@@ -780,7 +799,7 @@ $('menuBtn').addEventListener('click',function(){
   $('mReset').onclick=function(){
     if(sprint)return;
     var note=freeMode?
-      local('هتمسح الجولة الحرة ونتايج الرالي وتسجيلات ضد الساعة. حفظ القصة هيفضل زي ما هو.','Reset free drive, rally scores and time trial ghosts? Your story save will stay intact.'):
+      local('هتمسح الجولة الحرة وتقدّم المارينا ونتايج الرالي وتسجيلات ضد الساعة. حفظ القصة هيفضل زي ما هو.','Reset free drive, marina progress, rally scores and time trial ghosts? Your story save will stay intact.'):
       local('هتبدأ القصة من الأول وهتفقد تقدمك فيها. حفظ الجولة الحرة هيفضل زي ما هو.','Reset all story progress? Your free drive save will stay intact.');
     openOverlay('<section class="rideOffer" data-pause><h2>'+t('reset')+'</h2><p>'+note+'</p>'+
       '<div class="choices"><button class="big" id="resetCancel">'+local('رجوع','Back')+'</button>'+
@@ -801,6 +820,8 @@ $('menuBtn').addEventListener('click',function(){
 });
 
 window.GTA={
+  marina:marineStats,
+  pierWater:function(){return {active:!!pierWater,static:coastFallback,aboard:!!(P.car&&P.car.boat)};},
   sprint:function(){return sprint?{index:sprint.index,hits:sprint.hits,time:sprint.time,penalty:sprint.penalty,done:sprint.done}:null;},
   mobileStats:function(){return {free:!!freeMode,city:cityTiles&&cityTiles.stats,car:!!(P.car&&P.car.corniche),quality:BelalMobile.mode.name[1],gear:GEAR,steering:IN.steer};},
   enterRoom:function(kind,src){enterInterior(kind,typeof src==='string'?{key:src,id:src}:(src||null));return !!INDOOR;},
@@ -848,7 +869,7 @@ window.GTA={
       }}
     return {total:colliders.length,bad:bad.length,centreInRoad:cen,deepOver4:deep,maxDepth:+maxd.toFixed(2),sample:bad.slice(0,12)};},
   trees:function(){return trees.slice(0,40);},
-  misNow:function(){return {on:MIS.on,step:MIS.step,kind:MIS.kind,title:MIS.title,offers:MIS.offers,t:+MIS.t.toFixed(1),car:!!MIS.car,tgt:MIS.target?{x:Math.round(MIS.target.x),z:Math.round(MIS.target.z),v:+((MIS.target.v||0)).toFixed(1)}:null,gap:MIS.target?Math.round(misDist(MIS.target.x,MIS.target.z)):null,
+  misNow:function(){return {on:MIS.on,parked:!!MIS.parked,auto:autoWork,step:MIS.step,kind:MIS.kind,title:MIS.title,offers:MIS.offers,t:+MIS.t.toFixed(1),car:!!MIS.car,tgt:MIS.target?{x:Math.round(MIS.target.x),z:Math.round(MIS.target.z),v:+((MIS.target.v||0)).toFixed(1)}:null,gap:MIS.target?Math.round(misDist(MIS.target.x,MIS.target.z)):null,
     carDead:MIS.car?!!MIS.car.dead:null,carKind:MIS.car?MIS.car.kind:null,pay:MIS.pay,
     from:MIS.from?{x:Math.round(MIS.from.x),z:Math.round(MIS.from.z)}:null,
     to:MIS.to?{x:Math.round(MIS.to.x),z:Math.round(MIS.to.z)}:null,task:(document.getElementById('task')||{}).textContent};},
@@ -1351,9 +1372,9 @@ var _coreUpdateCar=updateCar; updateCar=function(dt){
     ab.addEventListener('pointerdown',fire);
     ab.addEventListener('touchstart',fire,{passive:false});
   }
-  window.addEventListener('keydown',function(e){if(!rally&&(e.key==='f'||e.key==='F'))doAttack();});
+  window.addEventListener('keydown',function(e){if(started&&!rally&&!marine&&(e.key==='f'||e.key==='F'))doAttack();});
 })();
-console.log('Belal Streets v113 ready');
+console.log('Belal Streets v117-marina ready');
 /* ---- Android system back / Escape -------------------------------------------------------
    The APK's onBackPressed calls window.GTABack(): true means it closed something and the
    activity stays, false means nothing was open and the activity may finish. history.pushState
@@ -1384,6 +1405,15 @@ console.log('Belal Streets v113 ready');
     return '';
   }
   function closeTop(){
+    if($('transferClose')){transferClose();return true;}
+    if($('seaClose')){$('seaClose').click();return true;}
+    if($('workBack')){$('workBack').click();return true;}
+    if(marine){
+      if(marine.done)marineLeave();
+      else if(elOverlay.classList.contains('hide'))marinePause();
+      else marineResume();
+      return true;
+    }
     if(rally){
       if(rally.done)leaveRally();
       else if(elOverlay.classList.contains('hide'))racePause();

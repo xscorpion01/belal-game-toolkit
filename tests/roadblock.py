@@ -9,7 +9,7 @@ import shutil
 import sys
 
 root = Path(__file__).resolve().parents[1]
-apk = Path(sys.argv[1]) if len(sys.argv)>1 else root/'releases/BelalGame-v110.apk'
+apk = Path(sys.argv[1]) if len(sys.argv)>1 else root/'releases/BelalGame-v117-marina.apk'
 out = Path(os.environ.get('SHOTS','screenshots'))
 out.mkdir(exist_ok=True)
 errors=[]
@@ -86,8 +86,33 @@ with ZipFile(apk) as archive, sync_playwright() as pw:
         page.evaluate('GTA.wantedSet(0)')
         assert page.is_hidden('#stars')
         assert page.evaluate('!GTA.policeState().heli && !GTA.policeState().cops.length')
-        assert not errors,errors
         print('50 cleanups, duplicate protection, officers, search timer, minimap and dismiss OK',flush=True)
+        # Park the coupe within the arrest radius, keeping the officer just
+        # outside its side. The game drives the countdown, release and fine.
+        assert page.evaluate('GTA.misNow().on')
+        funds=page.evaluate('GTA.state().money')
+        page.evaluate("""()=>{
+          GTA.placeCar(0,0,0,0);
+          GTA.wantedSet(5);
+          const block=GTA.roadblockSpawn();
+          GTA.placeCar(block.x,block.z-28,0,0);
+        }""")
+        page.wait_for_function('GTA.policeState().cops.length>=2')
+        page.evaluate("""()=>{
+          const q=GTA.policeState().cops[0];
+          GTA.placeCar(q.x-2.25,q.z,0,0);
+        }""")
+        page.wait_for_selector('#bustBar.show')
+        page.wait_for_selector('body.busted')
+        assert not page.evaluate('GTA.misNow().on')
+        stars=page.evaluate('GTA.policeState().stars')
+        assert stars>0
+        shot('busted')
+        page.wait_for_function("!document.body.classList.contains('busted')&&!GTA.policeState().stars")
+        assert not page.evaluate('GTA.pos().car || GTA.policeState().cops.length')
+        assert page.evaluate('GTA.state().money')==max(0,funds-100-150*stars)
+        assert not errors,errors
+        print('Arrest cancels the job, applies one fine and returns the driver on foot',flush=True)
     except Exception:
         print(errors,page.evaluate('GTA.policeState()'),flush=True)
         shot('roadblock-failure')

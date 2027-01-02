@@ -1,8 +1,4 @@
-/* ============================ the jobs ============================
-   Two shapes, not one repeated: carry a car across town, or grab a bag and run it back
-   against a tighter clock. Everything they use is already in the game - the waypoint and its
-   arrow, the task chip, the parked cars, the shops as destinations on real streets - so this is
-   the wiring that turns free roam into something that asks him to do a thing. */
+/* Career jobs available from the free-drive menu or by automatic assignment. */
 STR.ar.misTitle='شغل: وصّل العربية';
 STR.en.misTitle='Job: deliver the car';
 STR.ar.misGoPick='روح للعربية';
@@ -99,31 +95,34 @@ function misPickChase(){
   return true;
 }
 function misStart(){
-  if(MIS.on)return false;
+  if(MIS.on||!jobAvailable())return false;
+  MIS.t=0;MIS.stall=0;MIS.cruise=null;MIS.parked=false;MIS.message='';
   var pick=MIS.offers%3;
   var kind=MIS.force||(pick===1?'car':(pick===2?'pickup':'chase'));
   MIS.force=null;
   if(kind==='car'){
     if(!misPickCar())return false;
     MIS.title=t('misTitle');MIS.limit=150;MIS.pay=350;
-    setWaypoint(MIS.from.x,MIS.from.z,t('misGoPick'),true);
-    setTask(MIS.title+' · '+t('misGoPick'));
+    jobRoute(MIS.from.x,MIS.from.z,t('misGoPick'));
+    jobText(MIS.title+' · '+t('misGoPick'));
   }else if(kind==='pickup'){
     if(!misPickBag())return false;
     /* the bag run pays more: the clock is tighter and it starts the moment he picks it up,
        so paying both the same would teach him there is no reason to prefer one */
     MIS.title=t('misTitle2');MIS.limit=0;MIS.pay=500;
-    setWaypoint(MIS.from.x,MIS.from.z,t('misGoBag'),true);
-    setTask(MIS.title+' · '+t('misGoBag'));
+    jobRoute(MIS.from.x,MIS.from.z,t('misGoBag'));
+    jobText(MIS.title+' · '+t('misGoBag'));
   }else{
     if(!misPickChase())return false;
     /* no waypoint on a moving car: it would be drawn to where the car was. the marker column
        rides with it and the chip carries the distance instead */
+    MIS.cruise=MIS.target.cruise==null?12:MIS.target.cruise;
     MIS.title=t('misTitle3');MIS.limit=90;MIS.pay=450;
     clearWaypoint(true);
-    setTask(MIS.title+' · '+t('misClose'));
+    jobText(MIS.title+' · '+t('misClose'));
   }
   MIS.on=true;MIS.step=1;MIS.kind=kind;MIS.t=0;
+  syncTaskVis();
   toast(MIS.title);
   return true;
 }
@@ -131,9 +130,10 @@ function misEnd(ok,why){
   if(!MIS.on)return;
   MIS.on=false;MIS.step=0;MIS.car=null;
   /* hand the car back to the street at the speed it had before the job */
-  if(MIS.target){MIS.target.cruise=12;MIS.target=null;}
-  clearWaypoint(true);
-  setTask('');
+  if(MIS.target){MIS.target.cruise=MIS.cruise;MIS.target=null;}
+  if(WP&&WP.jobPin)clearWaypoint(true);
+  if(elTask.textContent===MIS.message)jobText('');
+  MIS.parked=false;
   /* the offer comes back after a beat either way: a job that can only happen once is a demo,
      and a job that ends without the chip clearing leaves him holding a task he cannot finish */
   MIS.cool=ok?18:10;
@@ -141,14 +141,8 @@ function misEnd(ok,why){
     /* the more he works, the better the jobs pay: a small bonus every five, capped, so the loop
        has a direction instead of paying the same forever */
     G.jobs=(G.jobs||0)+1;
-    var bonus=Math.min(150,25*Math.floor(G.jobs/5));
-    var paid=MIS.pay+bonus;
-    if(MIS.distPay){
-      var di=(MIS.to?distAt(MIS.to.x,MIS.to.z):-1);
-      var mult=(di>=0)?DIST[di].pay:1;
-      paid=Math.round(MIS.pay*mult)+bonus;
-    }
-    MIS.lastPay={base:MIS.pay,bonus:bonus,mult:(MIS.distPay?(MIS.to&&distAt(MIS.to.x,MIS.to.z)>=0?DIST[distAt(MIS.to.x,MIS.to.z)].pay:1):1),distPay:!!MIS.distPay,paid:paid};
+    MIS.lastPay=jobPay(MIS.pay,MIS.to,G.jobs);
+    var paid=MIS.lastPay.paid,bonus=MIS.lastPay.bonus;
     G.money+=paid;updMoney();save();
     toast(t('misDone')+' · '+t('misPay')+paid+(bonus?' · '+G.jobs:''));
   }else{
@@ -156,11 +150,15 @@ function misEnd(ok,why){
   }
 }
 function updateMission(dt){
+  if(!freeMode)return;
+  if(!jobAvailable()||(WP&&!WP.jobPin)){parkJob();return;}
+  if(MIS.on&&MIS.parked)showJobRoute();
   if(!MIS.on){
+    if(!autoWork)return;
     /* offered again after every job, win or lose, once he is back on his feet */
     if(MIS.cool>0)MIS.cool-=dt;
     if(MIS.cool<=0&&started&&!QP.on&&!STORY.on&&!INDOOR&&elOverlay.classList.contains('hide')){
-      MIS.t=0;MIS.offers++;misStart();
+      MIS.offers++;if(!misStart())MIS.cool=3;
     }
     return;
   }
@@ -174,7 +172,7 @@ function updateMission(dt){
            metres away is cancelled by the arrival check the moment it is set. the marker column
            points at the car instead. */
         clearWaypoint(true);
-        setTask(MIS.title+' · '+t('misGetIn'));
+        jobText(MIS.title+' · '+t('misGetIn'));
       }
       return;
     }
@@ -192,14 +190,14 @@ function updateMission(dt){
       if(MIS.target.cruise===undefined)MIS.target.cruise=12;
       var want=gap<32?20:(gap<70?17:12);
       if(want>MIS.target.cruise)MIS.target.cruise=want;
-      setTask(MIS.title+' · '+t('misClose')+' · '+Math.round(gap)+'م');
+      jobText(MIS.title+' · '+t('misClose')+' · '+Math.round(gap)+'م');
       return;
     }
     /* the pickup: walk or drive to the bag, then the clock starts on the way back */
     if(misDist(MIS.from.x,MIS.from.z)<6){
       MIS.step=2;MIS.t=0;MIS.limit=MIS.tight;
-      setWaypoint(MIS.to.x,MIS.to.z,t('misDropBag'),true);
-      setTask(MIS.title+' · '+t('misDropBag')+' · '+MIS.limit+'s');
+      jobRoute(MIS.to.x,MIS.to.z,t('misDropBag'));
+      jobText(MIS.title+' · '+t('misDropBag')+' · '+MIS.limit+'s');
       toast(t('misGotBag'));
     }
     return;
@@ -209,15 +207,15 @@ function updateMission(dt){
       if(!MIS.car||MIS.car.dead){misEnd(false,t('misWrecked'));return;}
       if(P.car&&P.car===MIS.car){
         MIS.step=3;MIS.t=0;
-        setWaypoint(MIS.to.x,MIS.to.z,t('misDeliver'),true);
-        setTask(MIS.title+' · '+t('misDeliver'));
+        jobRoute(MIS.to.x,MIS.to.z,t('misDeliver'));
+        jobText(MIS.title+' · '+t('misDeliver'));
       }
       return;
     }
     if(MIS.limit>0&&MIS.t>MIS.limit){misEnd(false,t('misTimeUp'));return;}
     if(misDist(MIS.to.x,MIS.to.z)<8){misEnd(true);return;}
     var left=Math.max(0,Math.ceil(MIS.limit-MIS.t));
-    setTask(MIS.title+' · '+t('misDropBag')+' · '+left+'s');
+    jobText(MIS.title+' · '+t('misDropBag')+' · '+left+'s');
     return;
   }
   if(MIS.step===3){
@@ -228,12 +226,12 @@ function updateMission(dt){
     /* he can climb into any car he likes, but the job is that car: say so rather than leaving the
        chip asking for something the car he is sitting in cannot satisfy */
     var wrong=(P.car&&P.car!==MIS.car);
-    setTask(MIS.title+' · '+(wrong?t('misWrongCar'):t('misDeliver'))+' · '+left3+'s');
+    jobText(MIS.title+' · '+(wrong?t('misWrongCar'):t('misDeliver'))+' · '+left3+'s');
   }
 }
 /* the objective marker: a pulsing blue column where he has to be next */
 function misMarker(){
-  if(!MIS.on)return;
+  if(!MIS.on||MIS.parked)return;
   var x,z;
   if(MIS.kind==='chase'){if(!MIS.target)return;x=MIS.target.x;z=MIS.target.z;}
   else if(MIS.step===1){x=MIS.from.x;z=MIS.from.z;}

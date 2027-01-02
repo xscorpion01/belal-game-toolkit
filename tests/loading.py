@@ -1,4 +1,4 @@
-"""Compare the GPU inputs of two signed APKs and check the staged loader.
+"""Compare full and streamed geometry in a signed APK and check the staged loader.
 
 Runs with Chromium and Playwright. Set JITLESS=1 to test interpreted JavaScript.
 No game functions are replaced. The hook observes uploads to the WebGL context.
@@ -13,7 +13,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 releases = Path(__file__).resolve().parents[1] / 'releases'
-current = Path(sys.argv[1]) if len(sys.argv) > 1 else releases / 'BelalGame-v110.apk'
+current = Path(sys.argv[1]) if len(sys.argv) > 1 else releases / 'BelalGame-v117-marina.apk'
 out = Path(os.environ.get('SHOTS', 'screenshots'))
 out.mkdir(exist_ok=True)
 
@@ -85,7 +85,7 @@ observe = """
 """
 
 
-def inspect(browser, apk, staged):
+def inspect(browser, apk, staged, query=''):
     errors = []
     with ZipFile(apk) as archive:
         def serve(route):
@@ -108,7 +108,7 @@ def inspect(browser, apk, staged):
         page.set_default_timeout(95000)
         page.on('pageerror', lambda e: errors.append(str(e)))
         try:
-            page.goto('https://game.local/index.html')
+            page.goto('https://game.local/index.html'+query)
             page.evaluate('document.fonts.ready')
             page.evaluate(observe)
             page.tap('#roam')
@@ -117,7 +117,7 @@ def inspect(browser, apk, staged):
             data = page.evaluate('Promise.all(window.uploads)')
             phases = page.evaluate('window.phases')
             elapsed = page.evaluate('window.elapsed')
-            print(apk.name, elapsed, 'ms from tap to city,', stats['verts'], 'vertices,',
+            print(apk.name+query, elapsed, 'ms from tap to city,', stats['verts'], 'vertices,',
                   len(phases), 'progress updates', flush=True)
             print('GPU inputs', data, flush=True)
             # with the vertex ring the whole map is no longer uploaded in one bufferData: the
@@ -126,6 +126,10 @@ def inspect(browser, apk, staged):
             ring = page.evaluate('(GTA.mobileStats().city&&GTA.mobileStats().city.ring)||0')
             sizes = [row[1] for row in data]
             assert stats['verts'] * 4 in sizes, sizes
+            if query=='?ring=0':
+                assert not ring
+            if staged and not query:
+                assert ring==260000
             if ring:
                 assert page.evaluate('GTA.mobileStats().city.ringBytes') == ring * 40
             else:
@@ -172,7 +176,10 @@ with sync_playwright() as pw:
         args.append('--js-flags=--jitless')
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=args)
     try:
-        old = inspect(browser, releases / 'BelalGame-v109.apk', False)
+        # The pier, clothing and paint shop change the map. Compare both
+        # renderers against exactly the same version of the city by default.
+        ref=os.getenv('BASE_APK')
+        old = inspect(browser,Path(ref) if ref else current,not ref,'' if ref else '?ring=0')
         new = inspect(browser, current, True)
         # the city itself must match: same counts, and the same index buffer, which is what the
         # draw list is. the vertex upload is compared only when both builds put the whole map in
@@ -184,6 +191,6 @@ with sync_playwright() as pw:
         assert element(old) == element(new), (element(old), element(new))
         if len(new[1]) > 1:
             assert old == new, (old, new)
-        print('Six phases, isolated RNG, identical world counts, geometry and draw indices OK')
+        print('Six phases, isolated RNG, world counts, tile memory and index capacity OK')
     finally:
         browser.close()

@@ -39,7 +39,12 @@ function pollGamepad(dt){
   for(var k in map){
     var now=bt(+k), was=GP.buttons[map[k]];
     if(now&&!was){
-      if(rally){
+      if(marine){
+        if(map[k]==='start'||map[k]==='b')marinePause();
+        if(map[k]==='a')marineAssist();
+        if(map[k]==='y')marineCamera();
+      }
+      else if(rally){
         if(map[k]==='start'||map[k]==='b')racePause();
       }
       else if(map[k]==='a')interact();

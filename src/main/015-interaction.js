@@ -177,7 +177,9 @@ function hintFor(n){
   if(inClothes()&&(!n||n.type!=='exit'))return t('dressTry');
   if(inPaint()&&(!n||n.type!=='exit'))return t('paintFoot');
   if(!n)return '';
+  if(n.type==='exit'&&P.car&&P.car.boat)return boatAtBerth(P.car)?t('exit'):local('ارجع للرصيف','Back to pier');
   if(n.type==='exit')return INDOOR?t('exitHint'):t('exit');
+  if(n.type==='car'&&n.car.boat)return t('boatBoard');
   if(n.type==='car')return n.car.pt?(ptName(n.car.pt)+' · '+t('ride')):t('ride');
   if(n.type==='shop')return t('enter')+' · '+t(n.shop.key);
   if(n.type==='house')return G.house===n.house.id?t('yourHouse'):t('buyHouse');
@@ -252,6 +254,11 @@ function interact(){
 function enterCar(c){
   var stolen=(c.kind==='traffic');
   if(c.police)takeCruiser(c);
+  if(c.boat){
+    cam.init=false;cam.yaw=c.yaw+Math.PI;
+    parkJob();
+    if(WP&&WP.z===-186&&WP.x===BelalCoast.center)clearWaypoint(true);
+  }
   P.car=c;c.parked=false;c.v=0;c.kind='player';
   if(c.bike){c.fallen=false;c._fell=0;c.lean=0;}
   P.x=c.x;P.z=c.z;P.ry=c.yaw;
@@ -284,11 +291,13 @@ function exitCar(){
   if(c.boat){
     /* he cannot step off a boat in the middle of the sea: the water would refuse the step and
        leave him stuck in the hull. the berth is the only place it makes sense. */
-    if(typeof boatAtBerth==='function'&&!boatAtBerth(c)){toast(t('boatBackToPier'));return;}
+    if(!boatAtBerth(c)){boatReturnPanel();return;}
+    moorBoat(c);
     c.parked=true;c.v=0;c.kind='parked';
     P.x=BOAT_PIER.x1-1.6;P.z=(BOAT_PIER.z0+BOAT_PIER.z1)/2;P.y=BOAT_PIER.y;P.baseY=BOAT_PIER.y;
     P.car=null;P.sp=0;P.ry=Math.PI/2;cam.yaw=-Math.PI/2;cam.init=false;
     setDriveUI(false);
+    releaseControls();BelalMotor.quiet();
     return;
   }
   c.parked=true;c.v=0;c.kind='parked';

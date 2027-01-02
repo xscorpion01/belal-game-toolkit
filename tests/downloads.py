@@ -12,12 +12,12 @@ archives = root / 'releases/downloads'
 source = Path(sys.argv[1]) if len(sys.argv) > 1 else archives
 expected = {row.split()[1]: row.split()[0] for row in
             (archives / 'SHA256SUMS').read_text().splitlines()}
-web = 'BelalGame-v110-web.zip'
-models = 'Corniche-Models-v110.zip'
+web = 'BelalGame-v117-marina-web.zip'
+models = 'Corniche-Models-v117-marina.zip'
 assert set(expected) == {web, models}
 catalog = Path('assets/models/corniche')
 entries = json.loads((root / catalog / 'models.json').read_text())
-assert len(entries) == 12
+assert len(entries) == 18
 mesh_files = {catalog / (entry['name'] + '.glb') for entry in entries}
 
 def members(folder):
@@ -28,12 +28,12 @@ for name in (web, models):
     assert sha256(path.read_bytes()).hexdigest() == expected[name], name
     required = {Path('LICENSE')}
     if name == web:
-        required.update(members('game'), members('src'), [Path('tools/build-game.mjs'),
+        required.update(members('game'), members('src'), [Path('CREDITS.md'), Path('tools/build-game.mjs'),
                         Path('tools/offline.py'), Path('releases/README.md')])
         commands = [['node', 'tools/build-game.mjs'], [sys.executable, 'tools/offline.py']]
     else:
         required.update(mesh_files, [catalog / file for file in ['models.json', 'README.md', 'index.html']],
-                        [Path('game') / script for script in ['mesh.js', 'models.js', 'garage.js']],
+                        [Path('game') / script for script in ['mesh.js', 'models.js', 'fleet.js', 'garage.js']],
                         [Path('tools/export-models.mjs')])
         commands = [['node', 'tools/export-models.mjs']]
     with tempfile.TemporaryDirectory(prefix='بلال web ') as folder, zipfile.ZipFile(path) as package:

@@ -1,8 +1,15 @@
 /* ============================ input ============================ */
 window.addEventListener('keydown',function(e){
+  if(e.target===$('transferCode'))return;
   var k=e.key.toLowerCase();
   KEYS[k]=true;
   if(!$('showroom').classList.contains('hide'))return;
+  if(marine&&elOverlay.classList.contains('hide')){
+    if(k==='c'&&!e.repeat)marineCamera();
+    if(k==='h'&&!e.repeat)marineAssist();
+    if(k!=='escape')e.preventDefault();
+    return;
+  }
   if(rally&&elOverlay.classList.contains('hide')){
     if(k==='c'&&!e.repeat)changeRaceCamera();
     if(k!=='escape')e.preventDefault();
@@ -62,6 +69,7 @@ cvs.addEventListener('pointermove',function(e){
   if(e.pointerId!==dragId)return;
   var dx=e.clientX-dx0, dy=e.clientY-dy0;
   dx0=e.clientX;dy0=e.clientY;
+  if(marine){seaOrbit=BelalMarina.turn(seaOrbit-dx*.008);return;}
   cam.yaw-=dx*0.0055;
   cam.pitch=clamp(cam.pitch+dy*0.004,-0.12,1.15);
 });
