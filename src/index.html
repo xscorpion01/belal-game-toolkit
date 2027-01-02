@@ -107,6 +107,14 @@ button.chip{min-height:44px;min-width:44px;justify-content:center}
   border:1px solid rgba(255,255,255,.2);background:rgba(10,14,28,.6);box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #map{width:104px;height:104px;display:block}
 #mapWrap{pointer-events:auto;touch-action:manipulation;cursor:pointer}
+/* the radar: a round, heading-up map. on a round map the stars sit higher, where it is wider */
+#mapWrap.radar,#mapWrap.radar #map{border-radius:50%}
+#mapWrap.radar{box-shadow:0 0 0 2px rgba(86,255,222,.35),0 6px 16px rgba(0,0,0,.35)}
+#mapWrap.radar #stars{left:15px;right:15px;bottom:9px;border-radius:9px;padding:0 1px 1px;font-size:13px}
+#mapWrap.radar #stars b{width:19%}
+#mapWrap.radar #stars.searching{left:11px;right:11px;font-size:11px}
+#mapWrap.radar #stars.searching b{width:13%}
+#mapWrap.radar #stars span{font-size:10px;margin-left:2px}
 #mapBtn{pointer-events:auto;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:900;
   background:rgba(120,60,220,.85);border:1px solid rgba(200,160,255,.6);color:#fff}
 #wpChip{position:absolute;top:calc(108px + env(safe-area-inset-top));inset-inline-start:12px;
