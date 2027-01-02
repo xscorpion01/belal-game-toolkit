@@ -100,6 +100,48 @@ function buildClothesRoom(o){
   addBox(o.x+2.0,0.45,o.z+7.0,0.12,0.90,0.12,0.55,0.56,0.60,0.30);
   addBox(o.x+2.0,1.42,o.z+7.0,0.60,0.94,0.34,0.62,0.36,0.42,0.20);
   addBox(o.x+2.0,1.98,o.z+7.0,0.24,0.24,0.24,0.86,0.76,0.66,0.30);
+  /* the middle of the shop. the rails are all at the back and the counter is off to one side, so
+     walking in he faced an empty floor between the door and the clothes. a shop puts its offer
+     there: an island table of folded stacks, two mannequins dressed either side of it, and a
+     bench by the door for whoever is waiting. nothing existing was moved to make room. */
+  var ix=o.x, iz=o.z+1.2;
+  addBox(ix,0.06,iz,6.2,0.12,2.6,0.34,0.30,0.26,0.10);              /* plinth shadow line */
+  addBox(ix,0.46,iz,6.0,0.84,2.4,0.66,0.60,0.54,0.16);              /* island body */
+  addBox(ix,0.92,iz,6.2,0.10,2.6,0.86,0.82,0.76,0.40);              /* island top */
+  for(var si=0;si<3;si++){
+    var sc=pick(CARCOL);
+    addBox(ix-2.0+si*2.0,1.00,iz-0.5,1.5,0.10,1.1,sc[0],sc[1],sc[2],0.15);
+    var sc2=pick(CARCOL);
+    addBox(ix-2.0+si*2.0,1.12,iz-0.5,1.4,0.10,1.0,sc2[0],sc2[1],sc2[2],0.15);
+    var sc3=pick(CARCOL);
+    addBox(ix-2.0+si*2.0,1.24,iz-0.5,1.3,0.10,0.9,sc3[0],sc3[1],sc3[2],0.15);
+    addBox(ix-2.0+si*2.0,1.02,iz+0.75,1.4,0.12,0.8,0.90,0.88,0.84,0.20);  /* price cards */
+  }
+  addCol(ix,iz,6.2,2.6);
+  addProp('shelf',ix,iz+1.9,3.4);
+  /* two dressed mannequins on plinths either side of the island */
+  for(var mn=-1;mn<=1;mn+=2){
+    var mx=ix+mn*4.4, mz=iz;
+    var mc=pick(CARCOL);
+    addBox(mx,0.12,mz,0.92,0.24,0.92,0.30,0.30,0.34,0.20);           /* plinth */
+    addBox(mx,0.60,mz,0.16,0.90,0.16,0.56,0.57,0.61,0.30);           /* stand */
+    addBox(mx,1.44,mz,0.62,0.98,0.34,mc[0],mc[1],mc[2],0.18);        /* torso */
+    addBox(mx,1.10,mz,0.54,0.42,0.30,mc[0]*0.62,mc[1]*0.62,mc[2]*0.62,0.14); /* skirt/trousers */
+    addBox(mx,2.08,mz,0.26,0.26,0.26,0.86,0.76,0.66,0.30);           /* head */
+    addBox(mx,1.62,mz,0.76,0.10,0.36,mc[0]*1.1,mc[1]*1.1,mc[2]*1.1,0.25); /* shoulders */
+    addCol(mx,mz,0.95,0.95);
+    addProp('shelf',mx,mz+1.1,2.6);
+  }
+  /* a bench by the door, and a board over the island saying what the shop sells */
+  addBox(o.x-5.6,0.24,o.z+6.2,2.4,0.20,0.7,0.52,0.40,0.30,0.20);
+  addBox(o.x-5.6,0.10,o.z+6.2,2.0,0.24,0.5,0.34,0.26,0.20,0.15);
+  addCol(o.x-5.6,o.z+6.2,2.4,0.7);
+  addProp('shelf',o.x-5.6,o.z+5.4,2.4);
+  addBox(ix,3.30,iz-1.4,5.2,0.90,0.10,1.10,1.02,0.86,0.45);          /* lit price board */
+  addBox(ix,3.30,iz-1.47,5.7,1.16,0.06,0.26,0.22,0.18,0.20);         /* dark frame around it */
+  /* hung from the ceiling: without the rods the board was a lit slab floating in the air */
+  addBox(ix-1.9,4.12,iz-1.42,0.06,0.78,0.06,0.30,0.30,0.34,0.30);
+  addBox(ix+1.9,4.12,iz-1.42,0.06,0.78,0.06,0.30,0.30,0.34,0.30);
 }
 /* ---------------- electronics: phones on tables, a wall of screens ---------------- */
 function buildElectronicsRoom(o){
@@ -1168,7 +1210,9 @@ function buildHouseUpper(o){
    the booth, the car being sprayed, and every colour the gun can do, on the wall. */
 function buildPaintRoom(o){
   var w=26,d=20,h=4.6;
-  roomShell(o,w,d,h,[0.26,0.27,0.30],[0.74,0.75,0.79],[0.86,0.87,0.90],TEXID.tiles);
+  /* the workshop floor is a working surface: dark enough to sit under the white booth and the
+     pale walls, so the room has a floor rather than a second wall lying down. */
+  roomShell(o,w,d,h,[0.15,0.16,0.18],[0.74,0.75,0.79],[0.86,0.87,0.90],TEXID.tiles);
   /* the booth: three walls and a roof, open towards the door, so walking in he sees the lit bay
      with a car in it instead of the outside of a wall */
   var bx=o.x-5.0, bz=o.z-3.2;
