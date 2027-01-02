@@ -1,6 +1,13 @@
 #!/usr/bin/env node
 /* Builds game/index.html from src/index.html and the ordered parts in src/main/.
 
+   RULE, learned the hard way: the parts are one script inside one closure, and the line that
+   closes it is the last part, src/main/099-end.js. A part numbered ABOVE that file loads outside
+   the closure: it still runs, the game still works, and whatever it tried to change silently does
+   nothing - a new part once loaded fine and the minimap it was meant to replace never changed.
+   If you add a part, number it below 099, or move the closing line down. Check it took effect in
+   the running game, not just that it is in the built file.
+
    Usage: node tools/build-game.mjs [--check]
    --check  build into memory and fail if game/index.html differs (CI / tests) */
 import fs from 'node:fs';
