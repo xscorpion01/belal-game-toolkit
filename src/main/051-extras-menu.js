@@ -7,7 +7,8 @@ mobileMenu=function(){
   var w=WX_NAMES[XTRA.weather];
   var radio=XTRA.radioOff?local('مقفول','Off'):STATIONS[XTRA.radio].fm;
   var extra='<button class="big blue" id="mRadio">'+local('الراديو','Radio')+' · <bdi>'+radio+'</bdi></button>'+
-    '<button class="big blue" id="mWeather">'+local('الجو','Weather')+' · '+local(w[0],w[1])+'</button>';
+    '<button class="big blue" id="mWeather">'+local('الجو','Weather')+' · '+local(w[0],w[1])+'</button>'+
+    '<div class="ovsub xtLine">🏮 '+local('الفوانيس','Lanterns')+' <bdi>'+lanternGot().length+'/'+lanternTotal()+'</bdi></div>';
   return _xtMobileMenu().replace(/<\/div>$/,extra+'</div>');
 };
 var _xtWireMenu=wireMenu;

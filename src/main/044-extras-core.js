@@ -7,7 +7,7 @@
    and a new one on G would be dropped on the next load. the weather lives here first; the radio
    and the lanterns move in when they are harvested. */
 var XTKEY='belalCity.extras';
-var XTRA={weather:'auto',radio:0,radioOff:false};
+var XTRA={weather:'auto',radio:0,radioOff:false,lanterns:{free:[],story:[]},gold:false};
 (function(){
   try{
     var d=JSON.parse(localStorage.getItem(XTKEY)||'null');
@@ -15,6 +15,10 @@ var XTRA={weather:'auto',radio:0,radioOff:false};
     if(['auto','clear','rain','sand'].indexOf(d.weather)>=0)XTRA.weather=d.weather;
     if(d.radio>=0&&d.radio<4)XTRA.radio=d.radio|0;
     XTRA.radioOff=!!d.radioOff;
+    if(d.lanterns){['free','story'].forEach(function(m){
+      if(Array.isArray(d.lanterns[m]))XTRA.lanterns[m]=d.lanterns[m].filter(function(n){return Number.isInteger(n)&&n>=0&&n<30;});
+    });}
+    XTRA.gold=!!d.gold;
   }catch(e){}
 })();
 function xtSave(){try{localStorage.setItem(XTKEY,JSON.stringify(XTRA));}catch(e){}}
