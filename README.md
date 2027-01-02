@@ -2,7 +2,7 @@
 
 [**نزّل اللعبة الكاملة لأندرويد (APK، ٦٫٧ MiB)**](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/BelalGame-v117-marina.apk) · [كود المارينا على GitHub](https://github.com/xscorpion01/belal-game-toolkit/tree/marina/v117) · [بصمات الملفات](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/SHA256SUMS)
 
-[الويب والمصدر ZIP](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/BelalGame-v117-marina-web.zip) · [١٨ موديل GLB والعارض ZIP](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/Corniche-Models-v117-marina.zip) · [فيديو اللعب MP4](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/BelalGame-v117-marina.mp4)
+[الويب والمصدر ZIP](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/BelalGame-v117-marina-web.zip) · [١٨ موديل GLB والعارض ZIP](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/Corniche-Models-v117-marina.zip) · [معرض الموبايل من غير نت ZIP](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/Corniche-3D-v117-marina.zip) · [فيديو اللعب MP4](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/BelalGame-v117-marina.mp4)
 
 **لو معاك نسخة v106 أو مش متأكد من النسخة اللي عندك، نزّل أول ملف وسيب التطبيق القديم على جهازك.** افتح **شوارع بلال مارينا** من أيقونة المركب. دوس **المارينا** لبدء الإنقاذ على طول، أو **جولة حرة** عشان تدخل المدينة. القصة والسباق والبحر شغّالين من غير إنترنت.
 
@@ -108,6 +108,8 @@ node tools/build-game.mjs --check
 ```
 
 ## الموديلات والمصدر
+
+[معرض الموبايل من غير نت ZIP](https://raw.githubusercontent.com/xscorpion01/belal-game-toolkit/refs/heads/downloads/v117-marina/Corniche-3D-v117-marina.zip) فيه ملف واحد. فكّ الضغط وافتح `Corniche-3D-v117-marina.html` بمتصفح بيدعم JavaScript. اختار من **المارينا** أو **المركبات** أو **المعالم**. اسحب للتدوير، كبّر بإصبعين، واضغط علامة المعلومات عشان تعرف الأبعاد وعدد المثلثات. زر **تنزيل GLB** بيحفظ الموديل المختار لوحده. لو الجهاز مفيهوش WebGL، الصور الثابتة والتنزيل شغّالين برضه.
 
 ملف الموديلات المنفصل فيه عارض باللمس وكود التوليد. فكّ الضغط وشغّل `python3 -m http.server 3000` من المجلد اللي فيه `assets`. افتح [العارض](http://localhost:3000/assets/models/corniche/) ولفّ الموديل بإصبعك. تقدر تستورد ملفات GLB مباشرة في Blender.
 
