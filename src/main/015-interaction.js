@@ -2,7 +2,10 @@
 var near=null, nearHint='';
 /* the gym is a shop interior with its own room: the room is chosen by the shop's key, so that
    is what says he is in the gym, not the kind of building he walked into */
+function inClothes(){return !!(INDOOR&&INDOOR.kind==='shop'&&INDOOR.src&&INDOOR.src.key==='clothes');}
+function inRest(){return !!(INDOOR&&INDOOR.kind==='shop'&&INDOOR.src&&INDOOR.src.key==='restaurant');}
 function inGym(){return !!(INDOOR&&INDOOR.kind==='shop'&&INDOOR.src&&INDOOR.src.key==='gym');}
+function inPaint(){return !!(INDOOR&&INDOOR.kind==='shop'&&INDOOR.src&&INDOOR.src.key==='paint');}
 function findNear(){
   var best=null,bd=1e9;
   if(INDOOR){
@@ -101,6 +104,52 @@ function doRepair(){
   toast(t('repaired')+' · -$'+price);
   return true;
 }
+/* ---- الدوكو: خدمة موجودة في حي واحد بس ----
+   the workshop fixes what is broken; this changes how the car looks, which is the thing he asks
+   for the moment he has a car he likes. one spray per press, and the colour always moves to the
+   next one in the catalogue, so two presses never leave the car looking the same. */
+var PAINT_PRICE=150;
+var PAINTS=[
+  {c:[0.88,0.16,0.14],n:'أحمر',e:'Red'},
+  {c:[0.10,0.30,0.82],n:'أزرق',e:'Blue'},
+  {c:[0.94,0.94,0.96],n:'أبيض',e:'White'},
+  {c:[0.13,0.14,0.17],n:'أسود',e:'Black'},
+  {c:[0.98,0.76,0.10],n:'دهبي',e:'Gold'},
+  {c:[0.14,0.62,0.34],n:'أخضر',e:'Green'},
+  {c:[0.62,0.22,0.72],n:'بنفسجي',e:'Purple'},
+  {c:[0.95,0.42,0.12],n:'برتقالي',e:'Orange'}
+];
+function atPaint(){
+  if(typeof shops==='undefined')return null;
+  for(var i=0;i<shops.length;i++){
+    var s=shops[i];
+    if(s.key!=='paint')continue;
+    if(Math.hypot(s.x-P.x,s.z-P.z)<7.5)return s;
+  }
+  return null;
+}
+/* which catalogue colour the car is wearing now, or -1 if it is wearing anything else */
+function paintAt(c){
+  if(!c||!c.col)return -1;
+  for(var i=0;i<PAINTS.length;i++){
+    var p=PAINTS[i].c;
+    if(Math.abs(p[0]-c.col[0])<0.03&&Math.abs(p[1]-c.col[1])<0.03&&Math.abs(p[2]-c.col[2])<0.03)return i;
+  }
+  return -1;
+}
+function doPaint(){
+  if(!P.car){toast(t('paintFoot'));return true;}
+  if(G.money<PAINT_PRICE){toast(t('paintNo')+' · $'+PAINT_PRICE);return true;}
+  var c=P.car, i=(paintAt(c)+1)%PAINTS.length;
+  G.money-=PAINT_PRICE;updMoney();
+  c.col=PAINTS[i].c.slice();
+  /* a stolen taxi draws from its own fixed livery, not from c.col: the spray takes the livery
+     off, otherwise the money leaves his pocket and the car does not change colour */
+  if(c.variant==='taxi')c.variant=null;
+  save();
+  toast(t('paintDone')+' · '+local(PAINTS[i].n,PAINTS[i].e));
+  return true;
+}
 function hintFor(n){
   /* on a delivery at its shop the action is the hand-in, and the shelf is not offered at all */
   if(deliveryHere())return t('handIn');
@@ -113,9 +162,20 @@ function hintFor(n){
     var wd=P.car.dmg||0;
     return wd<0.02?t('carFine'):(t('repair')+' · $'+repairPrice(wd));
   }
+  /* الدوكو: نفس شكل الورشة، لأنه بيبقى سايق وقت ما يحتاجه. موجود في حي واحد بس */
+  if(atPaint()&&!INDOOR){
+    if(P.car)return t('paintSpray')+' · $'+PAINT_PRICE;
+    /* on foot: at the door the plain enter prompt wins, so he can see he may walk in. only
+       further out does it say the spraying needs the car */
+    var pn=findNear();
+    if(!pn||pn.type!=='shop')return t('paintFoot');
+  }
   /* the gym is the one room whose equipment is the point: standing anywhere in it offers
      the workout, and the door still wins when he is on it */
   if(inGym()&&(!n||n.type!=='exit'))return t('gymTrain');
+  if(inRest()&&(!n||n.type!=='exit'))return t('restMeal');
+  if(inClothes()&&(!n||n.type!=='exit'))return t('dressTry');
+  if(inPaint()&&(!n||n.type!=='exit'))return t('paintFoot');
   if(!n)return '';
   if(n.type==='exit')return INDOOR?t('exitHint'):t('exit');
   if(n.type==='car')return n.car.pt?(ptName(n.car.pt)+' · '+t('ride')):t('ride');
@@ -143,10 +203,11 @@ function interact(){
   if(typeof drvPickup==='function'&&drvPickup())return;
   if(typeof drvDrop==='function'&&drvDrop())return;
   if(!INDOOR&&atWorkshop()&&P.car&&doRepair())return;
+  if(!INDOOR&&atPaint()&&P.car&&doPaint())return;
   var n=findNear();
   if(INDOOR&&(!n||n.type==='exit')){
     if(nearRoomExit(7.0)){exitInterior();return;}
-    if(!n){if(inGym()){doWorkout();return;}return;}
+    if(!n){if(inGym()){doWorkout();return;}if(inRest()){doMeal();return;}if(inClothes()){doDress();return;}if(inPaint()){doPaint();return;}return;}
   }
   if(!n)return;
   if(INDOOR){

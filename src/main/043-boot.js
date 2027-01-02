@@ -133,6 +133,7 @@ function finishLaunch(loopRunning){
   load();
   /* the save says what he left wrecked; the cars exist by now, so put them back */
   if(typeof restoreWrecks==='function')restoreWrecks();
+  if(typeof applyShirt==='function')applyShirt();
   if(freeMode){
     spawnCoupe();
     if(shiftResume){resumeFare(shiftResume);shiftResume=null;}
@@ -998,10 +999,26 @@ window.GTA={
   shadowCut:function(on){SHADOW_CUT=on?1:0;return SHADOW_CUT;},
   lampList:function(){var a=lamps.map(function(l){return {x:l.x,z:l.z,d:+Math.hypot(l.x-P.x,l.z-P.z).toFixed(1)};});a.sort(function(p,q){return p.d-q.d;});return a.slice(0,6);},
   carList:function(){return cars.map(function(c,i){return {i:i,v:c.variant,x:c.x,z:c.z,yaw:c.yaw,kind:c.kind};});},
+  wsNow:function(){var w=atWorkshop();return {at:!!w,key:w?w.key:'',inCar:!!P.car,indoor:!!INDOOR,x:Math.round(P.x),z:Math.round(P.z),shop:w?{x:Math.round(w.x),z:Math.round(w.z)}:null};},
   nearNow:function(){var n=findNear();return n?{type:n.type,key:(n.shop&&n.shop.key)||(n.car&&n.car.kind)||'',d:n.d||0}:null;},
   hintNow:function(){return hintFor(findNear());},
   gotoShop:function(k){for(var i=0;i<shops.length;i++){if(shops[i].key===k){GTA.teleport(shops[i].x+1.5,shops[i].z+1.5);return {x:Math.round(shops[i].x),z:Math.round(shops[i].z)};}}return null;},
   hp:function(){return Math.round(HP.v);},
+  heatTo:function(n){WANT.heat=Math.max(0,Math.min(10,n));if(WANT.heat>0)startPursuit();updStars();return {heat:WANT.heat,stars:WANT.stars};},
+  misMult:function(v){MIS.distPay=!!v;return MIS.distPay;},
+  placesNow:function(k){if(k){PL.k=k;plBuild();if(typeof plOpen==='function')plOpen();}var rows=plRows();return {k:PL.k,n:rows.length,first:rows[0]?{n:rows[0].n,x:Math.round(rows[0].x),z:Math.round(rows[0].z)}:null};},
+  lastPay:function(){return MIS.lastPay||null;},
+  misGap:function(){var t=MIS.to||MIS.from;var c=cityPos();return t?{gap:+misDist(t.x,t.z).toFixed(2),px:Math.round(c.x),pz:Math.round(c.z),to:{x:Math.round(t.x),z:Math.round(t.z)},step:MIS.step,on:MIS.on,di:(MIS.to?distAt(MIS.to.x,MIS.to.z):-1),mult:(MIS.to&&distAt(MIS.to.x,MIS.to.z)>=0?DIST[distAt(MIS.to.x,MIS.to.z)].pay:1),distPay:!!MIS.distPay}:null;},
+  distNow:function(){var p=GTA.pos();var i=distAt(p.x,p.z);return {i:i,name:i>=0?DIST[i].n:'',pay:i>=0?DIST[i].pay:1};},
+  jobsTo:function(n){G.jobs=Math.max(0,n|0);return G.jobs;},
+  jobsNow:function(){return {jobs:G.jobs||0};},
+  dressNow:function(){doDress();return {shirt:G.shirt,money:G.money};},
+  paintShop:function(){for(var i=0;i<shops.length;i++)if(shops[i].key==='paint')return {x:shops[i].x,z:shops[i].z,nx:shops[i].nx,nz:shops[i].nz};return null;},
+  paintShops:function(){var a=[];for(var i=0;i<shops.length;i++)if(shops[i].key==='paint')a.push({x:Math.round(shops[i].x),z:Math.round(shops[i].z)});return a;},
+  paintNow:function(){doPaint();return {money:G.money,col:P.car?(P.car.col||null):null,at:!!atPaint(),inside:inPaint()};},
+  paintCol:function(){return {col:P.car?(P.car.col||null):null,i:P.car?paintAt(P.car):-1,money:G.money,paints:PAINTS.length};},
+  shirtNow:function(){return {i:G.shirt,n:SHIRTS[G.shirt].n,tee:HERO.tee.slice()};},
+  mealNow:function(){doMeal();return {money:G.money,heat:WANT.heat,stars:WANT.stars};},
   workoutNow:function(){doWorkout();return FIT.t;},
   fitNow:function(){return {on:!!FIT.on,left:Math.max(0,Math.round(FIT.until-GAME_SEC)),work:Math.round(FIT.t*10)/10};},
   ageHot:function(sec){var n=0;for(var i=0;i<WANT.hot.length;i++){WANT.hot[i].t-=sec;n++;}return n;},

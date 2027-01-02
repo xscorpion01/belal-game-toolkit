@@ -645,6 +645,21 @@ var HERO_DRAW=1;
    Local frame: +z forward, +y up, feet on y0.  Every limb is a chain of segments that
    rotate about its joint, and the whole figure is yawed by L.ry at draw time.
    ========================================================================================== */
+/* the shirt he is wearing. the clothes shop is the only thing that changes it, and it rides in
+   the save, so the colour he picked is the colour he comes back in. */
+var SHIRTS=[
+  {n:'أسود',tee:[0.09,0.09,0.11],teeD:[0.055,0.055,0.07],teeL:[0.155,0.155,0.185]},
+  {n:'أبيض',tee:[0.90,0.90,0.92],teeD:[0.74,0.74,0.77],teeL:[0.98,0.98,1.0]},
+  {n:'أحمر',tee:[0.72,0.13,0.14],teeD:[0.52,0.08,0.09],teeL:[0.88,0.22,0.22]},
+  {n:'أزرق',tee:[0.16,0.34,0.72],teeD:[0.10,0.24,0.54],teeL:[0.24,0.46,0.86]},
+  {n:'أخضر',tee:[0.15,0.55,0.32],teeD:[0.09,0.40,0.22],teeL:[0.22,0.68,0.42]},
+  {n:'أصفر',tee:[0.86,0.72,0.16],teeD:[0.66,0.54,0.10],teeL:[0.95,0.84,0.30]}
+];
+function applyShirt(){
+  var i=(typeof G!=='undefined'&&G&&typeof G.shirt==='number')?G.shirt:0;
+  var p=SHIRTS[((i%SHIRTS.length)+SHIRTS.length)%SHIRTS.length];
+  HERO.tee=p.tee.slice();HERO.teeD=p.teeD.slice();HERO.teeL=p.teeL.slice();
+}
 var HERO={
   y0:0, ry:0, x:0, z:0,
   hip:0.92, knee:0.46, ankle:0.11,

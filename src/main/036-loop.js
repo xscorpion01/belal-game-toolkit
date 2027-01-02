@@ -59,6 +59,7 @@ function frame(now){
   updateTransport(dt);
   updatePeds(dt);
   updateFit(dt);
+  updateDistrict();
   if(typeof updateMission==='function')updateMission(dt);
   if(typeof updateKids==='function')updateKids(dt);
   hpTick(dt);

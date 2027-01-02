@@ -37,7 +37,7 @@ STR.en.misClose='Close the gap';
 STR.ar.misGotAway='العربية هربت';
 STR.en.misGotAway='It got away';
 
-var MIS={on:false,step:0,kind:'car',title:'',t:0,limit:0,car:null,target:null,from:null,to:null,pay:350,cool:0,offers:0,force:null,tight:70};
+var MIS={distPay:true,on:false,step:0,kind:'car',title:'',t:0,limit:0,car:null,target:null,from:null,to:null,pay:350,cool:0,offers:0,force:null,tight:70};
 function misDist(x,z){var p=(typeof cityPos==='function')?cityPos():{x:P.x,z:P.z};return Math.hypot(p.x-x,p.z-z);}
 function misPickCar(){
   var cand=[],sh=(typeof shops!=='undefined')?shops:[];
@@ -138,8 +138,19 @@ function misEnd(ok,why){
      and a job that ends without the chip clearing leaves him holding a task he cannot finish */
   MIS.cool=ok?18:10;
   if(ok){
-    G.money+=MIS.pay;updMoney();save();
-    toast(t('misDone')+' · '+t('misPay')+MIS.pay);
+    /* the more he works, the better the jobs pay: a small bonus every five, capped, so the loop
+       has a direction instead of paying the same forever */
+    G.jobs=(G.jobs||0)+1;
+    var bonus=Math.min(150,25*Math.floor(G.jobs/5));
+    var paid=MIS.pay+bonus;
+    if(MIS.distPay){
+      var di=(MIS.to?distAt(MIS.to.x,MIS.to.z):-1);
+      var mult=(di>=0)?DIST[di].pay:1;
+      paid=Math.round(MIS.pay*mult)+bonus;
+    }
+    MIS.lastPay={base:MIS.pay,bonus:bonus,mult:(MIS.distPay?(MIS.to&&distAt(MIS.to.x,MIS.to.z)>=0?DIST[distAt(MIS.to.x,MIS.to.z)].pay:1):1),distPay:!!MIS.distPay,paid:paid};
+    G.money+=paid;updMoney();save();
+    toast(t('misDone')+' · '+t('misPay')+paid+(bonus?' · '+G.jobs:''));
   }else{
     toast(why||t('misTimeUp'));
   }
@@ -235,4 +246,32 @@ function misMarker(){
   DYN.box(x,y+0.22,z,1.8,0.44,1.8,0,0.22,0.55,0.95,0.25);
   /* the bag itself, so there is something to pick up and not just a light on the pavement */
   if(MIS.kind==='pickup'&&MIS.step===1)DYN.box(x,y+0.26,z,0.46,0.52,0.30,tt*0.7,0.52,0.34,0.16,0.95);
+}
+
+/* ---------------- districts ----------------
+   four quarters with names and a reason to cross between them: the south pays best because it is
+   the far side of the map, the east pays least because it is on top of everything. the modifier
+   is applied to the job's own pay and the loyalty bonus is added after it, so the two never
+   multiply each other. */
+var DIST=[
+  {n:'الحي الشمالي',e:'North district',x0:-9999,x1:9999,z0:-9999,z1:-150,pay:1.00},
+  {n:'الحي الجنوبي',e:'South district',x0:-9999,x1:9999,z0:150,z1:9999,pay:1.15},
+  {n:'الحي الشرقي',e:'East district',x0:150,x1:9999,z0:-150,z1:150,pay:0.95},
+  {n:'الحي الغربي',e:'West district',x0:-9999,x1:-150,z0:-150,z1:150,pay:1.10},
+  {n:'وسط البلد',e:'Downtown',x0:-150,x1:150,z0:-150,z1:150,pay:1.05}
+];
+var DIST_NOW=-1;
+function distAt(x,z){
+  for(var i=0;i<DIST.length;i++){
+    var d=DIST[i];
+    if(x>=d.x0&&x<=d.x1&&z>=d.z0&&z<=d.z1)return i;
+  }
+  return -1;
+}
+function updateDistrict(){
+  var p=(typeof cityPos==='function')?cityPos():{x:P.x,z:P.z};
+  var i=distAt(p.x,p.z);
+  if(i===DIST_NOW)return;
+  DIST_NOW=i;
+  if(i>=0&&typeof started!=='undefined'&&started)toast(local(DIST[i].n,DIST[i].e));
 }

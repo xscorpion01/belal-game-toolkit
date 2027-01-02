@@ -179,6 +179,10 @@ html[dir=rtl] #lastDawn{left:11px;right:auto}
    the only thing it can briefly share that band with, and the arrow is on screen for minutes
    while a toast is on screen for a second and a half. */
 #toast{top:calc(62px + env(safe-area-inset-top));max-width:50vw;width:max-content}
+/* the navigate chip owns the row at 52-90 on a phone: a toast on the same rows is a blue pill
+   with its text cut off by the purple chip, which is exactly how it looked in a frame. when the
+   chip is up the toast drops below it. */
+body:has(#navArrow:not(.hide)) #toast{top:calc(98px + env(safe-area-inset-top))}
 #hud:has(#task:not(.hide)) #prayer{display:none}
 .atWheel #task{max-width:35vw}
 #task{max-width:31vw}
