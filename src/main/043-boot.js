@@ -29,6 +29,7 @@ function* worldSteps(){
   buildRooms();
   yield [1,0];
   for(var part of buildCity())yield [1,part];
+  if(typeof buildDistrictProps==='function')buildDistrictProps();
   yield [2,0];
   for(var part of buildDesert())yield [2,part*.91];
   if(freeMode)BelalCoast.build(STATIC,BelalModels,addBox,addCol,TEXID);
