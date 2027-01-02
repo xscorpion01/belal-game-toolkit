@@ -1043,9 +1043,12 @@ var TEX=gl.createTexture();
       x.beginPath();x.moveTo(c[0],c[1]+i);x.lineTo(c[0]+TS,c[1]+i);x.stroke();}})();
   speck(2,420,['#c8c5bd','#aeaba3','#d5d2ca','#a8a59d'],1,2);
   /* 3 grass */
-  fill(3,'#5f8a4a');
-  speck(3,2600,['#6c9752','#7faa63','#527a3e','#88b46c','#4a7038'],1,3);
-  speck(3,420,['#3f5f30','#93bf78'],2,4);
+  /* grass: it was a bright spring green (95,138,74) and a desert city does not have one.
+     the green channel came down and the red and blue came up, so it reads as a dry lawn that
+     has been watered a bit rather than as a texture someone dropped in. */
+  fill(3,'#6e7f57');
+  speck(3,2600,['#79885c','#849463','#5f6f4b','#8f9d6e','#55644a'],1,3);
+  speck(3,420,['#4d5a3d','#98a377'],2,4);
   /* 4 sand */
   fill(4,'#f2e4bb');speck(4,900,['#dcc99a','#efe2ba','#d3bf90'],1,3);
   /* 5 brick */
