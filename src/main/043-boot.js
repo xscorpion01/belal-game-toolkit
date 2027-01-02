@@ -969,6 +969,9 @@ window.GTA={
   cityMemory:function(){return {commands:STATIC.count,commandBytes:STATIC.bytes,
     scratchBytes:STATIC.batchSize*4,vertexBytes:STATIC.n*4};},
   posNow:function(){return {x:+P.x.toFixed(1),z:+P.z.toFixed(1),car:!!(P.car)};},
+  /* the height the car actually drives on, sampled anywhere: the ramp's drawn surface and its
+     driving surface are checked against each other with this. */
+  deckY:function(x,z){return deckY(x,z);},
   worldStats:function(){return {verts:Math.round(STATIC.n/STRIDE),capVerts:Math.round(STATIC.n/STRIDE),
     cols:colliders.length,shops:shops.length,houses:houses.length,jobs:jobs.length,peds:peds.length,cars:cars.length,
     lbls:lbls.length,span:SPAN,sp:SP,blocks:GRID*GRID,staticMB:+(STATIC.n*4/1048576).toFixed(2)};},

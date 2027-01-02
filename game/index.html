@@ -2679,15 +2679,17 @@ function* buildCity(){
     deckFlat(-R,0, RWd, len);
     /* two ramps up onto the ring, south side, one each way */
     function ramp(cx,z0,z1,dir){
-      /* 30 steps of 0.25 m each read as a staircase from the road; 60 halves the rise so the ramp
-         reads as a slope. the deck height the physics uses is unchanged. */
+      /* ONE tilted slab, not a stack of steps. the steps were 60 boxes each 13 cm above the last,
+         so from the road the ramp read as a staircase even though the car drove a smooth slope
+         underneath - what he saw and what he drove were two different surfaces. a box pitched
+         about x has a genuinely sloped top face, so now they are the same surface, and it costs
+         60 boxes less. the deck height the physics uses is unchanged. */
       var steps=60, span=(z1-z0)/steps;
-      for(var i=0;i<steps;i++){
-        var zz=z0+span*(i+0.5);
-        var yy=0.2+(RY-0.2)*((i+0.5)/steps);
-        if(dir<0)yy=0.2+(RY-0.2)*(1-(i+0.5)/steps);
-        addBox(cx,yy-0.35,zz,RWd,0.7,Math.abs(span)+0.4,0.60,0.61,0.63,0.20,0,TEXID.asphalt);
-      }
+      var yLo=0.2, yHi=RY, L=Math.abs(z1-z0);
+      var aSlope=Math.atan2(yHi-yLo,L);
+      var rx=(dir>0?-aSlope:aSlope);
+      var yMid=(yLo+yHi)*0.5, zMid=(z0+z1)*0.5;
+      STATIC.box(cx,yMid-0.35,zMid,RWd,0.7,L,0,0.60,0.61,0.63,0.20,rx,TEXID.asphalt);
       var lo=Math.min(z0,z1), hi=Math.max(z0,z1);
       DECKS.push({x0:cx-hw,x1:cx+hw,z0:lo,z1:hi,y0:0.2,y1:RY,ramp:dir<0?'-z':'+z'});
       /* rails along the ramp */
@@ -2699,11 +2701,14 @@ function* buildCity(){
         /* a guardrail, not a slab: two galvanised beams on posts, with the post showing between
            them. the old rail was one 1.1 m solid wall of box per step, which read as a concrete
            block from the road. the footprint is the same, so nothing that leans on it changes. */
-        var run=Math.abs(span)+0.3;
-        addBox(cx-hw+0.34,yy2+0.80,zz2,0.13,0.26,run,0.80,0.82,0.85,0.40);
-        addBox(cx+hw-0.34,yy2+0.80,zz2,0.13,0.26,run,0.80,0.82,0.85,0.40);
-        addBox(cx-hw+0.34,yy2+0.44,zz2,0.11,0.20,run,0.74,0.76,0.79,0.35);
-        addBox(cx+hw-0.34,yy2+0.44,zz2,0.11,0.20,run,0.74,0.76,0.79,0.35);
+        /* the beams are two long pitched boxes per side, so the rail follows the slope as one
+           straight line instead of stepping with it. the posts below still follow the height. */
+        if(k===0){
+          for(var sd=-1;sd<=1;sd+=2){
+            STATIC.box(cx+sd*(hw-0.34),yMid+0.80,zMid,0.13,0.26,L,0,0.80,0.82,0.85,0.40,rx);
+            STATIC.box(cx+sd*(hw-0.34),yMid+0.44,zMid,0.11,0.20,L,0,0.74,0.76,0.79,0.35,rx);
+          }
+        }
         if((k%2)===0){
           addBox(cx-hw+0.34,yy2+0.47,zz2,0.17,0.94,0.17,0.56,0.58,0.61,0.20);
           addBox(cx+hw-0.34,yy2+0.47,zz2,0.17,0.94,0.17,0.56,0.58,0.61,0.20);
@@ -18178,6 +18183,9 @@ window.GTA={
   cityMemory:function(){return {commands:STATIC.count,commandBytes:STATIC.bytes,
     scratchBytes:STATIC.batchSize*4,vertexBytes:STATIC.n*4};},
   posNow:function(){return {x:+P.x.toFixed(1),z:+P.z.toFixed(1),car:!!(P.car)};},
+  /* the height the car actually drives on, sampled anywhere: the ramp's drawn surface and its
+     driving surface are checked against each other with this. */
+  deckY:function(x,z){return deckY(x,z);},
   worldStats:function(){return {verts:Math.round(STATIC.n/STRIDE),capVerts:Math.round(STATIC.n/STRIDE),
     cols:colliders.length,shops:shops.length,houses:houses.length,jobs:jobs.length,peds:peds.length,cars:cars.length,
     lbls:lbls.length,span:SPAN,sp:SP,blocks:GRID*GRID,staticMB:+(STATIC.n*4/1048576).toFixed(2)};},
