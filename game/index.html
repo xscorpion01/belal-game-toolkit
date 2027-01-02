@@ -516,6 +516,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 </script>
 <link rel="stylesheet" href="mobile.css">
 <link rel="stylesheet" href="rally.css">
+<link rel="stylesheet" href="marina.css">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -585,12 +586,14 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
     <button id="btnPlay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.5Q5 1 7.5 2.5l13 8q2 1.5 0 3l-13 8Q5 23 5 20.5z"/></svg><span id="storyPlay">ابدأ القصة</span></button>
     <button id="roam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M3 17v-5l3-7h12l3 7v5H3zm1-7h16M5 17v2m14-2v2M6 13.5h2m8 0h2"/></svg><span id="roamText">جولة حرة</span></button>
     <button id="rallyBtn"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 22V3Q9 1 13 4T21 4V15Q17 17 13 14T4 14"/><path stroke="none" fill="currentColor" d="M5 4h4v4H5zM9 8h4v5H9zM13 5h4v5h-4zM17 10h4v5h-4z"/></svg><span id="rallyText">رالي الأهرامات</span></button>
+    <button id="marinaBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 17 2 11l10-3 10 3-3 6M6 10V5h12v5m-8-5V2h4v3m-2 4v7M2 20q2 2 5 0t5 0 5 0 5 0"/></svg><span id="marinaText">المارينا</span></button>
     <div id="options">
       <button id="quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="6" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg><span id="qualityText">متوازن</span></button>
       <button id="btnLang2">English</button>
     </div>
   </div>
-  <div class="tiny" id="startVer">v113</div>
+  <button id="transferBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4m4 12H4l4 4"/></svg><span id="transferText">نقل الحفظ</span></button>
+  <div class="tiny" id="startVer">v117-marina</div>
 </div>
 <div id="driveMeter" class="hide"><b>0</b><span>KM/H</span><i><em></em></i></div>
 <button id="rideAction" class="hide"></button>
@@ -602,6 +605,35 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
   </div>
   <div id="gChoices"><h2 id="gTitle"></h2><div id="gTypes"><button id="gCoupe"></button><button id="gTruck"></button><button id="gGT"></button></div>
     <div id="gPaint"></div><button id="gApply"></button>
+  </div>
+</section>
+<section id="seaHud" class="hide" dir="ltr">
+  <div id="seaChart">
+    <canvas id="seaRadar" width="240" height="240" aria-hidden="true"></canvas>
+    <div id="seaRank" class="hide"><span></span><strong></strong></div>
+  </div>
+  <div id="seaNav">
+    <div id="seaPointer"><svg viewBox="0 0 34 34" fill="currentColor" aria-hidden="true"><path d="M17 2 30 30l-13-6-13 6Z"/></svg></div>
+    <div id="seaData">
+      <div><b id="seaDistance"></b><time id="seaTime"></time></div>
+      <div><span id="seaObjective" dir="auto"></span><b id="seaProgress"></b></div>
+      <div id="seaLine"><i></i></div>
+    </div>
+  </div>
+  <div id="seaTools">
+    <button id="seaCamera"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+    <button id="seaPause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+  </div>
+  <button id="seaHelp" aria-pressed="false"><i></i><span></span></button>
+  <div id="seaMessage" class="hide" dir="auto" role="status"></div>
+  <div class="boatKeys" id="seaSteer">
+    <button id="seaLeft"><svg viewBox="0 0 28 28"><path d="m18 5-9 9 9 9"/></svg></button>
+    <button id="seaRight"><svg viewBox="0 0 28 28"><path d="m10 5 9 9-9 9"/></svg></button>
+  </div>
+  <div id="seaMeter"><strong id="seaSpeed">0</strong><small>KM/H</small><div><i></i></div></div>
+  <div class="boatKeys" id="seaThrottle">
+    <button id="seaStop"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.8"/><path d="M12 8v13M8 11h8M3 14q2 7 9 7t9-7M3 14l4 1m14-1-4 1"/></svg><span></span></button>
+    <button id="seaGas"><svg viewBox="0 0 24 24"><path d="m4 19 8-7 8 7M4 11l8-7 8 7"/></svg><span></span></button>
   </div>
 </section>
 <section id="rallyHud" class="hide" dir="ltr">
@@ -656,6 +688,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 </div>
 <div id="drvR" class="hide">
   <div id="drvRow">
+    <button id="drvMarina" class="dbtn">المارينا</button>
     <button id="drvDrift" class="dbtn"><span id="driftTxt">دريفت</span></button>
     <button id="drvNitro" class="dbtn nitro"><span id="nitroTxt">السرعة القصوى</span></button>
     <button id="drvExit" class="dbtn exit"><span id="drvExitTxt">خروج</span></button>
@@ -710,6 +743,10 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 <script src="terrain.js"></script>
 <script src="mesh.js"></script>
 <script src="models.js"></script>
+<script src="fleet.js"></script>
+<script src="marina.js"></script>
+<script src="marina-view.js"></script>
+<script src="marina-ui.js"></script>
 <script src="city-geometry.js"></script>
 <script src="corniche.js"></script>
 <script src="shift.js"></script>
@@ -717,6 +754,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 <script src="last-ride.js"></script>
 <script src="rally.js"></script>
 <script src="trial.js"></script>
+<script src="transfer.js"></script>
 <script src="coast-road.js"></script>
 <script src="rally-view.js"></script>
 <script src="rally-ui.js"></script>
@@ -5643,7 +5681,7 @@ var BUILD=359;
 /* the number the PLAYER sees. it has to be the number the package is built with, not my build
    counter: he was reading «نسخة ١٩٠» off a v94 install. set this to the release string each
    time the packager names one. */
-var APPVER='v117';
+var APPVER='v117-marina';
 
 /* --- map / stick strings (assigned after the STR literal) --- */
 STR.ar.dressTry='غيّر التيشيرت · تفاعل';STR.ar.dressDone='لبست تيشيرت جديد';STR.ar.dressNo='معاكش فلوس كفاية';
@@ -5695,7 +5733,6 @@ var CATALOG={
  workshop:[['oil',120],['tyre',450],['spanner',200],['wash',80]],
  bookshop:[['notebook',40],['pen',15],['novel',90],['atlas',150]]
 };
-
 /* ============================ state ============================ */
 var START_MONEY=7000;
 var G={money:START_MONEY,shirt:0,jobs:0,gift7000:1,items:{},house:null,apts:{},job:null,saveT:0,prayed:0,praySlots:{},adhan:{},invStick:false,
@@ -5723,7 +5760,8 @@ function savePayload(){
     finale:freeMode?undefined:lastRide?lastRide.snapshot(P.car):lastSave,
     rally:freeMode?rallyTable:undefined,barq:freeMode?selectedCar==='barq':undefined,
     vehicle:freeMode?selectedCar:undefined,
-    shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD,
+    marina:freeMode?harborRecords:undefined,
+    shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:marine?landTime:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD,
     wrecks:WRECKS.length?WRECKS.slice(-10):undefined,shirt:G.shirt||0,jobs:G.jobs||0};
 }
 function saveSettings(){
@@ -5741,12 +5779,17 @@ function loadSettings(){
   return got;
 }
 function save(){
-  // A quick race opens before the city exists. Merge only race results
-  // into the original slot so quests, active rides and other fields survive.
+  if(marine)BelalMarina.checkpoint(harborRecords,marine);
+  // Quick starts do not build the city. Only merge changes made here.
+  // Keep the original position, active fare, clock, garage and other modes.
   if(!built){
-    if(quickSlot&&freeMode&&rally&&rally.claimed&&!rally.solo){
-      quickSlot.rally=rallyTable;quickSlot.barq=selectedCar==='barq';quickSlot.money=G.money;
-      quickSlot.vehicle=selectedCar;
+    if(quickSlot&&freeMode&&(marine||(rally&&rally.claimed&&!rally.solo))){
+      quickSlot.money=G.money;
+      if(marine)quickSlot.marina=harborRecords;
+      else{
+        quickSlot.rally=rallyTable;quickSlot.barq=selectedCar==='barq';
+        quickSlot.vehicle=selectedCar;
+      }
       delete quickSlot.fresh;
       try{localStorage.setItem(FREE_KEY,JSON.stringify(quickSlot));}catch(e){}
     }
@@ -5827,6 +5870,7 @@ function applySave(d){
   var sp0=null;
   G.story.rides=Math.max(0,Math.min(2,Math.floor(G.story.rides||0)));
   if(freeMode){rallyTable=BelalRally.records(d.rally);selectedCar=BelalRally.selected(d,rallyTable);}
+  if(freeMode)harborRecords=BelalMarina.read(d.marina);
   if(TOD_Q<0&&Number.isFinite(d.clock)&&d.clock>=0&&d.clock<24)TOD=d.clock;
   if(!freeMode){
     if(d.finale&&typeof d.finale==='object')lastSave=d.finale;
@@ -5915,7 +5959,7 @@ function updMoney(){
   $('money').classList.toggle('neg',G.money<0);
 }
 function setHint(txt){
-  if(!txt||P.car&&(txt===t('exit')||txt===t('drvPick')||txt===t('drvDrop'))){elHint.classList.add('hide');return;}
+  if(!txt||P.car&&(P.car.boat||txt===t('exit')||txt===t('drvPick')||txt===t('drvDrop'))){elHint.classList.add('hide');return;}
   elHint.textContent=txt; elHint.classList.remove('hide');
 }
 /* ---- the way into the story ------------------------------------------------------------------
@@ -6015,7 +6059,7 @@ function syncTaskVis(){
   var chipOn=!!WP||!!(chip&&!chip.classList.contains('hide'));
   /* a running mission carries a clock, so its chip outranks the route chip: the objective used
      to vanish the moment the route was set, which is exactly when the countdown matters */
-  var misOn=(typeof MIS!=='undefined'&&MIS&&MIS.on);
+  var misOn=(typeof MIS!=='undefined'&&MIS&&MIS.on&&!MIS.parked);
   if(chipOn&&!misOn)elTask.classList.add('hide');
   else if(elTask.textContent)elTask.classList.remove('hide');
 }
@@ -6483,7 +6527,9 @@ function hintFor(n){
   if(inClothes()&&(!n||n.type!=='exit'))return t('dressTry');
   if(inPaint()&&(!n||n.type!=='exit'))return t('paintFoot');
   if(!n)return '';
+  if(n.type==='exit'&&P.car&&P.car.boat)return boatAtBerth(P.car)?t('exit'):local('ارجع للرصيف','Back to pier');
   if(n.type==='exit')return INDOOR?t('exitHint'):t('exit');
+  if(n.type==='car'&&n.car.boat)return t('boatBoard');
   if(n.type==='car')return n.car.pt?(ptName(n.car.pt)+' · '+t('ride')):t('ride');
   if(n.type==='shop')return t('enter')+' · '+t(n.shop.key);
   if(n.type==='house')return G.house===n.house.id?t('yourHouse'):t('buyHouse');
@@ -6558,6 +6604,11 @@ function interact(){
 function enterCar(c){
   var stolen=(c.kind==='traffic');
   if(c.police)takeCruiser(c);
+  if(c.boat){
+    cam.init=false;cam.yaw=c.yaw+Math.PI;
+    parkJob();
+    if(WP&&WP.z===-186&&WP.x===BelalCoast.center)clearWaypoint(true);
+  }
   P.car=c;c.parked=false;c.v=0;c.kind='player';
   if(c.bike){c.fallen=false;c._fell=0;c.lean=0;}
   P.x=c.x;P.z=c.z;P.ry=c.yaw;
@@ -6590,11 +6641,13 @@ function exitCar(){
   if(c.boat){
     /* he cannot step off a boat in the middle of the sea: the water would refuse the step and
        leave him stuck in the hull. the berth is the only place it makes sense. */
-    if(typeof boatAtBerth==='function'&&!boatAtBerth(c)){toast(t('boatBackToPier'));return;}
+    if(!boatAtBerth(c)){boatReturnPanel();return;}
+    moorBoat(c);
     c.parked=true;c.v=0;c.kind='parked';
     P.x=BOAT_PIER.x1-1.6;P.z=(BOAT_PIER.z0+BOAT_PIER.z1)/2;P.y=BOAT_PIER.y;P.baseY=BOAT_PIER.y;
     P.car=null;P.sp=0;P.ry=Math.PI/2;cam.yaw=-Math.PI/2;cam.init=false;
     setDriveUI(false);
+    releaseControls();BelalMotor.quiet();
     return;
   }
   c.parked=true;c.v=0;c.kind='parked';
@@ -8829,7 +8882,7 @@ var PL={k:'shop',built:false};
 function plRows(){
   var out=[],i;
   if(PL.k==='coast'&&freeMode){
-    [[-324,local('خط البداية','Start line')],[-229,local('الفنار الجنوبي','South lighthouse')],[265,local('الفنار الشمالي','North lighthouse')]].forEach(function(entry){
+    [[-186,local('رصيف المركب','Boat pier')],[-324,local('خط البداية','Start line')],[-229,local('الفنار الجنوبي','South lighthouse')],[265,local('الفنار الشمالي','North lighthouse')]].forEach(function(entry){
       out.push({x:BelalCoast.center,z:entry[0],n:entry[1],d:Math.hypot(BelalCoast.center-P.x,entry[0]-P.z),c:'#57f4dd'});
     });
   }else if(PL.k==='shop'||PL.k==='hyper'){
@@ -15051,7 +15104,8 @@ function farePin(){
   setTask(t(picking?'drvGoPick':'drvTakeTo')+' '+name);
 }
 function startFare(ride){
-  if(DRV.on||!P.car)return;
+  if(DRV.on||!P.car||P.car.boat)return;
+  parkJob();
   DRV.on=true;DRV.from=ride.from;DRV.to=ride.to;DRV.name=ride.name;DRV.fare=ride.fare;DRV.st=ride.st;
   if(DRV.st==='pickup'){
     var f=DRV.from;
@@ -15082,7 +15136,7 @@ function drvStop(){
 }
 function drvRequest(){
   if(sprint||(lastPending()&&lastRide.phase!=='waiting'))return false;
-  if(DRV.on||!P.car||P.car.bike||P.car.dead){
+  if(DRV.on||!P.car||P.car.bike||P.car.boat||P.car.dead){
     toast(local('اركب عربية الأول','Get into a car first'));return false;
   }
   if(G.job||G.goal||G.qpNext||QP.on||STORY.on||PTRIDE){
@@ -15560,6 +15614,21 @@ var FREE=null;   /* debug only: {ex,ey,ez,tx,ty,tz} pins the lens, used by the t
 function updateCamera(dt){
   if(FREE){cam.ex=FREE.ex;cam.ey=FREE.ey;cam.ez=FREE.ez;cam.tx=FREE.tx;cam.ty=FREE.ty;cam.tz=FREE.tz;cam.init=true;return;}
   if(AIM&&(P.car||INDOOR||PTRIDE))toggleAim();
+  if(P.car&&P.car.boat){
+    // Keep the full stern in view, including at full reverse. A car-sized
+    // chase camera sits almost inside the 16 m hull.
+    var yacht=P.car;
+    if(dragId===null)cam.yaw=angLerp(cam.yaw,yacht.yaw+Math.PI,1-Math.exp(-5.2*dt));
+    var angle=clamp(cam.pitch+.135,.28,.69);
+    var range=24+Math.min(3,Math.abs(yacht.v)*.18);
+    var follow=cam.init?1-Math.exp(-10*dt):1;
+    var x=yacht.x-Math.sin(cam.yaw)*4.4,z=yacht.z-Math.cos(cam.yaw)*4.4;
+    cam.tx=lerp(cam.tx,x,follow);cam.tz=lerp(cam.tz,z,follow);
+    cam.ty=2.6;cam.ex=cam.tx+Math.sin(cam.yaw)*Math.cos(angle)*range;
+    cam.ez=cam.tz+Math.cos(cam.yaw)*Math.cos(angle)*range;
+    cam.ey=cam.ty+Math.sin(angle)*range;cam.init=true;
+    return;
+  }
   /* aim is the only first-person state: the eye sits at his head and looks along his facing,
      so the reticle is on the world ahead instead of on his own back. */
   if(AIM&&!P.car&&!INDOOR&&!PTRIDE){
@@ -15749,7 +15818,7 @@ function drawSky(fov){
   gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
 }
 function render(){
-  shadowMaybe();
+  if(!marine)shadowMaybe();
   gl.viewport(0,0,cvs.width,cvs.height);
   gl.clearColor(FOG_COL[0],FOG_COL[1],FOG_COL[2],1);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -15763,11 +15832,17 @@ function render(){
   var DFOG=(typeof inDesertZone==='function'&&inDesertZone(cam.ex,cam.ez));
   /* a close story shot widens the lens instead of backing into a wall: QP.fov is set by the shot */
   var fv=(typeof QP!=='undefined'&&QP.fov)?QP.fov:((typeof AIM!=='undefined'&&AIM&&!P.car)?0.74:1.02);
-  if(P.car&&!QP.on&&!STORY.on)fv+=Math.min(.16,Math.abs(P.car.v)*.003);
+  if(marine)fv=.947+Math.abs(marine.v)*.0041;
+  else if(P.car&&!QP.on&&!STORY.on)fv+=Math.min(.16,Math.abs(P.car.v)*.003);
   m4persp(proj,fv,cssW/cssH,0.4,3200);
   m4look(view,cam.ex,cam.ey,cam.ez,cam.tx,cam.ty,cam.tz,0,1,0);
   m4mul(vp,proj,view);
+  if(marine){
+    harborView.draw(marine,cam,vp,sunDir,FOG_COL,NIGHT,fv);
+    return;
+  }
   drawSky(fv);
+  drawCoastWater();
   gl.useProgram(prog);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TEX);gl.uniform1i(U.uTex,0);
   gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
@@ -15908,7 +15983,7 @@ function render(){
   if(typeof drawViewModel==='function')drawViewModel();
   if(typeof updBuyBtn==='function')updBuyBtn();
   if(typeof updWpnChip==='function')updWpnChip();
-  if(!INDOOR&&typeof drawSeaFoam==='function')drawSeaFoam();
+  if(!INDOOR&&!pierWater&&typeof drawSeaFoam==='function')drawSeaFoam();
   if(typeof updMusicBtn==='function')updMusicBtn();
   /* the building's other residents are set dressing for the free-roam flat, not for a scene:
      a prologue shot with two people in it had a third standing by the door. */
@@ -16551,7 +16626,7 @@ function frame(now){
   if(!isFinite(dt)||dt<=0)dt=0.016;
   if(dt>0.08)dt=0.08;
   DT=dt;
-  GAME_SEC+=dt;
+  if(!marine&&!rally)GAME_SEC+=dt;
   fpsAcc+=elapsed;fpsN++;
   if(fpsAcc>0.5){FPS=Math.round(fpsN/fpsAcc);fpsAcc=0;fpsN=0;
     if(DBG)$('fps').textContent=FPS+' fps · '+Math.round(scale*100)+'% · '+Math.round((cityTiles?cityTiles.stats.submitted:0)/1000)+'k';
@@ -16563,6 +16638,7 @@ function frame(now){
     if(lowT>=2&&scale>0.6){var ns=Math.max(0.6,scale-0.12);if(ns!==scale){scale=ns;resize();}lowT=0;}
     else if(FPS>=target*.90&&scale<maxScale){var nu=Math.min(maxScale,scale+0.06);if(nu!==scale){scale=nu;resize();}}
   }
+  if(marine){pollGamepad(dt);marineFrame(dt);return;}
   if(rally){pedTick();pollGamepad(dt);rallyFrame(dt);return;}
   todUpdate(dt);
   lampUpdate(dt);
@@ -16571,7 +16647,7 @@ function frame(now){
   updatePlayer(dt);
   if(P.car&&!QP.on&&!STORY.on&&!PHONE.open&&elOverlay.classList.contains('hide')){
     var throttle=Math.max(IN.gas,KEYS.w||KEYS.arrowup?1:0,-GP.fy);
-    BelalMotor.step(AC,P.car.v,throttle,IN.drift||IN.brake>.6,NIT.on&&NIT.tank>.02,P.car.truck);
+    BelalMotor.step(AC,P.car.v,throttle,IN.drift||IN.brake>.6,NIT.on&&NIT.tank>.02,P.car.truck||P.car.boat,!!P.car.boat);
   }else BelalMotor.quiet();
   if(typeof updateLift==='function')updateLift(dt);
   if(typeof updateAptDoors==='function')updateAptDoors(dt);
@@ -16692,7 +16768,12 @@ function pollGamepad(dt){
   for(var k in map){
     var now=bt(+k), was=GP.buttons[map[k]];
     if(now&&!was){
-      if(rally){
+      if(marine){
+        if(map[k]==='start'||map[k]==='b')marinePause();
+        if(map[k]==='a')marineAssist();
+        if(map[k]==='y')marineCamera();
+      }
+      else if(rally){
         if(map[k]==='start'||map[k]==='b')racePause();
       }
       else if(map[k]==='a')interact();
@@ -16710,9 +16791,16 @@ window.addEventListener('gamepaddisconnected',function(){GP.id=null;});
 
 /* ============================ input ============================ */
 window.addEventListener('keydown',function(e){
+  if(e.target===$('transferCode'))return;
   var k=e.key.toLowerCase();
   KEYS[k]=true;
   if(!$('showroom').classList.contains('hide'))return;
+  if(marine&&elOverlay.classList.contains('hide')){
+    if(k==='c'&&!e.repeat)marineCamera();
+    if(k==='h'&&!e.repeat)marineAssist();
+    if(k!=='escape')e.preventDefault();
+    return;
+  }
   if(rally&&elOverlay.classList.contains('hide')){
     if(k==='c'&&!e.repeat)changeRaceCamera();
     if(k!=='escape')e.preventDefault();
@@ -16772,6 +16860,7 @@ cvs.addEventListener('pointermove',function(e){
   if(e.pointerId!==dragId)return;
   var dx=e.clientX-dx0, dy=e.clientY-dy0;
   dx0=e.clientX;dy0=e.clientY;
+  if(marine){seaOrbit=BelalMarina.turn(seaOrbit-dx*.008);return;}
   cam.yaw-=dx*0.0055;
   cam.pitch=clamp(cam.pitch+dy*0.004,-0.12,1.15);
 });
@@ -16906,8 +16995,11 @@ function wireSteer(id,dir){
 }
 function setDriveUI(on){
   on=!!on;
+  document.body.classList.toggle('cityBoat',!!(on&&P.car&&P.car.boat));
+  document.body.classList.toggle('boatTasks',!!(on&&P.car&&P.car.boat&&freeMode));
   if(driveUI===on)return;
   driveUI=on;
+  $('drvExitTxt').textContent=t('exitShort');
   document.body.classList.toggle("atWheel",on);
   releaseControls();
 
@@ -16973,6 +17065,221 @@ function gearSet(g){
   box.addEventListener('lostpointercapture',up);
   gearSet('D');
 })();
+/* ==================== Marina on the Corniche =======================
+   The land simulation stays parked. No driver, waypoint, clock or job
+   is transferred to the boat when boarding or leaving the marina. */
+var marine=null,harborView=null,landTime=0,landCamera=null;
+var harborRecords=BelalMarina.read(),harborPickerJet=false,seaCam=0;
+var oceanKeys={seaLeft:null,seaRight:null,seaGas:null,seaStop:null};
+var seaOrbit=0,seaSaving=0;
+function clearHelm(){
+  for(var id in oceanKeys){
+    oceanKeys[id]=null;
+    $(id).classList.remove('down');
+  }
+  releaseControls();
+  BelalMotor.quiet();
+}
+Object.keys(oceanKeys).forEach(function(id){
+  var el=$(id);
+  el.addEventListener('pointerdown',function(e){
+    if(!marine||marine.done||oceanKeys[id]!==null||!elOverlay.classList.contains('hide'))return;
+    e.preventDefault();
+    oceanKeys[id]=e.pointerId;
+    el.classList.add('down');
+    try{el.setPointerCapture(e.pointerId);}catch(ignore){}
+  });
+  function up(e){
+    if(oceanKeys[id]!==e.pointerId)return;
+    oceanKeys[id]=null;
+    el.classList.remove('down');
+  }
+  el.addEventListener('pointerup',up);
+  el.addEventListener('pointercancel',up);
+  el.addEventListener('lostpointercapture',up);
+});
+window.addEventListener('blur',function(){if(marine)clearHelm();});
+$('drvMarina').onclick=function(){
+  if(started&&freeMode&&P.car&&P.car.boat&&!marine&&!sprint&&!rally){
+    releaseControls();marinePicker();
+  }
+};
+$('marinaBtn').onclick=function(){
+  if(started||starting||building)return;
+  quickSlot=readFreeSlot();
+  harborRecords=BelalMarina.read(quickSlot.marina);
+  harborPickerJet=!!(harborRecords.best[0]&&(!harborRecords.saves[3]||harborRecords.saves[3].jet));
+  marinePicker();
+};
+function marinePicker(){
+  if(marine)save();
+  if(built)clearHelm();
+  function list(){
+    openOverlay(BelalHarborUI.picker(local,harborRecords,harborPickerJet));
+    document.body.classList.add('harborPick');
+    elOvCard.scrollTop=0;
+    $('seaClose').onclick=function(){
+      document.body.classList.remove('harborPick');
+      if(marine&&!marine.done)marinePause();
+      else if(marine)marineResult();
+      else if(built)$('menuBtn').click();
+      else{quickSlot=null;closeOverlay();}
+    };
+    $('seaCraft').onclick=function(){harborPickerJet=!harborPickerJet;list();};
+    BelalMarina.routes.forEach(function(route,i){
+      $('seaRoute'+i).onclick=function(){
+        if(!BelalMarina.allowed(harborRecords,i)||building)return;
+        document.body.classList.remove('harborPick');
+        closeOverlay();
+        if(!built&&!started)quickStart();
+        marineBegin(i,true,harborPickerJet);
+      };
+    });
+  }
+  list();
+}
+function marineBegin(i,resume,jet){
+  if(marine)save();
+  var next=BelalMarina.begin(i,harborRecords,resume,jet);
+  if(!next)return;
+  if(!marine){
+    landTime=TOD;
+    landCamera=Object.assign({},cam);
+  }
+  clearHelm();
+  closeOverlay();
+  document.body.classList.remove('harborPick');
+  marine=next;
+  try{
+    if(pierWater){pierWater.dispose();pierWater=null;}
+    if(!harborView)harborView=BelalMarinaView.create(gl,Buf,SPAN-396);
+    else harborView.reset();
+    seaOrbit=0;seaSaving=0;
+    if(!resume)harborRecords.saves[i]=null;
+    TOD=next.route.hour;
+    todUpdate(0);
+    if(i===1){
+      // Golden hour. Keep a warm sky on the return leg as well.
+      SKY_TOP=[.314,.325,.632];FOG_COL=[.985,.658,.442];
+      SUN_COL=[1,.743,.348];sunDir=[-.91,.26,.329];
+    }
+    document.body.classList.add('onWater');
+    BelalHarborUI.start(local,marine);
+    marineFrame(0);
+    last=lastFrame=performance.now();
+    save();
+  }catch(error){
+    console.error('Marina unavailable',error);
+    marineLeave();
+    toast(local('تعذّر تشغيل المارينا','Marina is unavailable'));
+  }
+}
+function marineLeave(){
+  if(!marine)return;
+  clearHelm();
+  save();
+  if(harborView)harborView.dispose();
+  harborView=marine=null;
+  $('seaHud').classList.add('hide');
+  document.body.classList.remove('onWater','harborPick');
+  closeOverlay();
+  TOD=landTime;todUpdate(0);SHADOW.cx=1e9;
+  Object.assign(cam,landCamera);landCamera=null;
+  if(!built){started=false;startGame(true);return;}
+  drawMap();last=lastFrame=performance.now();
+}
+function marineAssist(){
+  if(!marine||marine.done||!elOverlay.classList.contains('hide')||(marine.i===3&&marine.mask===BelalMarina.all))return;
+  marine.assist=!marine.assist;
+  BelalHarborUI.assistance(local,marine);
+  BelalHarborUI.message(marine,marine.assist?local('توجيه تلقائي · دوس بنزين','Steer assist · Hold gas'):
+    local('توجيه يدوي','Manual steering'));
+}
+function marineCamera(){
+  if(!marine||!elOverlay.classList.contains('hide'))return;
+  seaCam=(seaCam+1)%3;seaOrbit=0;
+}
+function marineResume(){
+  clearHelm();closeOverlay();
+  last=lastFrame=performance.now();
+}
+function marineOptions(){
+  $('seaReturn').onclick=marineLeave;
+  $('seaList').onclick=marinePicker;
+  if($('seaRetry'))$('seaRetry').onclick=function(){marineBegin(marine.i,false,marine.jet);};
+  if($('seaDock'))$('seaDock').onclick=function(){marineBegin(3,false,marine.jet);};
+  if($('seaNext'))$('seaNext').onclick=function(){marineBegin(1,false,true);};
+  elOvCard.scrollTop=0;
+}
+function marinePause(){
+  if(!marine||marine.done)return;
+  clearHelm();save();
+  openOverlay(BelalHarborUI.panel(local,marine,null));
+  marineOptions();
+  $('seaContinue').onclick=marineResume;
+  connectMotor($('seaEngine'));
+  $('seaQuality').textContent=qualityName();
+  $('seaQuality').onclick=function(){
+    nextQuality();render();
+    $('seaQuality').textContent=qualityName();
+  };
+}
+function marineResult(){
+  if(!marine||!marine.prize)return;
+  clearHelm();
+  openOverlay(BelalHarborUI.panel(local,marine,marine.prize));
+  marineOptions();
+}
+$('seaPause').onclick=marinePause;
+$('seaCamera').onclick=marineCamera;
+$('seaHelp').onclick=marineAssist;
+function marineFrame(dt){
+  var r=marine;
+  if(!r||r.done||!elOverlay.classList.contains('hide'))return;
+  var left=oceanKeys.seaLeft!==null||KEYS.a||KEYS.arrowleft;
+  var right=oceanKeys.seaRight!==null||KEYS.d||KEYS.arrowright;
+  var gas=oceanKeys.seaGas!==null||KEYS.w||KEYS.arrowup?1:Math.max(0,-GP.fy);
+  var brake=oceanKeys.seaStop!==null||KEYS.s||KEYS.arrowdown||KEYS[' ']||GP.brake||GP.fy>.3;
+  var steer=clamp((left?1:0)-(right?1:0)-GP.fx,-1,1);
+  var event=BelalMarina.tick(r,{steer:steer,gas:gas,brake:brake},dt);
+  var hud=BelalHarborUI;
+  if(event){
+    var award=BelalMarina.settle(harborRecords,r);
+    if(award){
+      G.money+=award.reward;
+      updMoney();
+      if(event==='finish'){
+        r.prize=award;
+        if(award.unlock)harborPickerJet=true;
+      }else{
+        hud.message(r,award.gold?local('فتحت اللون الدهبي!','Gold paint unlocked!'):'+$'+award.reward);
+        hud.assistance(local,r);
+      }
+    }else if(event==='rescue')hud.message(r,local('الراكب معانا ✓','Passenger aboard ✓'));
+    else if(event==='gate'&&r.boost>1.7)hud.message(r,local('في النص! · دفعة سرعة','Perfect gate · Boost'),1.1);
+    else if(event==='impact')hud.message(r,local('لفّ وابعد عن الحاجز','Steer clear of obstacles'),1.3);
+    r.chartAt=0;
+  }
+  seaSaving+=dt;
+  if(event||seaSaving>=3){seaSaving=0;save();}
+  if(dragId===null)seaOrbit*=Math.exp(-4*dt);
+  BelalMarinaView.camera(r,cam,dt,SPAN-396,seaCam,seaOrbit);
+  if(dt&&!r.done)BelalMotor.step(AC,r.v,brake?0:gas,false,r.boost>.08,!r.jet,true);
+  render();
+  hud.update(local,r);
+  if(r.done)marineResult();
+}
+// Diagnostics have no movement, reward or unlock controls.
+function marineStats(){
+  var r=marine;
+  if(!r)return null;
+  var p=BelalMarina.target(r);
+  return {i:r.i,jet:r.jet,x:r.x,z:r.z,v:r.v,yaw:r.yaw,next:r.next,
+    mask:r.mask,assist:r.assist,elapsed:r.elapsed,time:r.time,hold:r.hold,
+    hits:r.hits,boost:r.boost,perfect:r.perfect,done:r.done,goal:p?{x:p.x,z:p.z}:null,
+    rank:r.rank,rivals:r.rivals&&r.rivals.map(function(q){return {x:q.x,z:q.z,next:q.next,done:q.done};}),
+    camera:seaCam,stats:harborView&&harborView.stats()};
+}
 /* ===================== the wheel: one finger, no lifting ===================== */
 (function(){
   var w=$('wheel');
@@ -17050,11 +17357,268 @@ function applyLang(){
   if(!elOverlay.classList.contains('hide'))closeOverlay();
 }
 
-/* ============================ the jobs ============================
-   Two shapes, not one repeated: carry a car across town, or grab a bag and run it back
-   against a tighter clock. Everything they use is already in the game - the waypoint and its
-   arrow, the task chip, the parked cars, the shops as destinations on real streets - so this is
-   the wiring that turns free roam into something that asks him to do a thing. */
+/* A local code can be copied between Android packages without a server.
+   Import happens only from the title, before any live session can save. */
+try{BelalTransfer.recover(localStorage);}catch(ignore){}
+function transferTrial(id,record){
+  var path=BelalRally.tracks[id];
+  return !!(path&&BelalTrial.read({id:id,length:path.length},record));
+}
+function transferSummary(data){
+  var out=[],story=data.v1,free=data['free.v1'];
+  if(story)out.push(local('القصة','Story')+' $'+Math.floor(story.money));
+  if(free){
+    out.push(local('الجولة','Free drive')+' $'+Math.floor(free.money===undefined?START_MONEY:free.money));
+    if(free.shift)out.push(local('مشوار مفتوح','Active ride'));
+    var sea=BelalMarina.read(free.marina);
+    if(sea.mask||sea.best.some(Boolean)||sea.saves.some(Boolean))
+      out.push(local('المارينا','Marina')+' · '+BelalMarina.count(sea.mask)+'/6 '+local('صناديق','crates'));
+    if(sea.saves[0])out.push(local('إنقاذ النهار','Day rescue')+' '+sea.saves[0].next+'/2');
+    if(sea.saves[1])out.push(local('البوابات','Gates')+' '+sea.saves[1].next+'/14');
+    if(sea.saves[2])out.push(local('إنقاذ الليل','Night rescue')+' '+sea.saves[2].next+'/3');
+  }
+  if(data.extras){
+    var lanterns=data.extras.lanterns;
+    if(lanterns.free)out.push(local('فوانيس الجولة','Free drive lanterns')+' '+lanterns.free.length+'/30');
+    if(lanterns.story)out.push(local('فوانيس القصة','Story lanterns')+' '+lanterns.story.length+'/30');
+    if(data.extras.gold)out.push(local('الدهان الدهبي','Gold paint'));
+  }
+  if(data.paint!==undefined)out.push(local('لون العربية','Paint'));
+  if(data['corniche.time'])out.push(local('تحدّي الكورنيش','Sprint'));
+  var n=Object.keys(data).filter(function(k){return k.indexOf('trial.')===0;}).length;
+  if(n)out.push(local('ضد الساعة','Time trials')+' × '+n);
+  return out.join('   •   ');
+}
+function refreshCollectibles(storage){
+  var saved=JSON.parse(storage.getItem(XTKEY)||'{}')||{};
+  var lanterns=saved.lanterns||{};
+  for(var i=0;i<2;i++){
+    var mode=i?'story':'free',ids=lanterns[mode];
+    XTRA.lanterns[mode]=Array.isArray(ids)?ids.filter(function(n,j,a){
+      return Number.isInteger(n)&&n>=0&&n<30&&a.indexOf(n)===j;
+    }):[];
+  }
+  XTRA.gold=saved.gold===true;
+  if(!XTRA.gold&&LAN.paintAdded){
+    BelalModels.paints.pop();LAN.paintAdded=false;
+  }
+  lanternPaint();
+}
+function transferClose(){
+  document.body.classList.remove('transferring');
+  elOverlay.classList.remove('pasteSave');
+  closeOverlay();launchLabels();
+  $('transferBtn').focus();
+}
+function showTransfer(){
+  if(started||starting||building)return;
+  var store,progress,code='';
+  try{
+    store=localStorage;
+    progress=BelalTransfer.read(store);
+    if(Object.keys(progress).length)code=BelalTransfer.encode(progress,transferTrial);
+  }catch(e){progress=null;}
+  function button(id,label){
+    return '<button id="'+id+'">'+label+'</button>';
+  }
+  function dialog(title,text,body){
+    document.body.classList.add('transferring');
+    openOverlay('<section class="racePanel harborGrid transferBox" data-pause role="dialog" aria-modal="true" aria-labelledby="transferTitle">'+
+      '<div class="seaTitle"><h2 id="transferTitle">'+title+'</h2><button id="transferClose" class="x" aria-label="'+local('رجوع','Back')+'">×</button></div>'+
+      '<div id="transferInfo"></div>'+body+'<p id="transferStatus" role="status"></p></section>');
+    elOverlay.classList.toggle('pasteSave',!!$('transferReview'));
+    $('transferInfo').textContent=text;
+    $('transferClose').onclick=transferClose;
+    elOvCard.scrollTop=0;
+  }
+  function notice(text){if($('transferStatus'))$('transferStatus').textContent=text;}
+  function field(locked){
+    return '<textarea dir="ltr" spellcheck="false" autocapitalize="none" autocomplete="off" id="transferCode" maxlength="393216" '+
+      (locked?'readonly ':'')+'aria-label="'+local('كود الحفظ','Save code')+'" placeholder="BELAL1.…"></textarea>';
+  }
+  function choices(a,b){return '<div class="seaOptions">'+a+b+'</div>';}
+  function select(){
+    var input=$('transferCode');
+    input.focus();input.select();input.setSelectionRange(0,input.value.length);
+  }
+  function home(){
+    var empty=local('لسه مفيش تقدّم محفوظ. تقدر تستورد كود من نسخة تانية.','No progress yet. You can import a code from another copy.');
+    dialog(local('نقل الحفظ','Transfer save'),code?transferSummary(progress):progress?empty:
+      local('تعذّرت قراءة الحفظ الحالي.','Could not read the current save.'),
+      (code?field(true):'')+choices(code?button('transferCopy',local('انسخ الكود','Copy code')):'',
+        button('transferPaste',local('استيراد كود','Import code'))));
+    $('transferPaste').onclick=enter;
+    if(!code)return;
+    $('transferCode').value=code;
+    $('transferCode').onclick=select;
+    notice(local('انسخه والصقه في النسخة التانية. احتفظ بالكود لنفسك.','Paste this into your other copy. Keep your code private.'));
+    $('transferCopy').onclick=function(){
+      select();
+      var copied=false;
+      try{copied=document.execCommand('copy');}catch(ignore){}
+      notice(copied?local('اتنسخ. افتح «نقل الحفظ» في النسخة التانية.','Copied. Open Transfer save in the other copy.'):
+        local('الكود متحدّد. دوس ضغطة طويلة واختار نسخ.','The code is selected. Long press and choose Copy.'));
+    };
+  }
+  function enter(){
+    dialog(local('الصق كود الحفظ','Paste save code'),
+      local('الصق كود الحفظ اللي نسخته من اللعبة.','Paste the save code you copied from the game.'),
+      field(false)+choices(button('transferReview',local('راجع التقدّم','Review progress')),
+        button('transferBack',local('رجوع','Back'))));
+    $('transferBack').onclick=home;
+    // Landscape WebViews can cover most of the page with the keyboard.
+    // Dismiss it after a paste, leaving review and import as separate actions.
+    var fieldEl=$('transferCode');
+    fieldEl.oninput=function(e){
+      if(e.inputType==='insertFromPaste'||(e.data&&e.data.length>12))fieldEl.blur();
+    };
+    $('transferReview').onclick=function(){
+      var text=$('transferCode').value;
+      var incoming;
+      try{incoming=BelalTransfer.decode(text,transferTrial);}
+      catch(e){notice(local('الكود ناقص أو مش صالح. انسخه بالكامل.','Invalid or incomplete code. Copy it in full.'));return;}
+      dialog(local('تأكيد نقل الحفظ','Confirm transfer'),transferSummary(incoming),
+        '<p>'+local('الاستيراد هيستبدل التقدّم المعروض بس. تقدر تتراجع قبل ما تقفل نافذة النقل.',
+          'Only the progress listed above will be replaced. You can undo before closing this window.')+'</p>'+
+        choices(button('transferApply',local('استورد الحفظ','Import save')),button('transferCancel',local('إلغاء','Cancel'))));
+      $('transferCancel').onclick=home;
+      $('transferApply').onclick=function(){
+        var undo;
+        try{undo=BelalTransfer.importCode(store,text,transferTrial);if(incoming.extras)refreshCollectibles(store);}
+        catch(e){notice(local('تعذّر نقل الحفظ. راجع المساحة المتاحة.','Could not import. Check your free storage.'));return;}
+        dialog(local('تم نقل الحفظ','Save imported'),transferSummary(incoming),
+          choices(button('transferDone',local('تم','Done')),button('transferUndo',local('تراجع','Undo'))));
+        $('transferDone').onclick=transferClose;
+        $('transferUndo').onclick=function(){
+          try{undo();if(incoming.extras)refreshCollectibles(store);home();notice(local('رجّعنا حفظك السابق.','Previous save restored.'));}
+          catch(e){notice(local('الحفظ اتغيّر. تعذّر التراجع.','Save changed. Undo unavailable.'));}
+        };
+      };
+    };
+  }
+  home();
+}
+$('transferBtn').onclick=showTransfer;
+/* City jobs share the route with the taxi, places and story. A job keeps its
+   timer and target while its route is set aside for another activity. */
+var autoWork=true;
+try{autoWork=localStorage.getItem('belalCity.work.auto')!=='off';}catch(ignore){}
+function jobAvailable(){
+  return freeMode&&!(typeof BUST!=='undefined'&&BUST.freeze>0)&&!sprint&&!rally&&!marine&&!INDOOR&&!PTRIDE&&!(P.car&&P.car.boat)&&
+    !DRV.on&&!shiftResume&&!G.job&&!G.goal&&!G.qpNext&&!QP.on&&!STORY.on;
+}
+function jobRoute(x,z,title){
+  setWaypoint(x,z,title,true);
+  if(WP)WP.jobPin=true;
+}
+function jobText(text){
+  MIS.message=text;
+  setTask(text);
+}
+function parkJob(){
+  if(!MIS.on||MIS.parked)return;
+  MIS.parked=true;
+  if(WP&&WP.jobPin)clearWaypoint(true);
+  if(elTask.textContent===MIS.message)setTask('');
+  if(MIS.target&&MIS.cruise!=null)MIS.target.cruise=MIS.cruise;
+}
+function showJobRoute(){
+  MIS.parked=false;
+  if(MIS.kind!=='chase'){
+    var first=MIS.step===1,car=MIS.kind==='car';
+    var point=first?MIS.from:car&&MIS.step===2?MIS.car:MIS.to;
+    if(point)jobRoute(point.x,point.z,t(first?(car?'misGoPick':'misGoBag'):
+      car?(MIS.step===2?'misGetIn':'misDeliver'):'misDropBag'));
+  }
+  if(MIS.message)jobText(MIS.message);
+}
+function jobPay(base,to,count){
+  var district=MIS.distPay&&to?distAt(to.x,to.z):-1;
+  var mult=district<0?1:DIST[district].pay;
+  var bonus=Math.min(150,25*Math.floor(count/5));
+  return {base:base,bonus:bonus,mult:mult,distPay:!!MIS.distPay,paid:Math.round(base*mult)+bonus};
+}
+function workBoard(){
+  if(!jobAvailable())return;
+  releaseControls();
+  var count=G.jobs||0,pay=jobPay(MIS.pay,MIS.to,count+1);
+  var head=local('شغل الشارع','Street jobs');
+  var info=local('خلّصت ','Completed ')+count+'  ·  '+local('علاوة الشغل الجاي','Next bonus')+' <bdi>+$'+pay.bonus+'</bdi>';
+  function back(){ $('menuBtn').click(); }
+  function button(id,name){return '<button id="'+id+'">'+name+'</button>';}
+  function panel(content){
+    openOverlay('<section class="racePanel harborGrid workBoard" data-pause role="dialog" aria-labelledby="workTitle">'+
+      '<div class="seaTitle"><h2 id="workTitle">'+head+'</h2><button id="workBack" class="x" aria-label="'+local('رجوع','Back')+'">×</button></div>'+
+      '<div class="workSummary">'+info+'</div>'+content+'</section>');
+    elOvCard.scrollTop=0;
+    $('workBack').onclick=back;
+  }
+  function options(){
+    return '<div class="seaOptions workModes">'+button('workAuto','')+button('workLeave',local('رجوع للشارع','Return to street'))+'</div>';
+  }
+  function wire(){
+    var b=$('workAuto');
+    function update(){
+      b.textContent=local('شغل تلقائي','Auto jobs')+' · '+(autoWork?local('شغّال','On'):local('مقفول','Off'));
+      b.setAttribute('aria-pressed',String(autoWork));
+    }
+    b.onclick=function(){
+      autoWork=!autoWork;
+      try{localStorage.setItem('belalCity.work.auto',autoWork?'on':'off');}catch(ignore){}
+      update();
+    };
+    update();
+    $('workLeave').onclick=closeOverlay;
+  }
+  function resume(){
+    if(WP&&!WP.jobPin)clearWaypoint(true);
+    showJobRoute();closeOverlay();
+  }
+  if(MIS.on){
+    var stage=MIS.kind==='chase'?t('misClose'):MIS.step===1?t(MIS.kind==='car'?'misGoPick':'misGoBag'):
+      MIS.kind==='pickup'?t('misDropBag'):MIS.step===2?t('misGetIn'):t('misDeliver');
+    var clock=MIS.kind==='chase'||MIS.step===3||(MIS.kind==='pickup'&&MIS.step===2);
+    var remaining=clock?' · '+Math.max(0,Math.ceil(MIS.limit-MIS.t))+local(' ث',' s'):'';
+    var district=MIS.to?distAt(MIS.to.x,MIS.to.z):-1;
+    var place=district<0?'':local(DIST[district].n,DIST[district].e)+' · ';
+    panel('<div class="workNow"><strong>'+MIS.title+'</strong> <bdi>+$'+pay.paid+'</bdi><br>'+
+      place+stage+remaining+'</div><div class="seaOptions">'+button('workResume',local('كمّل الشغل','Resume job'))+
+      button('workStop',local('سيب الشغل','Drop job'))+'</div>'+options());
+    $('workResume').onclick=resume;
+    $('workStop').onclick=function(){
+      panel('<p>'+local('تسيب الشغل الحالي من غير مكافأة وتختار غيره؟','Leave this job without a payout and pick another?')+
+        '</p><div class="seaOptions">'+button('workStay',local('خليك في الشغل','Keep job'))+button('workDrop',local('سيبه','Drop it'))+'</div>');
+      $('workStay').onclick=workBoard;
+      $('workDrop').onclick=function(){misEnd(false,local('سيبت الشغل','Job dropped'));workBoard();};
+    };
+    wire();return;
+  }
+  var jobs=[
+    ['car',local('وصّل عربية','Car delivery'),local('١٥٠ ثانية بعد الركوب','150 s from boarding'),350,
+      'M5 15l3-7h16l3 7M3 15h26v9H3zM7 18h3m12 0h3M6 24v3m20-3v3'],
+    ['pickup',local('هات الشنطة','Bag run'),local('٧٠ ثانية بعد الاستلام','70 s from pickup'),500,
+      'M5 11h22v16H5zM11 11V6h10v5M5 16l11 4 11-4M16 19v3'],
+    ['chase',local('لحّق العربية','Chase'),local('اقرب منها في ٩٠ ثانية','Catch it in 90 s'),450,
+      'M4 16h5m14 0h5M16 4v5m0 14v5M16 6a10 10 0 1 1-.01 0M13 16h6m-3-3v6']
+  ];
+  var markup='<div class="workChoices">';
+  jobs.forEach(function(j){
+    markup+=button('work-'+j[0],'<span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+j[4]+'"/></svg>'+
+      '<strong>'+j[1]+'</strong><small>'+j[2]+'</small><bdi>$'+j[3]+'</bdi></span>');
+  });
+  var note=WP?local('اختيار شغل هيغيّر الوجهة الحالية.','Starting a job replaces the current route.'):
+    local('الأجر الأساسي بيتغيّر حسب حي التسليم. كل ٥ شغلانات بتزوّد العلاوة.','Delivery district affects pay. Bonus grows every five jobs.');
+  panel(markup+'</div><p id="workNote" role="status">'+note+'</p>'+options());
+  jobs.forEach(function(j){
+    $('work-'+j[0]).onclick=function(){
+      MIS.force=j[0];
+      if(misStart()){closeOverlay();return;}
+      $('workNote').textContent=local('مفيش هدف قريب. جرّب شغل تاني أو اتحرّك شوية.','No target nearby. Move a little or choose another job.');
+    };
+  });
+  wire();
+}
+/* Career jobs available from the free-drive menu or by automatic assignment. */
 STR.ar.misTitle='شغل: وصّل العربية';
 STR.en.misTitle='Job: deliver the car';
 STR.ar.misGoPick='روح للعربية';
@@ -17151,31 +17715,34 @@ function misPickChase(){
   return true;
 }
 function misStart(){
-  if(MIS.on)return false;
+  if(MIS.on||!jobAvailable())return false;
+  MIS.t=0;MIS.stall=0;MIS.cruise=null;MIS.parked=false;MIS.message='';
   var pick=MIS.offers%3;
   var kind=MIS.force||(pick===1?'car':(pick===2?'pickup':'chase'));
   MIS.force=null;
   if(kind==='car'){
     if(!misPickCar())return false;
     MIS.title=t('misTitle');MIS.limit=150;MIS.pay=350;
-    setWaypoint(MIS.from.x,MIS.from.z,t('misGoPick'),true);
-    setTask(MIS.title+' · '+t('misGoPick'));
+    jobRoute(MIS.from.x,MIS.from.z,t('misGoPick'));
+    jobText(MIS.title+' · '+t('misGoPick'));
   }else if(kind==='pickup'){
     if(!misPickBag())return false;
     /* the bag run pays more: the clock is tighter and it starts the moment he picks it up,
        so paying both the same would teach him there is no reason to prefer one */
     MIS.title=t('misTitle2');MIS.limit=0;MIS.pay=500;
-    setWaypoint(MIS.from.x,MIS.from.z,t('misGoBag'),true);
-    setTask(MIS.title+' · '+t('misGoBag'));
+    jobRoute(MIS.from.x,MIS.from.z,t('misGoBag'));
+    jobText(MIS.title+' · '+t('misGoBag'));
   }else{
     if(!misPickChase())return false;
     /* no waypoint on a moving car: it would be drawn to where the car was. the marker column
        rides with it and the chip carries the distance instead */
+    MIS.cruise=MIS.target.cruise==null?12:MIS.target.cruise;
     MIS.title=t('misTitle3');MIS.limit=90;MIS.pay=450;
     clearWaypoint(true);
-    setTask(MIS.title+' · '+t('misClose'));
+    jobText(MIS.title+' · '+t('misClose'));
   }
   MIS.on=true;MIS.step=1;MIS.kind=kind;MIS.t=0;
+  syncTaskVis();
   toast(MIS.title);
   return true;
 }
@@ -17183,9 +17750,10 @@ function misEnd(ok,why){
   if(!MIS.on)return;
   MIS.on=false;MIS.step=0;MIS.car=null;
   /* hand the car back to the street at the speed it had before the job */
-  if(MIS.target){MIS.target.cruise=12;MIS.target=null;}
-  clearWaypoint(true);
-  setTask('');
+  if(MIS.target){MIS.target.cruise=MIS.cruise;MIS.target=null;}
+  if(WP&&WP.jobPin)clearWaypoint(true);
+  if(elTask.textContent===MIS.message)jobText('');
+  MIS.parked=false;
   /* the offer comes back after a beat either way: a job that can only happen once is a demo,
      and a job that ends without the chip clearing leaves him holding a task he cannot finish */
   MIS.cool=ok?18:10;
@@ -17193,14 +17761,8 @@ function misEnd(ok,why){
     /* the more he works, the better the jobs pay: a small bonus every five, capped, so the loop
        has a direction instead of paying the same forever */
     G.jobs=(G.jobs||0)+1;
-    var bonus=Math.min(150,25*Math.floor(G.jobs/5));
-    var paid=MIS.pay+bonus;
-    if(MIS.distPay){
-      var di=(MIS.to?distAt(MIS.to.x,MIS.to.z):-1);
-      var mult=(di>=0)?DIST[di].pay:1;
-      paid=Math.round(MIS.pay*mult)+bonus;
-    }
-    MIS.lastPay={base:MIS.pay,bonus:bonus,mult:(MIS.distPay?(MIS.to&&distAt(MIS.to.x,MIS.to.z)>=0?DIST[distAt(MIS.to.x,MIS.to.z)].pay:1):1),distPay:!!MIS.distPay,paid:paid};
+    MIS.lastPay=jobPay(MIS.pay,MIS.to,G.jobs);
+    var paid=MIS.lastPay.paid,bonus=MIS.lastPay.bonus;
     G.money+=paid;updMoney();save();
     toast(t('misDone')+' · '+t('misPay')+paid+(bonus?' · '+G.jobs:''));
   }else{
@@ -17208,11 +17770,15 @@ function misEnd(ok,why){
   }
 }
 function updateMission(dt){
+  if(!freeMode)return;
+  if(!jobAvailable()||(WP&&!WP.jobPin)){parkJob();return;}
+  if(MIS.on&&MIS.parked)showJobRoute();
   if(!MIS.on){
+    if(!autoWork)return;
     /* offered again after every job, win or lose, once he is back on his feet */
     if(MIS.cool>0)MIS.cool-=dt;
     if(MIS.cool<=0&&started&&!QP.on&&!STORY.on&&!INDOOR&&elOverlay.classList.contains('hide')){
-      MIS.t=0;MIS.offers++;misStart();
+      MIS.offers++;if(!misStart())MIS.cool=3;
     }
     return;
   }
@@ -17226,7 +17792,7 @@ function updateMission(dt){
            metres away is cancelled by the arrival check the moment it is set. the marker column
            points at the car instead. */
         clearWaypoint(true);
-        setTask(MIS.title+' · '+t('misGetIn'));
+        jobText(MIS.title+' · '+t('misGetIn'));
       }
       return;
     }
@@ -17244,14 +17810,14 @@ function updateMission(dt){
       if(MIS.target.cruise===undefined)MIS.target.cruise=12;
       var want=gap<32?20:(gap<70?17:12);
       if(want>MIS.target.cruise)MIS.target.cruise=want;
-      setTask(MIS.title+' · '+t('misClose')+' · '+Math.round(gap)+'م');
+      jobText(MIS.title+' · '+t('misClose')+' · '+Math.round(gap)+'م');
       return;
     }
     /* the pickup: walk or drive to the bag, then the clock starts on the way back */
     if(misDist(MIS.from.x,MIS.from.z)<6){
       MIS.step=2;MIS.t=0;MIS.limit=MIS.tight;
-      setWaypoint(MIS.to.x,MIS.to.z,t('misDropBag'),true);
-      setTask(MIS.title+' · '+t('misDropBag')+' · '+MIS.limit+'s');
+      jobRoute(MIS.to.x,MIS.to.z,t('misDropBag'));
+      jobText(MIS.title+' · '+t('misDropBag')+' · '+MIS.limit+'s');
       toast(t('misGotBag'));
     }
     return;
@@ -17261,15 +17827,15 @@ function updateMission(dt){
       if(!MIS.car||MIS.car.dead){misEnd(false,t('misWrecked'));return;}
       if(P.car&&P.car===MIS.car){
         MIS.step=3;MIS.t=0;
-        setWaypoint(MIS.to.x,MIS.to.z,t('misDeliver'),true);
-        setTask(MIS.title+' · '+t('misDeliver'));
+        jobRoute(MIS.to.x,MIS.to.z,t('misDeliver'));
+        jobText(MIS.title+' · '+t('misDeliver'));
       }
       return;
     }
     if(MIS.limit>0&&MIS.t>MIS.limit){misEnd(false,t('misTimeUp'));return;}
     if(misDist(MIS.to.x,MIS.to.z)<8){misEnd(true);return;}
     var left=Math.max(0,Math.ceil(MIS.limit-MIS.t));
-    setTask(MIS.title+' · '+t('misDropBag')+' · '+left+'s');
+    jobText(MIS.title+' · '+t('misDropBag')+' · '+left+'s');
     return;
   }
   if(MIS.step===3){
@@ -17280,12 +17846,12 @@ function updateMission(dt){
     /* he can climb into any car he likes, but the job is that car: say so rather than leaving the
        chip asking for something the car he is sitting in cannot satisfy */
     var wrong=(P.car&&P.car!==MIS.car);
-    setTask(MIS.title+' · '+(wrong?t('misWrongCar'):t('misDeliver'))+' · '+left3+'s');
+    jobText(MIS.title+' · '+(wrong?t('misWrongCar'):t('misDeliver'))+' · '+left3+'s');
   }
 }
 /* the objective marker: a pulsing blue column where he has to be next */
 function misMarker(){
-  if(!MIS.on)return;
+  if(!MIS.on||MIS.parked)return;
   var x,z;
   if(MIS.kind==='chase'){if(!MIS.target)return;x=MIS.target.x;z=MIS.target.z;}
   else if(MIS.step===1){x=MIS.from.x;z=MIS.from.z;}
@@ -17338,9 +17904,24 @@ STR.ar.boatBoard='اركب المركب';STR.en.boatBoard='Board the boat';
 
 /* the pier deck and the berth beside it. these numbers match the pier built in the world
    (005-world-constants, the sea block) and the boat spawned below. */
-var BOAT_PIER={x0:464,x1:483,z0:-190,z1:-182,y:0.52};
-var BOAT_BERTH={x0:483,x1:494,z0:-192,z1:-180};
-var BOAT_SEA_Y=0.16;
+var BOAT_PIER={x0:SPAN+68,x1:SPAN+87,z0:-190,z1:-182,y:0.52};
+var BOAT_BERTH={x0:BOAT_PIER.x1,x1:SPAN+98,z0:-192,z1:-180};
+var BOAT_SEA_Y=0.4;
+var pierWater=null,coastFallback=false,mooredYacht=null;
+function drawCoastWater(){
+  if(coastFallback||!mooredYacht||rally)return;
+  if(INDOOR||P.x<SPAN+52||Math.abs(P.z)>SPAN+160){
+    if(pierWater&&P.x<SPAN+10){pierWater.dispose();pierWater=null;}
+    return;
+  }
+  if(!pierWater){
+    try{pierWater=BelalMarinaView.create(gl,Buf,SPAN-396,true);}
+    catch(error){coastFallback=true;console.warn('Using static shore',error);return;}
+  }
+  var c=mooredYacht;
+  c.elapsed=GAME_SEC;
+  pierWater.draw(c,cam,vp,sunDir,FOG_COL,NIGHT);
+}
 
 function onPier(x,z){
   var p=BOAT_PIER;
@@ -17355,10 +17936,37 @@ function boatAtBerth(c){
 function spawnBoat(){
   if(typeof cars==='undefined')return;
   for(var i=0;i<cars.length;i++)if(cars[i].boat)return;
-  cars.push({x:488,z:-186,yaw:Math.PI/2,v:0,col:[0.94,0.95,0.97],variant:'boat',
+  cars.push({x:BOAT_PIER.x1+5,z:-186,yaw:Math.PI/2,v:0,col:[0.94,0.95,0.97],variant:'boat',
              boat:true,parked:true,kind:'parked',dmg:0,_bob:0});
+  mooredYacht=cars[cars.length-1];
+}
+/* The berth is wider than the distance from which the boat can be boarded.
+   Pull it to the cleat on exit so it can always be boarded again. */
+function moorBoat(c){
+  c.x=BOAT_PIER.x1+5;c.z=(BOAT_PIER.z0+BOAT_PIER.z1)/2;
+  c.yaw=Math.PI/2;c.v=0;c._st=0;
+}
+function boatReturnPanel(){
+  var c=P.car;
+  if(!c||!c.boat)return;
+  releaseControls();
+  if(boatAtBerth(c)){closeOverlay();exitCar();return;}
+  var d=Math.round(Math.hypot(c.x-BOAT_PIER.x1-5,c.z+186));
+  openOverlay('<section data-pause class="racePanel harborGrid workBoard" role="dialog" aria-labelledby="pierTitle">'+
+    '<div class="seaTitle"><h2 id="pierTitle">'+local('رصيف الكورنيش','Corniche pier')+'</h2><strong>'+d+' m</strong></div>'+
+    '<p>'+local('ترجع بالمركب وتنزل على الرصيف؟ الرجوع مجّاني.','Return the boat and step onto the pier? The trip is free.')+
+    '</p><div class="seaOptions"><button id="pierReturn">'+local('ارجع للرصيف','Return to pier')+
+    '</button><button id="pierCancel">'+local('كمّل الإبحار','Keep sailing')+'</button></div></section>');
+  $('pierCancel').onclick=closeOverlay;
+  $('pierReturn').onclick=function(){
+    closeOverlay();
+    if(P.car===c){moorBoat(c);exitCar();save();}
+  };
 }
 function updateBoat(c,dt){
+  var distance=Math.round(Math.hypot(c.x-BOAT_PIER.x1-5,c.z+186));
+  var label=boatAtBerth(c)?t('exitShort'):local('الرصيف','Pier')+' · '+distance+local('م','m');
+  if($('drvExitTxt').textContent!==label)$('drvExitTxt').textContent=label;
   var v=inputVec(), f=v[0], s=v[1];
   if(typeof driveUI!=='undefined'&&driveUI)s=clamp(s+IN.steer,-1,1);
   var gear=(typeof GEAR!=='undefined')?GEAR:'D';
@@ -17380,16 +17988,20 @@ function updateBoat(c,dt){
   var nx=c.x+Math.sin(c.yaw)*c.v*dt, nz=c.z+Math.cos(c.yaw)*c.v*dt;
   /* the sea is its road. land, the bridge and the edge of the world stop it, the water does not */
   var wet=onWater(nx,nz), berth=(nx>=BOAT_BERTH.x0&&nx<=BOAT_BERTH.x1&&nz>=BOAT_BERTH.z0&&nz<=BOAT_BERTH.z1);
-  var solid=vehBlocked(nx,nz,1.55);
+  var solid=onPier(nx,nz)||vehBlocked(nx,nz,1.55);
   /* the bridge towers stand in the water: the hull stops against them */
   var obs=(typeof window!=='undefined'&&window.BOAT_OBSTACLES)||[];
   for(var oi=0;oi<obs.length;oi++){
     var ob=obs[oi];
     if(Math.hypot(nx-ob.x,nz-ob.z)<ob.r+1.3){solid=true;break;}
   }
-  var edge=(Math.abs(nx)>SPAN+168||Math.abs(nz)>SPAN+158);
+  var edge=nx>SPAN+492||Math.abs(nz)>SPAN+158;
   if((!wet&&!berth)||solid||edge){
-    if(c.v>1.2&&typeof toast==='function'){/* a soft bump, not a crash: the hull just stops */}
+    if((edge||solid)&&Math.abs(c.v)>3&&(c.bumpAt==null||GAME_SEC-c.bumpAt>3)){
+      c.bumpAt=GAME_SEC;
+      toast(edge?local('آخر منطقة الإبحار · لفّ ناحية المرساة','Sailing limit · turn toward the anchor'):
+        local('ارجع لورا بالـ R','Select R to back away'));
+    }
     c.v*=0.2;
     return;
   }
@@ -17397,9 +18009,9 @@ function updateBoat(c,dt){
   c._bob=(c._bob||0)+dt;
 }
 function drawBoat(c){
-  var t=performance.now()*0.0016;
+  var t=GAME_SEC*1.6;
   var bob=Math.sin(t+(c._bob||0))*0.05+Math.sin(t*1.7)*0.02;
-  var y=BOAT_SEA_Y+bob;
+  var y=pierWater?BelalMarinaView.wave(c.x-SPAN+396,c.z,GAME_SEC%4096)+bob*.5:BOAT_SEA_Y+bob;
   var fx=Math.sin(c.yaw), fz=Math.cos(c.yaw);
   /* the hull is the game's own yacht model - the one the Corniche already floats offshore - so
      the boat he drives has a real bow, sheer and cabin instead of a crate on the water. it is a
@@ -17543,6 +18155,7 @@ async function buildWorld(){
 var freeMode=false,starting=false;
 function showLoadError(message){
   started=false;
+  document.body.classList.remove('harborPick','chooseRally','transferring');
   $('start').classList.remove('hide','preparing');
   $('start').classList.add('interrupted');
   $('buildInfo').classList.add('hide');
@@ -17561,7 +18174,7 @@ async function startGame(loopRunning){
   $('start').classList.add('preparing');
   $('buildInfo').classList.remove('hide');
   $('loadStatus').textContent='';
-  $('launch').querySelectorAll('button').forEach(function(b){b.disabled=true;});
+  $('start').querySelectorAll('button').forEach(function(b){b.disabled=true;});
   try{
     if(!PT.length)ptInit();
     await buildWorld();
@@ -17629,6 +18242,9 @@ function launchLabels(){
   $('storyPlay').textContent=saved?local('كمّل القصة','Continue story'):local('ابدأ القصة','Story mode');
   $('roamText').textContent=local('جولة حرة','Free drive');
   $('rallyText').textContent=local('الرالي وضد الساعة','Rally & time trial');
+  $('marinaText').textContent=local('المارينا','Marina');
+  $('drvMarina').textContent=local('المارينا','Marina');
+  $('transferText').textContent=local('نقل الحفظ','Transfer save');
   $('qualityText').textContent=qualityName();
   $('quality').setAttribute('aria-label',local('تغيير جودة الرسومات','Change graphics')+' · '+qualityName());
 }
@@ -17643,15 +18259,18 @@ function startMode(roam){
 }
 $('btnPlay').addEventListener('click',function(){startMode(false);});
 $('roam').addEventListener('click',function(){startMode(true);});
+function readFreeSlot(){
+  var data=null;
+  try{data=JSON.parse(localStorage.getItem(FREE_KEY));}catch(e){}
+  return data&&typeof data==='object'&&!Array.isArray(data)?data:{gift:1};
+}
 $('rallyBtn').addEventListener('click',function(){
   if(started||starting||building)return;
-  var data=null;
+  quickSlot=readFreeSlot();
   try{
-    data=JSON.parse(localStorage.getItem(FREE_KEY));
     var selected=Number(localStorage.getItem('belalCity.paint')||'1');
     if(Number.isInteger(selected)&&selected>=0&&selected<BelalModels.paints.length)quickPaint=selected;
   }catch(e){}
-  quickSlot=data&&typeof data==='object'&&!Array.isArray(data)?data:{gift:1};
   rallyTable=BelalRally.records(quickSlot.rally);
   selectedCar=BelalRally.selected(quickSlot,rallyTable);
   document.body.classList.add('chooseRally');
@@ -17683,6 +18302,7 @@ window.addEventListener('blur',releaseControls);
 function parkSession(){
   if(!started)return;
   releaseControls();BelalMotor.quiet();
+  if(marine&&!marine.done&&elOverlay.classList.contains('hide'))marinePause();
   if(rally&&!rally.done&&elOverlay.classList.contains('hide'))racePause();
   save();
 }
@@ -17809,7 +18429,10 @@ function finishSprint(back){
     NIT.tank=origin.nitro;
     racePosition(origin.x,origin.z,origin.y,origin.yaw);
   }
-  if(origin.wp)setWaypoint(origin.wp.x,origin.wp.z,origin.wp.name,true);
+  if(origin.wp){
+    setWaypoint(origin.wp.x,origin.wp.z,origin.wp.name,true);
+    if(origin.wp.jobPin&&WP)WP.jobPin=true;
+  }
   save();
 }
 function sprintTick(dt){
@@ -17934,15 +18557,16 @@ function rallyMenu(){
   });
   rallyOptions();
 }
+function quickStart(){
+  starting=true;freeMode=true;SAVE_KEY=FREE_KEY;
+  G.money=Number.isFinite(quickSlot.money)?quickSlot.money:START_MONEY;
+  wantLandscape();ensureAudio();
+  $('start').classList.add('hide');
+  document.body.classList.remove('chooseRally');
+  started=true;resize();setTimeout(checkRot,900);requestAnimationFrame(frame);
+}
 function beginRally(id){
-  if(!built&&!started){
-    starting=true;freeMode=true;SAVE_KEY=FREE_KEY;
-    G.money=Number.isFinite(quickSlot.money)?quickSlot.money:START_MONEY;
-    wantLandscape();ensureAudio();
-    $('start').classList.add('hide');
-    document.body.classList.remove('chooseRally');
-    started=true;resize();setTimeout(checkRot,900);requestAnimationFrame(frame);
-  }
+  if(!built&&!started)quickStart();
   releaseControls();
   if(!rally)rallyTank=NIT.tank;
   rally=BelalRally.start(id,selectedCar,soloRace);
@@ -18163,12 +18787,15 @@ function mobileMenu(){
     text+='</div>';
   }
   text+='<button class="big" id="mResume">'+local('كمّل اللعب','Resume')+'</button>';
+  if(jobAvailable())text+='<button class="big" id="mJobs">'+local('شغل الشارع','Street jobs')+'</button>';
+  if(P.car&&P.car.boat)text+='<button class="big" id="mPier">'+local('ارجع للرصيف','Back to pier')+'</button>';
   if(freeMode&&!sprint)text+='<button class="big" id="mRally">'+local('الرالي وضد الساعة','Rally & time trial')+'</button>';
+  if(freeMode&&!sprint&&!INDOOR&&!PTRIDE)text+='<button class="big" id="mMarina">'+local('المارينا','Marina')+'</button>';
   if(freeMode&&P.car===playerCoupe&&P.car&&!sprint&&unlockedBarq())
     text+='<button class="big" id="mTruck">'+(selectedCar==='barq'?local('اركب الكوبيه','Switch to coupe'):local('اركب برق 4×4','Drive Barq 4×4'))+'</button>';
   if(freeMode&&P.car===playerCoupe&&P.car&&!DRV.on)text+='<button class="big" id="mRace">'+(sprint?local('اخرج من التحدّي','Exit sprint'):local('تحدّي الكورنيش','Corniche sprint'))+'</button>';
   if(lastPending())text+='<button class="big" id="mLast">'+local('آخر مشوار','Last ride')+'</button>';
-  if((freeMode||storyGate()||(lastPending()&&lastRide.phase==='waiting'))&&!sprint)text+='<button class="big blue" id="mRide">'+(DRV.on?local('إلغاء الشغل','Stop driving jobs'):local('طلب مشوار','Find a fare'))+'</button>';
+  if((freeMode||storyGate()||(lastPending()&&lastRide.phase==='waiting'))&&!sprint&&!(P.car&&P.car.boat))text+='<button class="big blue" id="mRide">'+(DRV.on?local('إلغاء الشغل','Stop driving jobs'):local('طلب مشوار','Find a fare'))+'</button>';
   text+='<button class="big blue" id="mQuality">'+local('الرسومات','Graphics')+' · '+qualityName()+'</button>';
   text+='<button class="big blue" id="mSteer">'+local('التوجيه','Steering')+' · '+(BelalMobile.arrows?local('أسهم','Arrows'):local('دركسيون','Wheel'))+'</button>';
   text+='<button class="big blue" id="mMotor"></button>';
@@ -18185,6 +18812,9 @@ function wireMenu(){
   $('mHome').onclick=function(){save();location.reload();};
   if($('mRace'))$('mRace').onclick=raceMenu;
   if($('mRally'))$('mRally').onclick=rallyMenu;
+  if($('mMarina'))$('mMarina').onclick=marinePicker;
+  if($('mJobs'))$('mJobs').onclick=workBoard;
+  if($('mPier'))$('mPier').onclick=boatReturnPanel;
   if($('mTruck'))$('mTruck').onclick=function(){switchVehicle(selectedCar==='barq'?'coupe':'barq');save();closeOverlay();};
   if($('mLast'))$('mLast').onclick=function(){closeOverlay();lastPrompt();};
   if($('mRide'))$('mRide').onclick=function(){closeOverlay();drvToggle();};
@@ -18205,6 +18835,7 @@ $('btnFs').addEventListener('click',function(){
   setTimeout(function(){resize();checkRot();},300);
 });
 $('menuBtn').addEventListener('click',function(){
+  if(typeof BUST!=='undefined'&&BUST.freeze>0)return;
   if(rally){racePause();return;}
   var keys=Object.keys(G.items);
   var inv=keys.length?keys.map(function(k){return ti(k)+' x'+G.items[k];}).join(' · '):t('nothing');
@@ -18226,7 +18857,7 @@ $('menuBtn').addEventListener('click',function(){
   $('mReset').onclick=function(){
     if(sprint)return;
     var note=freeMode?
-      local('هتمسح الجولة الحرة ونتايج الرالي وتسجيلات ضد الساعة. حفظ القصة هيفضل زي ما هو.','Reset free drive, rally scores and time trial ghosts? Your story save will stay intact.'):
+      local('هتمسح الجولة الحرة وتقدّم المارينا ونتايج الرالي وتسجيلات ضد الساعة. حفظ القصة هيفضل زي ما هو.','Reset free drive, marina progress, rally scores and time trial ghosts? Your story save will stay intact.'):
       local('هتبدأ القصة من الأول وهتفقد تقدمك فيها. حفظ الجولة الحرة هيفضل زي ما هو.','Reset all story progress? Your free drive save will stay intact.');
     openOverlay('<section class="rideOffer" data-pause><h2>'+t('reset')+'</h2><p>'+note+'</p>'+
       '<div class="choices"><button class="big" id="resetCancel">'+local('رجوع','Back')+'</button>'+
@@ -18247,6 +18878,8 @@ $('menuBtn').addEventListener('click',function(){
 });
 
 window.GTA={
+  marina:marineStats,
+  pierWater:function(){return {active:!!pierWater,static:coastFallback,aboard:!!(P.car&&P.car.boat)};},
   sprint:function(){return sprint?{index:sprint.index,hits:sprint.hits,time:sprint.time,penalty:sprint.penalty,done:sprint.done}:null;},
   mobileStats:function(){return {free:!!freeMode,city:cityTiles&&cityTiles.stats,car:!!(P.car&&P.car.corniche),quality:BelalMobile.mode.name[1],gear:GEAR,steering:IN.steer};},
   enterRoom:function(kind,src){enterInterior(kind,typeof src==='string'?{key:src,id:src}:(src||null));return !!INDOOR;},
@@ -18294,7 +18927,7 @@ window.GTA={
       }}
     return {total:colliders.length,bad:bad.length,centreInRoad:cen,deepOver4:deep,maxDepth:+maxd.toFixed(2),sample:bad.slice(0,12)};},
   trees:function(){return trees.slice(0,40);},
-  misNow:function(){return {on:MIS.on,step:MIS.step,kind:MIS.kind,title:MIS.title,offers:MIS.offers,t:+MIS.t.toFixed(1),car:!!MIS.car,tgt:MIS.target?{x:Math.round(MIS.target.x),z:Math.round(MIS.target.z),v:+((MIS.target.v||0)).toFixed(1)}:null,gap:MIS.target?Math.round(misDist(MIS.target.x,MIS.target.z)):null,
+  misNow:function(){return {on:MIS.on,parked:!!MIS.parked,auto:autoWork,step:MIS.step,kind:MIS.kind,title:MIS.title,offers:MIS.offers,t:+MIS.t.toFixed(1),car:!!MIS.car,tgt:MIS.target?{x:Math.round(MIS.target.x),z:Math.round(MIS.target.z),v:+((MIS.target.v||0)).toFixed(1)}:null,gap:MIS.target?Math.round(misDist(MIS.target.x,MIS.target.z)):null,
     carDead:MIS.car?!!MIS.car.dead:null,carKind:MIS.car?MIS.car.kind:null,pay:MIS.pay,
     from:MIS.from?{x:Math.round(MIS.from.x),z:Math.round(MIS.from.z)}:null,
     to:MIS.to?{x:Math.round(MIS.to.x),z:Math.round(MIS.to.z)}:null,task:(document.getElementById('task')||{}).textContent};},
@@ -18800,9 +19433,9 @@ var _coreUpdateCar=updateCar; updateCar=function(dt){
     ab.addEventListener('pointerdown',fire);
     ab.addEventListener('touchstart',fire,{passive:false});
   }
-  window.addEventListener('keydown',function(e){if(!rally&&(e.key==='f'||e.key==='F'))doAttack();});
+  window.addEventListener('keydown',function(e){if(started&&!rally&&!marine&&(e.key==='f'||e.key==='F'))doAttack();});
 })();
-console.log('Belal Streets v113 ready');
+console.log('Belal Streets v117-marina ready');
 /* ---- Android system back / Escape -------------------------------------------------------
    The APK's onBackPressed calls window.GTABack(): true means it closed something and the
    activity stays, false means nothing was open and the activity may finish. history.pushState
@@ -18833,6 +19466,15 @@ console.log('Belal Streets v113 ready');
     return '';
   }
   function closeTop(){
+    if($('transferClose')){transferClose();return true;}
+    if($('seaClose')){$('seaClose').click();return true;}
+    if($('workBack')){$('workBack').click();return true;}
+    if(marine){
+      if(marine.done)marineLeave();
+      else if(elOverlay.classList.contains('hide'))marinePause();
+      else marineResume();
+      return true;
+    }
     if(rally){
       if(rally.done)leaveRally();
       else if(elOverlay.classList.contains('hide'))racePause();
@@ -18885,14 +19527,14 @@ var XTRA={weather:'auto',radio:0,radioOff:false,lanterns:{free:[],story:[]},gold
     if(d.radio>=0&&d.radio<4)XTRA.radio=d.radio|0;
     XTRA.radioOff=!!d.radioOff;
     if(d.lanterns){['free','story'].forEach(function(m){
-      if(Array.isArray(d.lanterns[m]))XTRA.lanterns[m]=d.lanterns[m].filter(function(n){return Number.isInteger(n)&&n>=0&&n<30;});
+      if(Array.isArray(d.lanterns[m]))XTRA.lanterns[m]=d.lanterns[m].filter(function(n,i,a){return Number.isInteger(n)&&n>=0&&n<30&&a.indexOf(n)===i;});
     });}
     XTRA.gold=!!d.gold;
   }catch(e){}
 })();
 function xtSave(){try{localStorage.setItem(XTKEY,JSON.stringify(XTRA));}catch(e){}}
 /* in the open world: not on the title screen, in a scene or in a rally */
-function xtLive(){return started&&!rally&&!QP.on&&!STORY.on;}
+function xtLive(){return started&&!rally&&!marine&&!QP.on&&!STORY.on;}
 /* a pause panel or the big map is on screen */
 function xtMenuUp(){
   return BMO.open||!$('showroom').classList.contains('hide')||
@@ -19141,7 +19783,7 @@ function radCard(){
   RAD.card=setTimeout(function(){c.className='';},4200);
 }
 function radWanted(){
-  if(XTRA.radioOff||!started||document.hidden||!(P.car||rally))return false;
+  if(XTRA.radioOff||!started||document.hidden||marine||!(P.car||rally))return false;
   if(QP.on||STORY.on||INDOOR||PTRIDE)return false;
   if($('radioPanel'))return true;
   return !(!elOverlay.classList.contains('hide')&&elOvCard.querySelector('[data-pause]'));
@@ -19363,7 +20005,12 @@ function wxTint(){
   if(rain)NIGHT=Math.max(NIGHT,0.2*k);
 }
 var _wxTodUpdate=todUpdate;
-todUpdate=function(dt){_wxTodUpdate(dt);wxTick(dt);wxTint();};
+todUpdate=function(dt){
+  _wxTodUpdate(dt);
+  // Marine routes have their own lighting. Keep the city's storm on hold.
+  if(marine){WXCAP.k=WXCAP.over=0;return;}
+  wxTick(dt);wxTint();
+};
 function wxLayer(){
   if(!WX.cv){
     var g=$('gl');
@@ -19377,7 +20024,7 @@ function wxLayer(){
   return WX.ctx;
 }
 function wxDraw(){
-  var k=(INDOOR||rally)?0:WX.k;
+  var k=(INDOOR||rally||marine)?0:WX.k;
   if(!k){
     if(WX.dirty){WX.ctx.clearRect(0,0,WX.cv.width,WX.cv.height);WX.dirty=false;}
     return;
@@ -19432,7 +20079,7 @@ function wxSounds(){
   WX.snd={rain:layer('highpass',1300,0.5),wind:layer('bandpass',380,1.1),buf:b};
 }
 function wxThunder(){
-  if(!WX.snd||!AC||WX.kind!=='rain'||xtMenuUp()||document.hidden)return;
+  if(!WX.snd||!AC||marine||rally||WX.kind!=='rain'||xtMenuUp()||document.hidden)return;
   var t=AC.currentTime, s=AC.createBufferSource();s.buffer=WX.snd.buf;
   var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(420,t);f.frequency.exponentialRampToValueAtTime(70,t+1.8);
   var g=AC.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.55,t+0.08);
@@ -19441,13 +20088,13 @@ function wxThunder(){
 }
 setInterval(function(){
   if(!AC||AC.state!=='running')return;
-  var quiet=!started||document.hidden||rally||xtMenuUp(), k=quiet?0:WX.k*(INDOOR?0.25:1);
+  var quiet=!started||document.hidden||rally||marine||xtMenuUp(), k=quiet?0:WX.k*(INDOOR?0.25:1);
   if(!WX.snd){if(!k)return;wxSounds();}
   var t=AC.currentTime;
   WX.snd.rain.g.gain.setTargetAtTime(WX.kind==='rain'?0.075*k:0,t,0.25);
   WX.snd.wind.g.gain.setTargetAtTime(WX.kind==='sand'?0.22*k*(0.7+0.3*Math.sin(t*1.7)):0,t,0.25);
   WX.snd.wind.f.frequency.setTargetAtTime(340+140*Math.sin(t*0.9),t,0.3);
-  if(quiet&&WX.cv&&rally&&WX.dirty){WX.ctx.clearRect(0,0,WX.cv.width,WX.cv.height);WX.dirty=false;}
+  if(quiet&&WX.cv&&(rally||marine)&&WX.dirty){WX.ctx.clearRect(0,0,WX.cv.width,WX.cv.height);WX.dirty=false;}
 },180);
 function wxSet(kind){
   XTRA.weather=kind;xtSave();
@@ -19468,6 +20115,7 @@ function radarDraw(){
   var c=mctx, mid=104, cx=104, cz=118;
   var h=P.car?P.car.yaw:cam.yaw+Math.PI, sh=Math.sin(h), ch=Math.cos(h);
   var sc=P.car?1.4-Math.min(.55,Math.abs(P.car.v)*.009):1.55;
+  var sailing=P.car&&P.car.boat;
   var reach=150/sc+40, i, o, p;
   function at(x,z){var dx=x-P.x,dz=z-P.z;return [cx+(-dx*ch+dz*sh)*sc,cz+(-dx*sh-dz*ch)*sc];}
   /* keep a far target on the rim, pointing the way */
@@ -19537,7 +20185,7 @@ function radarDraw(){
     if(Math.hypot(p[0]-mid,p[1]-mid)<=88){c.fillText('🔧',p[0],p[1]);seen=true;}
   }
   if(!seen&&near&&(WANT.stars||(P.car&&P.car.dmg>0.12))){p=rim(at(near.x,near.z));c.fillText('🔧',p[0],p[1]);}
-  if(playerCoupe&&P.car!==playerCoupe){
+  if(!sailing&&playerCoupe&&P.car!==playerCoupe){
     p=rim(at(playerCoupe.x,playerCoupe.z));
     c.fillStyle='#56ffde';c.strokeStyle='#04231f';c.lineWidth=3;
     c.strokeRect(p[0]-5,p[1]-7,10,14);c.fillRect(p[0]-5,p[1]-7,10,14);
@@ -19554,7 +20202,7 @@ function radarDraw(){
   if(G.job)dot(rim(at(G.job.x,G.job.z)),7,'#f9c857','#3d2a00');
   if(WP)dot(rim(at(WP.x,WP.z)),7,'#a258fc','#fff');
   /* a job's moving target has no waypoint: the car he is chasing, or the one he has to take */
-  o=typeof MIS!=='undefined'&&MIS.on?(MIS.kind==='chase'?MIS.target:MIS.kind==='car'&&MIS.step===2?MIS.car:null):null;
+  o=typeof MIS!=='undefined'&&MIS.on&&!MIS.parked?(MIS.kind==='chase'?MIS.target:MIS.kind==='car'&&MIS.step===2?MIS.car:null):null;
   if(o){
     p=rim(at(o.x,o.z));
     c.beginPath();c.moveTo(p[0],p[1]-10);c.lineTo(p[0]+10,p[1]);c.lineTo(p[0],p[1]+10);c.lineTo(p[0]-10,p[1]);c.closePath();
@@ -19570,6 +20218,19 @@ function radarDraw(){
   dot(p,10,'rgba(4,16,22,.85)');
   c.fillStyle='#fff';c.font='bold 14px sans-serif';c.textAlign='center';c.textBaseline='middle';
   c.fillText(local('ش','N'),p[0],p[1]+1);
+  if(sailing&&!boatAtBerth(P.car)){
+    /* A vector anchor stays legible even when the phone has no emoji font. */
+    p=rim(at(BOAT_PIER.x1+5,(BOAT_PIER.z0+BOAT_PIER.z1)*.5));
+    var dx=p[0]-cx,dz=p[1]-cz,length=Math.hypot(dx,dz)||1;
+    if(length<28){p[0]=cx+dx*28/length;p[1]=cz+dz*28/length;}
+    dot(p,14,'#052f47','#66ffdc');
+    c.save();c.translate(p[0],p[1]);
+    c.lineWidth=2.5;c.strokeStyle='#fff5d9';c.lineCap='round';
+    c.beginPath();c.arc(0,-6,2.5,0,Math.PI*2);
+    c.moveTo(0,-3);c.lineTo(0,8);c.moveTo(-4,-1);c.lineTo(4,-1);
+    c.moveTo(-8,2);c.quadraticCurveTo(-7,8,0,8);c.quadraticCurveTo(7,8,8,2);
+    c.stroke();c.restore();
+  }
   /* him: on foot the arrow can point away from where the camera looks */
   c.save();c.translate(cx,cz);if(!P.car)c.rotate(h-P.ry);
   c.beginPath();c.moveTo(0,-16);c.lineTo(11,11);c.lineTo(0,6);c.lineTo(-11,11);c.closePath();

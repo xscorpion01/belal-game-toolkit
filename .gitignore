@@ -15,3 +15,5 @@ __pycache__/
 releases/*.apk
 releases/*.zip
 releases/downloads/*.zip
+
+/releases/downloads/Corniche-3D-*.html

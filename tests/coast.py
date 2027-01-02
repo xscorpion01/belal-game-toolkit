@@ -12,7 +12,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-apk = Path(sys.argv[1]) if len(sys.argv)>1 else root/'releases/BelalGame-v110.apk'
+apk = Path(sys.argv[1]) if len(sys.argv)>1 else root/'releases/BelalGame-v117-marina.apk'
 out = Path(os.environ.get('SHOTS','screenshots'))
 out.mkdir(exist_ok=True)
 base = 'https://game.local/index.html'

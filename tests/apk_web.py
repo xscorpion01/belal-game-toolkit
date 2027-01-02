@@ -13,7 +13,7 @@ import sys
 root = Path(__file__).resolve().parents[1]
 out = Path(os.environ.get('SHOTS', 'screenshots'))
 out.mkdir(exist_ok=True)
-apk = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'releases/BelalGame-v110.apk'
+apk = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'releases/BelalGame-v117-marina.apk'
 missing, errors = [], []
 
 
@@ -76,7 +76,8 @@ with ZipFile(apk) as archive, sync_playwright() as pw:
         page.tap('#mapWrap')
         page.tap('#bmPlacesBtn')
         page.tap('[data-k=coast]')
-        assert page.locator('#plList .plrow').count() == 3
+        assert page.locator('#plList .plrow').count() == 4
+        assert page.locator('#plList [data-n="Boat pier"]').count()==1
         shot('places_en')
         page.locator('#plList .plrow').first.tap()
         page.wait_for_selector('#navArrow:visible')

@@ -16,14 +16,14 @@ var XTRA={weather:'auto',radio:0,radioOff:false,lanterns:{free:[],story:[]},gold
     if(d.radio>=0&&d.radio<4)XTRA.radio=d.radio|0;
     XTRA.radioOff=!!d.radioOff;
     if(d.lanterns){['free','story'].forEach(function(m){
-      if(Array.isArray(d.lanterns[m]))XTRA.lanterns[m]=d.lanterns[m].filter(function(n){return Number.isInteger(n)&&n>=0&&n<30;});
+      if(Array.isArray(d.lanterns[m]))XTRA.lanterns[m]=d.lanterns[m].filter(function(n,i,a){return Number.isInteger(n)&&n>=0&&n<30&&a.indexOf(n)===i;});
     });}
     XTRA.gold=!!d.gold;
   }catch(e){}
 })();
 function xtSave(){try{localStorage.setItem(XTKEY,JSON.stringify(XTRA));}catch(e){}}
 /* in the open world: not on the title screen, in a scene or in a rally */
-function xtLive(){return started&&!rally&&!QP.on&&!STORY.on;}
+function xtLive(){return started&&!rally&&!marine&&!QP.on&&!STORY.on;}
 /* a pause panel or the big map is on screen */
 function xtMenuUp(){
   return BMO.open||!$('showroom').classList.contains('hide')||

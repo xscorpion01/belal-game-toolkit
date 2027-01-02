@@ -516,6 +516,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 </script>
 <link rel="stylesheet" href="mobile.css">
 <link rel="stylesheet" href="rally.css">
+<link rel="stylesheet" href="marina.css">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -585,12 +586,14 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
     <button id="btnPlay"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.5Q5 1 7.5 2.5l13 8q2 1.5 0 3l-13 8Q5 23 5 20.5z"/></svg><span id="storyPlay">ابدأ القصة</span></button>
     <button id="roam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M3 17v-5l3-7h12l3 7v5H3zm1-7h16M5 17v2m14-2v2M6 13.5h2m8 0h2"/></svg><span id="roamText">جولة حرة</span></button>
     <button id="rallyBtn"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 22V3Q9 1 13 4T21 4V15Q17 17 13 14T4 14"/><path stroke="none" fill="currentColor" d="M5 4h4v4H5zM9 8h4v5H9zM13 5h4v5h-4zM17 10h4v5h-4z"/></svg><span id="rallyText">رالي الأهرامات</span></button>
+    <button id="marinaBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 17 2 11l10-3 10 3-3 6M6 10V5h12v5m-8-5V2h4v3m-2 4v7M2 20q2 2 5 0t5 0 5 0 5 0"/></svg><span id="marinaText">المارينا</span></button>
     <div id="options">
       <button id="quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="6" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg><span id="qualityText">متوازن</span></button>
       <button id="btnLang2">English</button>
     </div>
   </div>
-  <div class="tiny" id="startVer">v113</div>
+  <button id="transferBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4m4 12H4l4 4"/></svg><span id="transferText">نقل الحفظ</span></button>
+  <div class="tiny" id="startVer">v117-marina</div>
 </div>
 <div id="driveMeter" class="hide"><b>0</b><span>KM/H</span><i><em></em></i></div>
 <button id="rideAction" class="hide"></button>
@@ -602,6 +605,35 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
   </div>
   <div id="gChoices"><h2 id="gTitle"></h2><div id="gTypes"><button id="gCoupe"></button><button id="gTruck"></button><button id="gGT"></button></div>
     <div id="gPaint"></div><button id="gApply"></button>
+  </div>
+</section>
+<section id="seaHud" class="hide" dir="ltr">
+  <div id="seaChart">
+    <canvas id="seaRadar" width="240" height="240" aria-hidden="true"></canvas>
+    <div id="seaRank" class="hide"><span></span><strong></strong></div>
+  </div>
+  <div id="seaNav">
+    <div id="seaPointer"><svg viewBox="0 0 34 34" fill="currentColor" aria-hidden="true"><path d="M17 2 30 30l-13-6-13 6Z"/></svg></div>
+    <div id="seaData">
+      <div><b id="seaDistance"></b><time id="seaTime"></time></div>
+      <div><span id="seaObjective" dir="auto"></span><b id="seaProgress"></b></div>
+      <div id="seaLine"><i></i></div>
+    </div>
+  </div>
+  <div id="seaTools">
+    <button id="seaCamera"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+    <button id="seaPause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+  </div>
+  <button id="seaHelp" aria-pressed="false"><i></i><span></span></button>
+  <div id="seaMessage" class="hide" dir="auto" role="status"></div>
+  <div class="boatKeys" id="seaSteer">
+    <button id="seaLeft"><svg viewBox="0 0 28 28"><path d="m18 5-9 9 9 9"/></svg></button>
+    <button id="seaRight"><svg viewBox="0 0 28 28"><path d="m10 5 9 9-9 9"/></svg></button>
+  </div>
+  <div id="seaMeter"><strong id="seaSpeed">0</strong><small>KM/H</small><div><i></i></div></div>
+  <div class="boatKeys" id="seaThrottle">
+    <button id="seaStop"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.8"/><path d="M12 8v13M8 11h8M3 14q2 7 9 7t9-7M3 14l4 1m14-1-4 1"/></svg><span></span></button>
+    <button id="seaGas"><svg viewBox="0 0 24 24"><path d="m4 19 8-7 8 7M4 11l8-7 8 7"/></svg><span></span></button>
   </div>
 </section>
 <section id="rallyHud" class="hide" dir="ltr">
@@ -656,6 +688,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 </div>
 <div id="drvR" class="hide">
   <div id="drvRow">
+    <button id="drvMarina" class="dbtn">المارينا</button>
     <button id="drvDrift" class="dbtn"><span id="driftTxt">دريفت</span></button>
     <button id="drvNitro" class="dbtn nitro"><span id="nitroTxt">السرعة القصوى</span></button>
     <button id="drvExit" class="dbtn exit"><span id="drvExitTxt">خروج</span></button>
@@ -710,6 +743,10 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 <script src="terrain.js"></script>
 <script src="mesh.js"></script>
 <script src="models.js"></script>
+<script src="fleet.js"></script>
+<script src="marina.js"></script>
+<script src="marina-view.js"></script>
+<script src="marina-ui.js"></script>
 <script src="city-geometry.js"></script>
 <script src="corniche.js"></script>
 <script src="shift.js"></script>
@@ -717,6 +754,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
 <script src="last-ride.js"></script>
 <script src="rally.js"></script>
 <script src="trial.js"></script>
+<script src="transfer.js"></script>
 <script src="coast-road.js"></script>
 <script src="rally-view.js"></script>
 <script src="rally-ui.js"></script>

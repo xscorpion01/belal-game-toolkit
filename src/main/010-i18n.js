@@ -109,7 +109,7 @@ var BUILD=359;
 /* the number the PLAYER sees. it has to be the number the package is built with, not my build
    counter: he was reading «نسخة ١٩٠» off a v94 install. set this to the release string each
    time the packager names one. */
-var APPVER='v117';
+var APPVER='v117-marina';
 
 /* --- map / stick strings (assigned after the STR literal) --- */
 STR.ar.dressTry='غيّر التيشيرت · تفاعل';STR.ar.dressDone='لبست تيشيرت جديد';STR.ar.dressNo='معاكش فلوس كفاية';
@@ -161,4 +161,3 @@ var CATALOG={
  workshop:[['oil',120],['tyre',450],['spanner',200],['wash',80]],
  bookshop:[['notebook',40],['pen',15],['novel',90],['atlas',150]]
 };
-

@@ -1,5 +1,6 @@
 """Switch the WebView content between the two signed APKs with the same
-localStorage. Uses the packaged assets and the original v107, v108 or v109 save writer."""
+localStorage. Uses the packaged assets and the original v107 to v117 save writers.
+This checks web save compatibility only. Android packages have separate storage."""
 from pathlib import Path
 from urllib.parse import urlsplit
 from zipfile import ZipFile
@@ -10,9 +11,9 @@ import sys
 from playwright.sync_api import sync_playwright
 
 releases=Path(__file__).resolve().parents[1]/'releases'
-new=Path(sys.argv[1]) if len(sys.argv)>1 else releases/'BelalGame-v113.apk'
+new=Path(sys.argv[1]) if len(sys.argv)>1 else releases/'BelalGame-v117-marina.apk'
 version=os.environ.get('UPGRADE_FROM','v107')
-assert version in ('v107','v108','v109')
+assert version in ('v107','v108','v109','v110','v111','v112','v113','v114','v115','v116','v117','v113-marina')
 base='https://game.local/index.html'
 out=Path(os.environ.get('SHOTS','screenshots'))
 out.mkdir(exist_ok=True)
@@ -38,12 +39,18 @@ def switch():
     global active
     active=updated
     page.goto(base)
-    page.wait_for_function("document.getElementById('startVer').textContent==='v113'")
+    page.wait_for_function("document.getElementById('startVer').textContent==='v117-marina'")
 
 
 def check():
     page.goto(base)
-    assert page.locator('#startVer').inner_text()==version
+    # Published v114–116 APKs still printed v113 in their WebView.
+    label='v113' if version in ('v114','v115','v116','v113-marina') else version
+    assert page.locator('#startVer').inner_text()==label
+    if version=='v113-marina':
+        assert page.locator('#transferBtn').count()==1
+    elif version in ('v113','v114','v115','v116','v117'):
+        assert page.locator('#transferBtn').count()==0
     page.tap('#quality')
     page.tap('#quality')
     page.tap('#roam')
@@ -96,7 +103,8 @@ def check():
     print('Upgrade, saved story goal, two wallets, paint, active fare and quick rally OK',flush=True)
 
 
-with ZipFile(releases/('BelalGame-'+version+'.apk')) as original,ZipFile(new) as updated,sync_playwright() as pw:
+old_apk=Path(os.getenv('ORIGINAL_APK',releases/('BelalGame-'+version+'.apk')))
+with ZipFile(old_apk) as original,ZipFile(new) as updated,sync_playwright() as pw:
     active=original
     browser=pw.chromium.launch(executable_path=shutil.which('chromium'),
         args=['--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage'])

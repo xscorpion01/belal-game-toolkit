@@ -566,7 +566,8 @@ function farePin(){
   setTask(t(picking?'drvGoPick':'drvTakeTo')+' '+name);
 }
 function startFare(ride){
-  if(DRV.on||!P.car)return;
+  if(DRV.on||!P.car||P.car.boat)return;
+  parkJob();
   DRV.on=true;DRV.from=ride.from;DRV.to=ride.to;DRV.name=ride.name;DRV.fare=ride.fare;DRV.st=ride.st;
   if(DRV.st==='pickup'){
     var f=DRV.from;
@@ -597,7 +598,7 @@ function drvStop(){
 }
 function drvRequest(){
   if(sprint||(lastPending()&&lastRide.phase!=='waiting'))return false;
-  if(DRV.on||!P.car||P.car.bike||P.car.dead){
+  if(DRV.on||!P.car||P.car.bike||P.car.boat||P.car.dead){
     toast(local('اركب عربية الأول','Get into a car first'));return false;
   }
   if(G.job||G.goal||G.qpNext||QP.on||STORY.on||PTRIDE){

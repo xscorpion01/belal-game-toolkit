@@ -103,8 +103,11 @@ function wireSteer(id,dir){
 }
 function setDriveUI(on){
   on=!!on;
+  document.body.classList.toggle('cityBoat',!!(on&&P.car&&P.car.boat));
+  document.body.classList.toggle('boatTasks',!!(on&&P.car&&P.car.boat&&freeMode));
   if(driveUI===on)return;
   driveUI=on;
+  $('drvExitTxt').textContent=t('exitShort');
   document.body.classList.toggle("atWheel",on);
   releaseControls();
 

@@ -7,6 +7,7 @@ function radarDraw(){
   var c=mctx, mid=104, cx=104, cz=118;
   var h=P.car?P.car.yaw:cam.yaw+Math.PI, sh=Math.sin(h), ch=Math.cos(h);
   var sc=P.car?1.4-Math.min(.55,Math.abs(P.car.v)*.009):1.55;
+  var sailing=P.car&&P.car.boat;
   var reach=150/sc+40, i, o, p;
   function at(x,z){var dx=x-P.x,dz=z-P.z;return [cx+(-dx*ch+dz*sh)*sc,cz+(-dx*sh-dz*ch)*sc];}
   /* keep a far target on the rim, pointing the way */
@@ -76,7 +77,7 @@ function radarDraw(){
     if(Math.hypot(p[0]-mid,p[1]-mid)<=88){c.fillText('🔧',p[0],p[1]);seen=true;}
   }
   if(!seen&&near&&(WANT.stars||(P.car&&P.car.dmg>0.12))){p=rim(at(near.x,near.z));c.fillText('🔧',p[0],p[1]);}
-  if(playerCoupe&&P.car!==playerCoupe){
+  if(!sailing&&playerCoupe&&P.car!==playerCoupe){
     p=rim(at(playerCoupe.x,playerCoupe.z));
     c.fillStyle='#56ffde';c.strokeStyle='#04231f';c.lineWidth=3;
     c.strokeRect(p[0]-5,p[1]-7,10,14);c.fillRect(p[0]-5,p[1]-7,10,14);
@@ -93,7 +94,7 @@ function radarDraw(){
   if(G.job)dot(rim(at(G.job.x,G.job.z)),7,'#f9c857','#3d2a00');
   if(WP)dot(rim(at(WP.x,WP.z)),7,'#a258fc','#fff');
   /* a job's moving target has no waypoint: the car he is chasing, or the one he has to take */
-  o=typeof MIS!=='undefined'&&MIS.on?(MIS.kind==='chase'?MIS.target:MIS.kind==='car'&&MIS.step===2?MIS.car:null):null;
+  o=typeof MIS!=='undefined'&&MIS.on&&!MIS.parked?(MIS.kind==='chase'?MIS.target:MIS.kind==='car'&&MIS.step===2?MIS.car:null):null;
   if(o){
     p=rim(at(o.x,o.z));
     c.beginPath();c.moveTo(p[0],p[1]-10);c.lineTo(p[0]+10,p[1]);c.lineTo(p[0],p[1]+10);c.lineTo(p[0]-10,p[1]);c.closePath();
@@ -109,6 +110,19 @@ function radarDraw(){
   dot(p,10,'rgba(4,16,22,.85)');
   c.fillStyle='#fff';c.font='bold 14px sans-serif';c.textAlign='center';c.textBaseline='middle';
   c.fillText(local('ش','N'),p[0],p[1]+1);
+  if(sailing&&!boatAtBerth(P.car)){
+    /* A vector anchor stays legible even when the phone has no emoji font. */
+    p=rim(at(BOAT_PIER.x1+5,(BOAT_PIER.z0+BOAT_PIER.z1)*.5));
+    var dx=p[0]-cx,dz=p[1]-cz,length=Math.hypot(dx,dz)||1;
+    if(length<28){p[0]=cx+dx*28/length;p[1]=cz+dz*28/length;}
+    dot(p,14,'#052f47','#66ffdc');
+    c.save();c.translate(p[0],p[1]);
+    c.lineWidth=2.5;c.strokeStyle='#fff5d9';c.lineCap='round';
+    c.beginPath();c.arc(0,-6,2.5,0,Math.PI*2);
+    c.moveTo(0,-3);c.lineTo(0,8);c.moveTo(-4,-1);c.lineTo(4,-1);
+    c.moveTo(-8,2);c.quadraticCurveTo(-7,8,0,8);c.quadraticCurveTo(7,8,8,2);
+    c.stroke();c.restore();
+  }
   /* him: on foot the arrow can point away from where the camera looks */
   c.save();c.translate(cx,cz);if(!P.car)c.rotate(h-P.ry);
   c.beginPath();c.moveTo(0,-16);c.lineTo(11,11);c.lineTo(0,6);c.lineTo(-11,11);c.closePath();

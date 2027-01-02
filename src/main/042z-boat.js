@@ -9,9 +9,24 @@ STR.ar.boatBoard='اركب المركب';STR.en.boatBoard='Board the boat';
 
 /* the pier deck and the berth beside it. these numbers match the pier built in the world
    (005-world-constants, the sea block) and the boat spawned below. */
-var BOAT_PIER={x0:464,x1:483,z0:-190,z1:-182,y:0.52};
-var BOAT_BERTH={x0:483,x1:494,z0:-192,z1:-180};
-var BOAT_SEA_Y=0.16;
+var BOAT_PIER={x0:SPAN+68,x1:SPAN+87,z0:-190,z1:-182,y:0.52};
+var BOAT_BERTH={x0:BOAT_PIER.x1,x1:SPAN+98,z0:-192,z1:-180};
+var BOAT_SEA_Y=0.4;
+var pierWater=null,coastFallback=false,mooredYacht=null;
+function drawCoastWater(){
+  if(coastFallback||!mooredYacht||rally)return;
+  if(INDOOR||P.x<SPAN+52||Math.abs(P.z)>SPAN+160){
+    if(pierWater&&P.x<SPAN+10){pierWater.dispose();pierWater=null;}
+    return;
+  }
+  if(!pierWater){
+    try{pierWater=BelalMarinaView.create(gl,Buf,SPAN-396,true);}
+    catch(error){coastFallback=true;console.warn('Using static shore',error);return;}
+  }
+  var c=mooredYacht;
+  c.elapsed=GAME_SEC;
+  pierWater.draw(c,cam,vp,sunDir,FOG_COL,NIGHT);
+}
 
 function onPier(x,z){
   var p=BOAT_PIER;
@@ -26,10 +41,37 @@ function boatAtBerth(c){
 function spawnBoat(){
   if(typeof cars==='undefined')return;
   for(var i=0;i<cars.length;i++)if(cars[i].boat)return;
-  cars.push({x:488,z:-186,yaw:Math.PI/2,v:0,col:[0.94,0.95,0.97],variant:'boat',
+  cars.push({x:BOAT_PIER.x1+5,z:-186,yaw:Math.PI/2,v:0,col:[0.94,0.95,0.97],variant:'boat',
              boat:true,parked:true,kind:'parked',dmg:0,_bob:0});
+  mooredYacht=cars[cars.length-1];
+}
+/* The berth is wider than the distance from which the boat can be boarded.
+   Pull it to the cleat on exit so it can always be boarded again. */
+function moorBoat(c){
+  c.x=BOAT_PIER.x1+5;c.z=(BOAT_PIER.z0+BOAT_PIER.z1)/2;
+  c.yaw=Math.PI/2;c.v=0;c._st=0;
+}
+function boatReturnPanel(){
+  var c=P.car;
+  if(!c||!c.boat)return;
+  releaseControls();
+  if(boatAtBerth(c)){closeOverlay();exitCar();return;}
+  var d=Math.round(Math.hypot(c.x-BOAT_PIER.x1-5,c.z+186));
+  openOverlay('<section data-pause class="racePanel harborGrid workBoard" role="dialog" aria-labelledby="pierTitle">'+
+    '<div class="seaTitle"><h2 id="pierTitle">'+local('رصيف الكورنيش','Corniche pier')+'</h2><strong>'+d+' m</strong></div>'+
+    '<p>'+local('ترجع بالمركب وتنزل على الرصيف؟ الرجوع مجّاني.','Return the boat and step onto the pier? The trip is free.')+
+    '</p><div class="seaOptions"><button id="pierReturn">'+local('ارجع للرصيف','Return to pier')+
+    '</button><button id="pierCancel">'+local('كمّل الإبحار','Keep sailing')+'</button></div></section>');
+  $('pierCancel').onclick=closeOverlay;
+  $('pierReturn').onclick=function(){
+    closeOverlay();
+    if(P.car===c){moorBoat(c);exitCar();save();}
+  };
 }
 function updateBoat(c,dt){
+  var distance=Math.round(Math.hypot(c.x-BOAT_PIER.x1-5,c.z+186));
+  var label=boatAtBerth(c)?t('exitShort'):local('الرصيف','Pier')+' · '+distance+local('م','m');
+  if($('drvExitTxt').textContent!==label)$('drvExitTxt').textContent=label;
   var v=inputVec(), f=v[0], s=v[1];
   if(typeof driveUI!=='undefined'&&driveUI)s=clamp(s+IN.steer,-1,1);
   var gear=(typeof GEAR!=='undefined')?GEAR:'D';
@@ -51,16 +93,20 @@ function updateBoat(c,dt){
   var nx=c.x+Math.sin(c.yaw)*c.v*dt, nz=c.z+Math.cos(c.yaw)*c.v*dt;
   /* the sea is its road. land, the bridge and the edge of the world stop it, the water does not */
   var wet=onWater(nx,nz), berth=(nx>=BOAT_BERTH.x0&&nx<=BOAT_BERTH.x1&&nz>=BOAT_BERTH.z0&&nz<=BOAT_BERTH.z1);
-  var solid=vehBlocked(nx,nz,1.55);
+  var solid=onPier(nx,nz)||vehBlocked(nx,nz,1.55);
   /* the bridge towers stand in the water: the hull stops against them */
   var obs=(typeof window!=='undefined'&&window.BOAT_OBSTACLES)||[];
   for(var oi=0;oi<obs.length;oi++){
     var ob=obs[oi];
     if(Math.hypot(nx-ob.x,nz-ob.z)<ob.r+1.3){solid=true;break;}
   }
-  var edge=(Math.abs(nx)>SPAN+168||Math.abs(nz)>SPAN+158);
+  var edge=nx>SPAN+492||Math.abs(nz)>SPAN+158;
   if((!wet&&!berth)||solid||edge){
-    if(c.v>1.2&&typeof toast==='function'){/* a soft bump, not a crash: the hull just stops */}
+    if((edge||solid)&&Math.abs(c.v)>3&&(c.bumpAt==null||GAME_SEC-c.bumpAt>3)){
+      c.bumpAt=GAME_SEC;
+      toast(edge?local('آخر منطقة الإبحار · لفّ ناحية المرساة','Sailing limit · turn toward the anchor'):
+        local('ارجع لورا بالـ R','Select R to back away'));
+    }
     c.v*=0.2;
     return;
   }
@@ -68,9 +114,9 @@ function updateBoat(c,dt){
   c._bob=(c._bob||0)+dt;
 }
 function drawBoat(c){
-  var t=performance.now()*0.0016;
+  var t=GAME_SEC*1.6;
   var bob=Math.sin(t+(c._bob||0))*0.05+Math.sin(t*1.7)*0.02;
-  var y=BOAT_SEA_Y+bob;
+  var y=pierWater?BelalMarinaView.wave(c.x-SPAN+396,c.z,GAME_SEC%4096)+bob*.5:BOAT_SEA_Y+bob;
   var fx=Math.sin(c.yaw), fz=Math.cos(c.yaw);
   /* the hull is the game's own yacht model - the one the Corniche already floats offshore - so
      the boat he drives has a real bow, sheer and cabin instead of a crate on the water. it is a

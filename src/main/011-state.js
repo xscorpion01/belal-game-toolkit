@@ -25,7 +25,8 @@ function savePayload(){
     finale:freeMode?undefined:lastRide?lastRide.snapshot(P.car):lastSave,
     rally:freeMode?rallyTable:undefined,barq:freeMode?selectedCar==='barq':undefined,
     vehicle:freeMode?selectedCar:undefined,
-    shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD,
+    marina:freeMode?harborRecords:undefined,
+    shift:shiftResume||BelalShift.snapshot(DRV,P.car,storyGate()),clock:marine?landTime:QP.on?QP.todWas:STORY.on?STORY.todWas:TOD,
     wrecks:WRECKS.length?WRECKS.slice(-10):undefined,shirt:G.shirt||0,jobs:G.jobs||0};
 }
 function saveSettings(){
@@ -43,12 +44,17 @@ function loadSettings(){
   return got;
 }
 function save(){
-  // A quick race opens before the city exists. Merge only race results
-  // into the original slot so quests, active rides and other fields survive.
+  if(marine)BelalMarina.checkpoint(harborRecords,marine);
+  // Quick starts do not build the city. Only merge changes made here.
+  // Keep the original position, active fare, clock, garage and other modes.
   if(!built){
-    if(quickSlot&&freeMode&&rally&&rally.claimed&&!rally.solo){
-      quickSlot.rally=rallyTable;quickSlot.barq=selectedCar==='barq';quickSlot.money=G.money;
-      quickSlot.vehicle=selectedCar;
+    if(quickSlot&&freeMode&&(marine||(rally&&rally.claimed&&!rally.solo))){
+      quickSlot.money=G.money;
+      if(marine)quickSlot.marina=harborRecords;
+      else{
+        quickSlot.rally=rallyTable;quickSlot.barq=selectedCar==='barq';
+        quickSlot.vehicle=selectedCar;
+      }
       delete quickSlot.fresh;
       try{localStorage.setItem(FREE_KEY,JSON.stringify(quickSlot));}catch(e){}
     }
@@ -129,6 +135,7 @@ function applySave(d){
   var sp0=null;
   G.story.rides=Math.max(0,Math.min(2,Math.floor(G.story.rides||0)));
   if(freeMode){rallyTable=BelalRally.records(d.rally);selectedCar=BelalRally.selected(d,rallyTable);}
+  if(freeMode)harborRecords=BelalMarina.read(d.marina);
   if(TOD_Q<0&&Number.isFinite(d.clock)&&d.clock>=0&&d.clock<24)TOD=d.clock;
   if(!freeMode){
     if(d.finale&&typeof d.finale==='object')lastSave=d.finale;

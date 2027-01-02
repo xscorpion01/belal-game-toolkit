@@ -26,7 +26,7 @@ function frame(now){
   if(!isFinite(dt)||dt<=0)dt=0.016;
   if(dt>0.08)dt=0.08;
   DT=dt;
-  GAME_SEC+=dt;
+  if(!marine&&!rally)GAME_SEC+=dt;
   fpsAcc+=elapsed;fpsN++;
   if(fpsAcc>0.5){FPS=Math.round(fpsN/fpsAcc);fpsAcc=0;fpsN=0;
     if(DBG)$('fps').textContent=FPS+' fps · '+Math.round(scale*100)+'% · '+Math.round((cityTiles?cityTiles.stats.submitted:0)/1000)+'k';
@@ -38,6 +38,7 @@ function frame(now){
     if(lowT>=2&&scale>0.6){var ns=Math.max(0.6,scale-0.12);if(ns!==scale){scale=ns;resize();}lowT=0;}
     else if(FPS>=target*.90&&scale<maxScale){var nu=Math.min(maxScale,scale+0.06);if(nu!==scale){scale=nu;resize();}}
   }
+  if(marine){pollGamepad(dt);marineFrame(dt);return;}
   if(rally){pedTick();pollGamepad(dt);rallyFrame(dt);return;}
   todUpdate(dt);
   lampUpdate(dt);
@@ -46,7 +47,7 @@ function frame(now){
   updatePlayer(dt);
   if(P.car&&!QP.on&&!STORY.on&&!PHONE.open&&elOverlay.classList.contains('hide')){
     var throttle=Math.max(IN.gas,KEYS.w||KEYS.arrowup?1:0,-GP.fy);
-    BelalMotor.step(AC,P.car.v,throttle,IN.drift||IN.brake>.6,NIT.on&&NIT.tank>.02,P.car.truck);
+    BelalMotor.step(AC,P.car.v,throttle,IN.drift||IN.brake>.6,NIT.on&&NIT.tank>.02,P.car.truck||P.car.boat,!!P.car.boat);
   }else BelalMotor.quiet();
   if(typeof updateLift==='function')updateLift(dt);
   if(typeof updateAptDoors==='function')updateAptDoors(dt);

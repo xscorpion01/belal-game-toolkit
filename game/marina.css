@@ -1,0 +1,250 @@
+/* The marina stays a single tap from the title, even in a pre-inset WebView. */
+#start #marinaBtn{display:flex;align-items:center;justify-content:center;
+ border-radius:14px;border:1px solid #96e6ffb0;background:linear-gradient(112deg,#13537c,#127f99);
+ color:white;box-shadow:0 4px 0 #062e49,0 6px 19px #0005;font-size:16px;font-size:clamp(14px,2vw,20px);
+ font-weight:900;gap:12px;min-height:46px;min-height:clamp(46px,11.8vh,63px);padding:3px 10px;margin:0}
+@media(orientation:landscape){
+ #start #launch{gap:clamp(6px,1.82vh,15px)}
+ #start #btnPlay,#start #roam,#start #marinaBtn,#start #rallyBtn{min-height:clamp(44px,11.7vh,65px)}
+}
+@media(orientation:landscape) and (max-height:352px){
+ #start #launch h1{font-size:25px;line-height:1.44}
+ #start #launch .mark{display:none}
+ #start #launch{gap:6px}
+ #start #launch button{font-size:13px;min-height:44px}
+}
+@media(orientation:landscape) and (max-height:298px){
+ #start #launch{width:51vw;margin:0}
+ #start #launch header{display:none}
+}
+@media(orientation:portrait){#start #marinaBtn{min-height:clamp(44px,7vh,62px);font-size:16px}}
+@supports not (inset:0){
+ #start #launch>button,#start #options{margin-top:1.7vh}
+}
+.harborPick #overlay{z-index:315}
+#ovCard #mMarina{background:linear-gradient(110deg,#14547b,#167f94);color:white}
+.harborGrid .seaTitle{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.harborGrid .seaTitle h2{font:800 22px/1.5 BelalKufi,system-ui;margin:0}
+.harborGrid .seaTitle strong{font:bold italic 24px system-ui;color:#70f7d4}
+.harborGrid .seaTitle .x{width:44px;min-width:44px;font-size:22px;height:44px}
+.harborGrid button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.missions,.seaOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.seaJob{display:block;text-align:start;min-width:0;
+  padding:12px 10px;border:1px solid #4798ae;border-radius:15px;
+  background:linear-gradient(120deg,#0e5776,#073748);color:#f6fdff;position:relative;overflow:hidden}
+.seaJob svg{width:100%;height:auto;max-height:64px;filter:drop-shadow(0px 4px 4px #0003)}
+/* WebView 74 stacks a button's direct children even with display:grid.
+   The inner grid keeps the illustration and the text on the same row. */
+.seaJob .seaContents{display:grid;grid-template-columns:25% minmax(0,1fr);gap:11px;align-items:center}
+.seaContents span{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.seaJob small{font:700 11px/1.74 BelalKufi,system-ui;color:#d0e8f6;min-height:20px}
+.seaJob strong{font:800 16px/1.77 BelalKufi,system-ui}
+.seaJob b{font:700 13px/1.65 BelalKufi,system-ui;color:#63f7db}
+.seaJob bdi{font:700 15px/1.56 system-ui;direction:ltr}
+#seaRoute1{background:linear-gradient(142deg,#5e466d,#33274f);border-color:#8a6b9f}
+#seaRoute2{background:linear-gradient(116deg,#342e62,#16294c);border-color:#726bb2}
+#seaRoute3{background:linear-gradient(118deg,#115860,#0d3745);border-color:#4c9f99}
+.seaJob:disabled{filter:saturate(.6);cursor:default;opacity:.86}
+.seaJob:disabled b{font-size:11px;color:#ffd291}
+.craftRow{display:flex;align-items:center;justify-content:space-between;margin:12px auto 0;font:700 12px/1.65 BelalKufi,system-ui}
+.craftRow span{text-align:end;max-width:69%;color:#d2e5f4}
+#seaCraft,.seaOptions button{color:white;background:#204558;border:1px solid #b3e0ea3d;border-radius:12px;padding:7px 10px}
+#seaCraft{min-width:106px}
+#seaCraft:disabled{border:0;background:#163240;color:#a8cdd2}
+#seaCraft:not(:disabled),#seaContinue,#seaNext,#seaList:first-child{background:#56f5dc;color:#042835}
+.harborGrid p{font-size:14px;margin:9px auto 14px}
+.harborGrid p.seaUnlock{color:#ffe196}
+.seaOptions button:nth-last-child(1):nth-child(odd){grid-column:1/-1}
+.seaScore{display:flex;justify-content:center;align-items:center;font-size:16px;color:#61e3dc}
+.seaScore b{font:bold italic 32px system-ui;color:white;margin:0 12px}
+@media(max-height:383px),(max-width:740px){
+ #ovCard.raceDialog{padding:10px 11px}
+ .harborGrid .seaTitle{margin-bottom:7px}
+ .harborGrid .seaTitle h2{font-size:18px}
+ .missions,.seaOptions{gap:7px}
+ .seaJob{padding:7px}
+ .seaJob .seaContents{gap:6px;grid-template-columns:22% minmax(0,1fr)}
+ .seaJob svg{max-height:50px}
+ .seaJob strong{font-size:13px;line-height:1.61}
+ .seaJob small,.seaJob:disabled b{font-size:10px}
+ .seaJob b{font-size:11px}
+ .seaJob bdi{font-size:12px}
+ .craftRow{font-size:11px;margin-top:7px}
+ .harborGrid p{font-size:12px;margin:5px 0 8px}
+}
+@media(orientation:portrait),(max-width:479px){
+ .missions{grid-template-columns:1fr}
+ .seaJob .seaContents{grid-template-columns:20% minmax(0,1fr)}
+}
+.onWater #radioCard,.onWater #wxCanvas,.harborPick #radioCard,.onWater #bustBar,.onWater #xtBanner,.onWater #hud,.onWater #drvL,.onWater #drvR,.onWater #acts,.onWater #labels,.onWater #dpad,
+.onWater #musicBtn,.onWater #driveMeter,.onWater #rideAction,.onWater #navArrow,.onWater #toast,.onWater #vmLayer,
+.onWater #reticle,.onWater #stickZone,.onWater #stickBase,.onWater #hurtFx,.onWater #wpnChip{display:none!important}
+#seaHud{position:fixed;top:0;left:0;right:0;bottom:0;z-index:13;color:#fff;pointer-events:none;
+ direction:ltr;font:700 12px/1.45 BelalKufi,system-ui;--glass:#051e31dc;--edge:#b4e0ed54}
+#seaHud button{color:white;-webkit-tap-highlight-color:transparent;pointer-events:auto;touch-action:none;
+ padding:0;background:var(--glass);border:1px solid var(--edge);border-radius:15px;font:inherit;cursor:pointer;min-width:44px;min-height:44px}
+#seaTools,#seaNav,#seaHelp,#seaMeter,#seaMessage,#seaChart,.boatKeys{position:absolute}
+#seaTools,#seaNav,#seaChart{top:calc(10px + env(safe-area-inset-top))}
+#seaTools{right:calc(12px + var(--sr));display:grid;grid-template-columns:repeat(2,46px);gap:7px}
+#seaTools button{height:46px;position:relative}
+#seaTools button svg{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+#seaHud button svg{fill:none;stroke:currentColor;width:26px;height:26px;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#seaHud #seaHelp{right:calc(12px + var(--sr));top:calc(63px + env(safe-area-inset-top));font-size:11px;
+ display:flex;align-items:center;justify-content:center;min-width:99px;padding:4px 6px}
+#seaHelp i{background:#708692;width:8px;height:8px;border-radius:10px;display:inline-block;margin-right:5px}
+#seaHelp[aria-pressed=true] i{background:#59ffce;box-shadow:0 0 8px #18eeb4}
+#seaHud #seaHelp[aria-pressed=true]{color:#75fff0;border-color:#71e7d3ac}
+#seaHud #seaHelp.hide{display:none}
+/* Stack the score below the radar even on WebViews without CSS clamp(). */
+#seaChart{left:calc(12px + var(--sl))}
+#seaRadar{display:block;width:102px;height:102px;width:clamp(82px,23vh,123px);height:clamp(82px,23vh,123px);border-radius:50%;
+ border:2px solid #c7f1edab;box-shadow:0 4px 12px #0318253b}
+#seaNav{left:50%;transform:translateX(-50%);width:40vw;max-width:340px;display:flex;align-items:center;
+ border-radius:17px;background:var(--glass);padding:9px 14px 10px;border:1px solid var(--edge)}
+#seaPointer{width:42px;height:42px;border:1px solid #637a89;margin-right:12px;border-radius:50%;
+ display:grid;place-items:center;color:#ffbd52;background:#032638}
+#seaPointer.complete{color:#61f4d7}
+#seaPointer svg{width:74%;height:74%}
+#seaData{flex:1}
+#seaData>div{display:flex;align-items:center;justify-content:space-between}
+#seaTime{font:bold italic 18px system-ui;font-variant-numeric:tabular-nums}
+#seaDistance{font:bold 17px system-ui;color:#ffda8f}
+#seaProgress{font:800 13px system-ui;color:#67ffdd}
+#seaObjective{font-size:12px;margin:3px 0}
+#seaLine,#seaMeter>div{height:4px;background:#547081;border-radius:8px;overflow:hidden}
+#seaLine i,#seaMeter i{width:100%;height:100%;display:block;transform-origin:left;background:#59eacf;border-radius:8px}
+#seaLine.boarding i{background:#ffca60}
+.boatKeys,#seaMeter{bottom:calc(14px + var(--sb))}
+.boatKeys{display:grid;grid-auto-flow:column;gap:10px}
+#seaSteer{left:calc(14px + var(--sl))}
+#seaThrottle{right:calc(14px + var(--sr))}
+#seaHud .boatKeys button{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:#08293cc2;width:77px;height:91px;width:clamp(60px,10vw,95px);height:clamp(73px,20vh,115px);
+  border-radius:22px;color:#f1fcff;border:2px solid #c2ebf4b8;box-shadow:0 4px 8px #03162247}
+#seaHud .boatKeys svg{width:32px;height:32px;stroke-width:2.6}
+#seaHud #seaGas{background:#055c66e3;border-color:#5affda;color:#94ffe7}
+#seaHud .boatKeys button span{margin-top:5px;font-size:14px}
+#seaHud .boatKeys button.down,#seaHud #seaGas.down{border-color:#94ffe6;background:#159a92dc;transform:scale(.96);color:white}
+#seaHud #seaStop.down{background:#b64c42e6;border-color:#ffcd95}
+#seaMeter{left:50%;transform:translateX(-50%);min-width:117px;background:var(--glass);border-radius:16px;
+ text-align:center;padding:7px 10px 10px;border-bottom:2px solid #54f6db}
+#seaMeter strong{font:italic 800 28px system-ui}
+#seaMeter small{color:#b5cbd7;margin-left:4px;font:bold 10px system-ui}
+#seaMeter>div{margin-top:4px}
+#seaMessage{top:calc(100px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--glass);
+ max-width:47vw;text-align:center;padding:8px 13px;border-radius:16px;white-space:normal;line-height:1.65;color:#ffde96}
+@media(max-width:696px),(max-height:360px){
+ #seaNav{width:43vw;padding:6px 9px}
+ #seaTime,#seaDistance{font-size:15px}
+ #seaObjective{font-size:11px}
+ #seaPointer{width:34px;height:34px;margin-right:7px}
+ #seaMessage{top:calc(79px + env(safe-area-inset-top));font-size:11px;padding:5px 9px}
+ #seaTools{gap:5px;grid-template-columns:repeat(2,44px)}
+ #seaHud #seaHelp{min-width:93px;font-size:10px}
+ #seaTools,#seaHud #seaHelp,#seaThrottle{right:calc(7px + var(--sr))}
+ #seaChart,#seaSteer{left:calc(7px + var(--sl))}
+ #seaMeter{min-width:95px;padding:5px 7px}
+ #seaMeter strong{font-size:21px}
+ .boatKeys{gap:7px}
+ #seaHud .boatKeys button{border-radius:16px}
+ #seaHud .boatKeys button span{font-size:12px}
+ #seaHud .boatKeys svg{width:26px;height:26px}
+}
+#seaMessage.boarding{top:auto;bottom:calc(88px + var(--sb))}
+#seaHud #seaStop.ready{color:#ffdd99;border-color:#ffcf70;background:#69421cd9;box-shadow:0 0 16px #ffb135aa}
+#seaHud #seaStop.ready.down{color:#092c32;background:#63f5d9;border-color:white}
+#seaMeter.turbo{color:#ffce66;border-bottom-color:#ffae30}
+#seaMeter.turbo i{background:#ffc133}
+#seaRank{margin-top:7px;padding:5px 0;border-radius:13px;
+ background:var(--glass);border:1px solid var(--edge);text-align:center;font-size:11px}
+#seaRank strong{display:block;font:italic 800 21px system-ui;color:#6cffed}
+#seaRank.first strong{color:#ffcf63}
+@media(max-width:696px),(max-height:360px){
+ #seaRank{padding:3px 0}
+ #seaRank strong{font-size:18px}
+}
+@media(max-height:310px),(max-width:520px){
+ #seaRadar{width:74px;height:74px}
+ #seaRank{margin-top:4px;padding:2px 0}
+ #seaHud .boatKeys button{width:57px;height:71px}
+ #seaMeter{min-width:87px}
+ #seaHud .boatKeys button span{font-size:11px}
+ #seaNav{padding:6px}
+ #seaMessage.boarding{bottom:calc(70px + var(--sb))}
+}
+/* Save codes are the only selectable text on the play surface. */
+#start #transferBtn{position:absolute;left:calc(14px + var(--sl));top:calc(12px + env(safe-area-inset-top));
+  padding:6px 13px;background:#062131de;color:#edfffd;border:1px solid #86d8df8c;border-radius:14px;
+  font:700 13px BelalKufi,system-ui;min-height:44px}
+#transferBtn svg{vertical-align:middle;width:21px;height:21px;margin-right:7px;stroke:#66f6df;stroke-width:2.2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#start.preparing #transferBtn,#start.interrupted #transferBtn{display:none}
+.transferring #overlay{z-index:316}
+.transferBox{text-align:start}
+#transferInfo{font-size:13px;line-height:1.83;color:#eaf6ff;margin:6px 0 11px}
+#transferCode{display:block;width:100%;font:16px/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;
+  background:#071826;border:1px solid #367188;color:#b6dfef;border-radius:12px;padding:10px;resize:none;
+  height:86px;min-height:48px;max-height:21vh;margin-bottom:12px;overflow-y:auto;touch-action:pan-y;
+  user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+#transferCode:focus{outline:2px solid #59f5dc}
+@media(orientation:landscape){
+ .transferring #overlay.pasteSave{align-items:flex-start;padding-top:calc(7px + env(safe-area-inset-top))}
+ .pasteSave #transferInfo{display:none}
+ .pasteSave #transferCode{height:16vh;max-height:90px}
+ .pasteSave .seaTitle{margin-bottom:6px}
+}
+.transferBox .seaOptions button:first-child{background:#57f4dd;color:#062836}
+#transferStatus{color:#ffdb9c;margin:11px 0 0;font-size:12px}
+#transferStatus:empty{display:none}
+@media(max-height:350px){
+ #transferCode{height:56px;margin-bottom:7px}
+ #transferInfo,#transferStatus{font-size:11px;margin:5px 0}
+}
+
+/* The work menu uses the same touch spacing and Back affordance as the marina. */
+#ovCard #mJobs{background:#604127;color:#ffe0a9;border-color:#f7c47270}
+#ovCard #mPier{background:#155d79;color:white;border-color:#94e4fd}
+.workBoard{text-align:start}
+.workBoard .workSummary{font-size:13px;color:#d5ecf6;margin-bottom:12px}
+.workSummary bdi,.workNow bdi{color:#6bf8dc;font:bold 16px system-ui}
+.workChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.workChoices button,.workNow{color:#fff;background:linear-gradient(132deg,#18516a,#0d3248);
+ padding:12px 6px;border-radius:13px;border:1px solid #74daff80}
+.workChoices button:nth-child(2){background:linear-gradient(132deg,#0c605b,#043c40);border-color:#54e8ce80}
+.workChoices button:nth-child(3){background:linear-gradient(132deg,#5a3b64,#302745);border-color:#cb9fff80}
+.workChoices button span{display:grid;justify-items:center;gap:4px}
+.workChoices svg{display:block;stroke:#fff;stroke-width:1.9;fill:none;stroke-linejoin:round;stroke-linecap:round;width:34px;height:34px}
+.workChoices strong{font-size:14px}
+.workChoices small{font-size:11px;font-weight:700;line-height:1.6;color:#e2edef}
+.workChoices bdi{font:italic 900 20px system-ui;color:#ffda7d}
+.workBoard .workModes{margin-top:10px}
+.workNow{text-align:center;line-height:1.9;margin-bottom:11px}
+.workNow strong{margin:0 6px;font-size:16px}
+.seaOptions #workAuto[aria-pressed=true]{border-color:#58ebd0;color:#75f9e2}
+.seaOptions #workResume,.seaOptions #workStay,.seaOptions #pierReturn{color:#053337;background:#62f1d9}
+.seaOptions #workStop,.seaOptions #workDrop{color:#ffdbb4;background:#56352e;border-color:#ffab7080}
+#ovCard .workBoard p{margin:9px 0;font-size:12px;color:#d1e9f5}
+@media(max-height:388px),(max-width:710px){
+ .workBoard .workSummary{font-size:11px;margin-bottom:6px}
+ .workChoices{gap:6px}
+ .workChoices button,.workNow{padding:6px 2px}
+ .workChoices button span{gap:2px}
+ .workChoices svg{width:26px;height:26px}
+ .workChoices strong{font-size:13px}
+ .workChoices small{font-size:10px}
+ .workChoices bdi{font-size:17px}
+ .workBoard .seaOptions button{font-size:12px;padding:5px}
+ #ovCard .workBoard p{margin:5px 0;font-size:11px}
+}
+@media(max-height:300px){.workChoices svg{display:none}}
+@media(orientation:portrait) and (max-width:500px){
+ .workChoices{grid-template-columns:1fr}
+ .workChoices button span{grid-template-columns:1fr 3fr 1fr;align-items:center;padding:4px}
+ .workChoices small{grid-column:2;grid-row:2}
+ .workChoices svg,.workChoices bdi{grid-row:1/3}
+ .workChoices bdi{grid-column:3}
+}
+
+#drvRow #drvMarina,.cityBoat #drvRow #drvDrift,.cityBoat #drvRow #drvNitro{display:none}
+.cityBoat #drvRow #drvExit{background:#0a3049ed;color:#fff6db;border-color:#ffe3a8;min-width:72px;font-size:12px;font-variant-numeric:tabular-nums}
+@media(max-width:680px){.cityBoat #drvRow .dbtn{padding:0 7px;font-size:11px}.cityBoat #drvRow{gap:4px}}
+.boatTasks #drvRow #drvMarina{display:block;background:#075167ee;color:#91fff0;border-color:#65f6dc}

@@ -70,5 +70,41 @@
     "tris": 1752,
     "bytes": 136052,
     "size_xyz_m": "38.753x40.227x10.5"
+  },
+  {
+    "name": "rescue",
+    "tris": 2604,
+    "bytes": 216740,
+    "size_xyz_m": "2.743x2.943x6.912"
+  },
+  {
+    "name": "jetski",
+    "tris": 946,
+    "bytes": 78772,
+    "size_xyz_m": "1.158x1.799x3.429"
+  },
+  {
+    "name": "liferaft",
+    "tris": 1356,
+    "bytes": 109860,
+    "size_xyz_m": "3.786x3.02x3.621"
+  },
+  {
+    "name": "beacon",
+    "tris": 264,
+    "bytes": 18300,
+    "size_xyz_m": "2.018x3.321x2.122"
+  },
+  {
+    "name": "lookout",
+    "tris": 788,
+    "bytes": 62776,
+    "size_xyz_m": "8.879x12.238x11.006"
+  },
+  {
+    "name": "cargo",
+    "tris": 260,
+    "bytes": 20000,
+    "size_xyz_m": "2.32x2.321x2.32"
   }
 ]

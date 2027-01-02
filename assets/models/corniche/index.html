@@ -48,11 +48,23 @@ button[aria-pressed=true],a{background:#57f4dd;color:#05252d}
  #help{font-size:12px}
  a{font-size:14px;padding:10px 12px;white-space:nowrap}
 }
+@media(orientation:landscape) and (max-height:560px){
+ nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ nav button{font-size:12px;min-height:0;padding:2px}
+}
+@media(orientation:landscape) and (max-height:350px){
+ header{height:31px} article{grid-template-rows:minmax(188px,calc(100vh - 105px))}
+ nav button{font-size:12px;padding:0}
+}
+@media(orientation:portrait) and (max-height:735px){
+ article{grid-template-rows:30vh auto; margin:10px 0}
+ nav button{padding:2px;font-size:12px;min-height:38px}
+}
 </style>
 </head>
 <body>
 <main>
-  <header><h1>شوارع <em>بلال</em></h1><small>١٢ موديل · v110</small></header>
+  <header><h1>شوارع <em>بلال</em></h1><small>١٨ موديل · v117-marina</small></header>
   <article>
     <section><canvas id="viewer" tabindex="0" aria-label="معاينة الموديل"></canvas><b id="name" dir="ltr"></b></section>
     <nav id="list" aria-label="الموديلات"></nav>
@@ -64,9 +76,10 @@ button[aria-pressed=true],a{background:#57f4dd;color:#05252d}
 </main>
 <script src="../../../game/mesh.js"></script>
 <script src="../../../game/models.js"></script>
+<script src="../../../game/fleet.js"></script>
 <script src="../../../game/garage.js"></script>
 <script>
-const labels=['موج GT','برق 4×4','الكوبيه','التاكسي','اليخت','العجلة','الكوبري','المنطاد','البوابة','النخلة','الفنار','المركب'];
+const labels=['اللانش','جِت سكي','طوف النجاة','العوّامة','البرج','الصندوق','موج GT','برق 4×4','الكوبيه','التاكسي','اليخت','العجلة','الكوبري','المنطاد','البوابة','النخلة','الفنار','المركب'];
 const get=id=>document.getElementById(id);
 const list=get('list');
 let view;

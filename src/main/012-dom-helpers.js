@@ -12,7 +12,7 @@ function updMoney(){
   $('money').classList.toggle('neg',G.money<0);
 }
 function setHint(txt){
-  if(!txt||P.car&&(txt===t('exit')||txt===t('drvPick')||txt===t('drvDrop'))){elHint.classList.add('hide');return;}
+  if(!txt||P.car&&(P.car.boat||txt===t('exit')||txt===t('drvPick')||txt===t('drvDrop'))){elHint.classList.add('hide');return;}
   elHint.textContent=txt; elHint.classList.remove('hide');
 }
 /* ---- the way into the story ------------------------------------------------------------------
@@ -112,7 +112,7 @@ function syncTaskVis(){
   var chipOn=!!WP||!!(chip&&!chip.classList.contains('hide'));
   /* a running mission carries a clock, so its chip outranks the route chip: the objective used
      to vanish the moment the route was set, which is exactly when the countdown matters */
-  var misOn=(typeof MIS!=='undefined'&&MIS&&MIS.on);
+  var misOn=(typeof MIS!=='undefined'&&MIS&&MIS.on&&!MIS.parked);
   if(chipOn&&!misOn)elTask.classList.add('hide');
   else if(elTask.textContent)elTask.classList.remove('hide');
 }
