@@ -1364,7 +1364,16 @@ var TEX=gl.createTexture();
   (function(){
     var sd=60613;
     function rr(){sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff;}
-    function wrap(fn){for(var ox=-TS;ox<=TS;ox+=TS)for(var oy=-TS;oy<=TS;oy+=TS)fn(ox,oy);}
+    /* the nine offsets make a shape run off its own tile edge and back on, which is what
+       stops a tile from showing a seam. they also let the shape cross into the NEXT cell:
+       the pavement's pale "replaced slab" was landing inside the asphalt cell, and the road
+       showed a pale lozenge every 2.94 m because of it. clip to the shape's own cell, so the
+       wrap stays seamless inside the tile and cannot bleed into its neighbour. */
+    function wrap(fn,c){
+      if(c){x.save();x.beginPath();x.rect(c[0],c[1],TS,TS);x.clip();}
+      for(var ox=-TS;ox<=TS;ox+=TS)for(var oy=-TS;oy<=TS;oy+=TS)fn(ox,oy);
+      if(c)x.restore();
+    }
     function crack(id,count,col,w){
       var c=cell(id);
       for(var i=0;i<count;i++){
@@ -1377,7 +1386,7 @@ var TEX=gl.createTexture();
           x.beginPath();x.moveTo(pts[0][0]+ox,pts[0][1]+oy);
           for(var j=1;j<pts.length;j++)x.lineTo(pts[j][0]+ox,pts[j][1]+oy);
           x.stroke();
-        });
+        },c);
       }
     }
     function patch(id,count,fill){
@@ -1393,7 +1402,7 @@ var TEX=gl.createTexture();
             var vx=px+ox+w/2+Math.cos(th)*w/2*jag[a3], vy=py+oy+h/2+Math.sin(th)*h/2*jag[a3];
             if(a3===0)x.moveTo(vx,vy);else x.lineTo(vx,vy);}
           x.closePath();x.fill();
-        });
+        },c);
       }
     }
     function stain(id,count,col,rmin,rmax){
@@ -1404,7 +1413,7 @@ var TEX=gl.createTexture();
           var g=x.createRadialGradient(px+ox,py+oy,r*0.1,px+ox,py+oy,r);
           g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');
           x.fillStyle=g;x.beginPath();x.arc(px+ox,py+oy,r,0,6.283);x.fill();
-        });
+        },c);
       }
     }
     /* asphalt: cut and repaired in patches, cracks, oil, and the polish of the wheel tracks */
