@@ -325,6 +325,30 @@ function bikeFall(c){
   toast(t('bikeFall'));
   save();
 }
+/* the drawn body's own measurements, read off its vertices the first time it is asked for.
+   drawCar appends ten floats a vertex (x,y,z, nx,ny,nz, r,g,b,a) into a buffer, so the body can
+   be drawn into a scratch buffer and measured instead of guessed from a table. */
+var CARBOX={};
+function carBox(c){
+  var k=c.vehicle==='mawg'?'mawg':(c.truck?'truck':'shell');
+  if(CARBOX[k])return CARBOX[k];
+  var r={f:1.98,b:-2.02,w:0.74,h:1.2};
+  try{
+    var buf={a:new Float32Array(600000),n:0,need:function(n){if(this.n+n>this.a.length){var b=new Float32Array(Math.max(this.a.length*2,this.n+n));b.set(this.a);this.a=b;}}};
+    BelalModels.drawCar(buf,{x:0,z:0,yaw:0,col:[1,1,1],hood:false,vehicle:c.vehicle,truck:c.truck,rimAngle:0,_st:0},0,false,0);
+    if(buf.n>0){
+      var mnz=1e9,mxz=-1e9,mx=0,my=0;
+      for(var i=0;i<buf.n;i+=10){
+        var vx=buf.a[i],vy=buf.a[i+1],vz=buf.a[i+2];
+        if(vz<mnz)mnz=vz; if(vz>mxz)mxz=vz;
+        if(Math.abs(vx)>mx)mx=Math.abs(vx);
+        if(vy>my)my=vy;
+      }
+      if(mxz>mnz)r={f:mxz,b:mnz,w:mx,h:my};
+    }
+  }catch(e){}
+  CARBOX[k]=r;return r;
+}
 function drawCar(c){
   if(c.boat){drawBoat(c);return;}
   if(c.pt==='tuktuk'){drawTukTuk(c);return;}
@@ -431,11 +455,19 @@ function drawCar(c){
   /* night: headlights, tail lights, and a cone of light on the road ahead */
   if(NIGHT>0.18&&!c.parked&&c.kind!=='parked'){
     var fx=Math.sin(c.yaw), fz=Math.cos(c.yaw), rx=Math.cos(c.yaw), rz=-Math.sin(c.yaw);
+    /* layer 4: the lamp offsets used to be fixed numbers (1.98 m front, 2.02 m back) tuned on the
+       coupe, and every body that is longer or shorter than the coupe wore its lamps inside its
+       own body - the van had none you could see. the offsets now come from each drawn body's own
+       vertices: draw the body once into a scratch buffer, take its own nose, tail and half width,
+       and put the lenses on that surface. three bodies are drawn (coupe shell, the mawg, the
+       trailer), so it is measured three times in total and cached. */
+    var bx=carBox(c);
+    var nose=bx.f-0.07, tail=bx.b+0.07, lw=Math.min(bx.w*0.84,0.98);
     for(var s2=-1;s2<=1;s2+=2){
       /* these are lit meshes, not glow sprites: night ambient is only 0.07, so a colour of 1.8
          came out at 0.13 and the lamps never showed. the vertex colour has to carry the light. */
-      DYN.box(c.x+fx*1.98+rx*s2*0.62, y+0.62, c.z+fz*1.98+rz*s2*0.62, 0.34,0.20,0.14, c.yaw, 11.0,10.2,7.2, 0.85);
-      DYN.box(c.x-fx*2.02+rx*s2*0.66, y+0.66, c.z-fz*2.02+rz*s2*0.66, 0.28,0.15,0.13, c.yaw, 7.0,0.60,0.35, 0.60);
+      DYN.box(c.x+fx*nose+rx*s2*lw, y+0.62, c.z+fz*nose+rz*s2*lw, 0.34,0.20,0.14, c.yaw, 11.0,10.2,7.2, 0.85);
+      DYN.box(c.x+fx*tail+rx*s2*(lw+0.04), y+0.66, c.z+fz*tail+rz*s2*(lw+0.04), 0.28,0.15,0.13, c.yaw, 7.0,0.60,0.35, 0.60);
     }
     /* the beam on the road: a near bright patch and a wider dimmer one ahead of it, so the
        shape reads as a cone from the front instead of a flat rectangle */
