@@ -132,6 +132,11 @@ function bZ(z){return BMM.oy+z*BMM.sc;}
 function bmDraw(){
   if(!bmCtx||!BMO.open)return;
   var c=bmCtx,w=BMM.w,h=BMM.h,s=BMM.sc;
+  /* clearRect obeys the current transform, so a transform left behind by an earlier draw meant
+     the clear only covered part of the canvas and the previous frame stayed on it: the home name
+     came out drawn twice, one copy a few pixels off the other, and no amount of redrawing shifted
+     it. the transform is reset before the clear, so the whole canvas is cleared every time. */
+  c.setTransform(1,0,0,1,0,0);
   c.clearRect(0,0,w,h);
   c.fillStyle='#0b1120';c.fillRect(0,0,w,h);
   /* ground */
@@ -192,20 +197,61 @@ function bmDraw(){
   function dot(x,z,col,r){
     c.fillStyle=col;c.beginPath();c.arc(bX(x),bZ(z),r*dotScale,0,6.3);c.fill();
   }
-  for(var sh=0;sh<shops.length;sh++)dot(shops[sh].x,shops[sh].z,shopCol(shops[sh].key),5.5);
-  for(var hh=0;hh<houses.length;hh++)dot(houses[hh].x,houses[hh].z,G.house===houses[hh].id?'#7fd4ff':'#5ae1a0',5);
+  /* ---- marks ------------------------------------------------------------------------------
+     every place used to be the same round dot, so the map read as confetti: a house you cannot
+     enter, a mosque and a shop all weighed the same. the things he navigates by are drawn as
+     shapes now - a bag, a dome, a case - and the houses, which are the most numerous and the
+     least interesting, drop back to a small neutral tick so the shapes stand out. */
+  function glyph(kind,col,r){
+    c.lineWidth=Math.max(1.1,r*0.26);c.strokeStyle='rgba(9,14,26,.85)';c.fillStyle=col;
+    c.beginPath();
+    if(kind==='shop'){
+      c.rect(-r*0.72,-r*0.30,r*1.44,r*1.30);c.fill();c.stroke();
+      c.beginPath();c.arc(0,-r*0.30,r*0.46,Math.PI,0);c.stroke();
+    }else if(kind==='mosque'){
+      c.arc(0,-r*0.12,r*0.70,Math.PI,0);c.closePath();c.fill();c.stroke();
+      c.beginPath();c.rect(-r*0.86,r*0.18,r*1.72,r*0.72);c.fill();c.stroke();
+    }else if(kind==='job'){
+      c.rect(-r*0.82,-r*0.26,r*1.64,r*1.14);c.fill();c.stroke();
+      c.beginPath();c.rect(-r*0.30,-r*0.62,r*0.60,r*0.36);c.stroke();
+    }else if(kind==='home'){
+      c.moveTo(0,-r*0.98);c.lineTo(r*0.88,-r*0.10);c.lineTo(r*0.56,-r*0.10);
+      c.lineTo(r*0.56,r*0.86);c.lineTo(-r*0.56,r*0.86);c.lineTo(-r*0.56,-r*0.10);
+      c.lineTo(-r*0.88,-r*0.10);c.closePath();c.fill();c.stroke();
+    }else{
+      c.arc(0,0,r*0.58,0,6.3);c.fill();c.stroke();
+    }
+  }
+  function mark(kind,x,z,col){
+    var mr=Math.max(5.0,7.4*dotScale);
+    c.save();c.translate(bX(x),bZ(z));glyph(kind,col,mr);c.restore();
+  }
+  for(var sh=0;sh<shops.length;sh++)mark('shop',shops[sh].x,shops[sh].z,shopCol(shops[sh].key));
+  /* houses: a small neutral tick, not a landmark */
+  for(var hh=0;hh<houses.length;hh++)dot(houses[hh].x,houses[hh].z,G.house===houses[hh].id?'#7fd4ff':'rgba(150,178,196,.42)',Math.max(2.4,3.0*dotScale));
   /* what he owns gets a light blue mark with its name on it, pinned to the place he bought. it is
      read from the save every time the map is drawn, so it is there in every session, not only the
      one he bought it in. */
   function ownedMark(x,z){
-    dot(x,z,'#7fd4ff',8);
+    c.save();c.translate(bX(x),bZ(z));glyph('home','#7fd4ff',Math.max(6.5,9.4*dotScale));c.restore();
     c.save();c.strokeStyle='rgba(232,247,255,.95)';c.lineWidth=2.4;
     c.beginPath();c.arc(bX(x),bZ(z),Math.max(7,12*dotScale),0,6.3);c.stroke();c.restore();
-    c.save();c.font='900 13px system-ui,-apple-system,sans-serif';c.textAlign='center';
+    c.save();c.font='700 13px sans-serif';c.textAlign='center';
     c.textBaseline='middle';c.lineJoin='round';
-    c.strokeStyle='rgba(255,255,255,.96)';c.lineWidth=5;c.fillStyle='#06334a';
+    /* a pill instead of an outlined word: the five-pixel stroke round a 13px connected Arabic
+       word was drawing a second, offset copy of it - the name read as two words on top of each
+       other. a filled pill with plain white text has nothing to double. */
     var tx=bX(x), ty=bZ(z)-Math.max(15,26*dotScale);
-    c.strokeText(t('home'),tx,ty);c.fillText(t('home'),tx,ty);c.restore();
+    var nm=t('home'), tw=c.measureText(nm).width;
+    c.fillStyle='rgba(9,14,26,.82)';
+    c.beginPath();
+    var pw=tw*0.5+8, ph=10;
+    c.moveTo(tx-pw+3,ty-ph);c.lineTo(tx+pw-3,ty-ph);c.quadraticCurveTo(tx+pw,ty-ph,tx+pw,ty-ph+3);
+    c.lineTo(tx+pw,ty+ph-3);c.quadraticCurveTo(tx+pw,ty+ph,tx+pw-3,ty+ph);
+    c.lineTo(tx-pw+3,ty+ph);c.quadraticCurveTo(tx-pw,ty+ph,tx-pw,ty+ph-3);
+    c.lineTo(tx-pw,ty-ph+3);c.quadraticCurveTo(tx-pw,ty-ph,tx-pw+3,ty-ph);
+    c.closePath();c.fill();
+    c.fillStyle='#eaf4ff';c.fillText(nm,tx,ty);c.restore();
   }
   for(var hh2=0;hh2<houses.length;hh2++)if(G.house&&G.house===houses[hh2].id)ownedMark(houses[hh2].x,houses[hh2].z);
   if(typeof apartments!=='undefined')for(var ap2=0;ap2<apartments.length;ap2++){
@@ -214,9 +260,9 @@ function bmDraw(){
   }
   /* the family flat is home from the first minute, whether or not he has bought anything */
   if(typeof apartments!=='undefined'&&apartments[0])ownedMark(apartments[0].x,apartments[0].z);
-  for(var mq=0;mq<mosques.length;mq++)dot(mosques[mq].x,mosques[mq].z,'#66e0b8',7);
-  for(var jb=0;jb<jobs.length;jb++)dot(jobs[jb].x,jobs[jb].z,'#7aaaff',6);
-  if(G.job)dot(G.job.x,G.job.z,G.job.key==='taxi'?'#ffd633':'#5aff8d',7);
+  for(var mq=0;mq<mosques.length;mq++)mark('mosque',mosques[mq].x,mosques[mq].z,PCOL.mosque);
+  for(var jb=0;jb<jobs.length;jb++)mark('job',jobs[jb].x,jobs[jb].z,PCOL.job);
+  if(G.job)mark('job',G.job.x,G.job.z,G.job.key==='taxi'?'#ffd633':'#5aff8d');
   /* waypoint pin */
   if(WP){
     c.save();c.translate(bX(WP.x),bZ(WP.z));
@@ -242,12 +288,19 @@ function bmDraw(){
   var mapW=(2*(SPAN+RW)+(freeMode?88:0))*s;
   if(w-mapW>240){
     var lx=(w-mapW)/2>120?24:w-mapW-190, ly=h*0.5-70;
-    var items=[[PCOL.shop,t('shop')],[PCOL.hyper,t('tabHyper')],[PCOL.house,t('house')],[PCOL.mosque,t('mosque')],
-               [PCOL.job,t('job')],[PCOL.route,t('route')],[PCOL.you,t('youHere')]];
+    var items=[[PCOL.shop,t('shop'),'shop'],[PCOL.hyper,t('tabHyper'),'shop'],[PCOL.house,t('house'),'tick'],
+               [PCOL.mosque,t('mosque'),'mosque'],[PCOL.job,t('job'),'job'],[PCOL.route,t('route'),'route'],
+               [PCOL.you,t('youHere'),'you']];
     c.textAlign='left';c.font='13px system-ui,sans-serif';
     for(var li=0;li<items.length;li++){
-      var iy=ly+li*30;
-      c.fillStyle=items[li][0];c.beginPath();c.arc(lx+9,iy,7,0,6.3);c.fill();
+      var iy=ly+li*30, lk=items[li][2];
+      c.save();c.translate(lx+9,iy);
+      if(lk==='tick'){c.fillStyle='rgba(150,178,196,.55)';c.beginPath();c.arc(0,0,3.4,0,6.3);c.fill();}
+      else if(lk==='route'){c.strokeStyle=items[li][0];c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(-7,0);c.lineTo(7,0);c.stroke();}
+      else if(lk==='you'){c.fillStyle='#fff';c.strokeStyle='#0b1120';c.lineWidth=1.4;c.beginPath();
+        c.moveTo(0,-8);c.lineTo(6,7);c.lineTo(0,3);c.lineTo(-6,7);c.closePath();c.fill();c.stroke();}
+      else glyph(lk,items[li][0],7.4);
+      c.restore();
       c.fillStyle='rgba(255,255,255,.82)';c.fillText(items[li][1],lx+26,iy+5);
     }
   }
