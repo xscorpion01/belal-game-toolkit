@@ -259,8 +259,11 @@ function* buildCity(){
   CUR_TEX=TEXID.asphalt;
   for(var i=0;i<GRID;i++){
     var p=(i-HALF)*SP;
-    addBox(0,0,p,SPAN*2+60,0.12,RW,0.68,0.70,0.74,0.24);          // horizontal road
-    addBox(p,0,0,RW,0.12,SPAN*2+60,0.68,0.70,0.74,0.24);          // vertical road
+    /* the road was 0.68 grey, which under this sun and this grade came out a pale sand colour:
+       from the driver's seat the city looked paved in beige. asphalt is dark, and the markings
+       and the kerb are what make it read as a road. */
+    addBox(0,0,p,SPAN*2+60,0.12,RW,0.33,0.34,0.37,0.24);          // horizontal road
+    addBox(p,0,0,RW,0.12,SPAN*2+60,0.33,0.34,0.37,0.24);          // vertical road
     CUR_TEX=TEXID.plain;
     /* kerb gutters: a light strip at each road edge keeps the street readable */
     if(SKIPQ!==1){
@@ -706,7 +709,7 @@ function* buildCity(){
       addBox(px,RY-0.9,pz,2.4,0.8,2.4,0.68,0.67,0.64,0.10);
     }
     function deckFlat(cx,cz,w,d){
-      addBox(cx,RY-0.40,cz,w,0.80,d,0.60,0.61,0.63,0.20,0,TEXID.asphalt);
+      addBox(cx,RY-0.40,cz,w,0.80,d,0.34,0.35,0.38,0.20,0,TEXID.asphalt);
       DECKS.push({x0:cx-w/2,x1:cx+w/2,z0:cz-d/2,z1:cz+d/2,y:RY});
       parapets(cx,cz,w,d);
       var long=Math.max(w,d), n=Math.max(1,Math.round(long/30));
@@ -733,7 +736,7 @@ function* buildCity(){
       var aSlope=Math.atan2(yHi-yLo,L);
       var rx=(dir>0?-aSlope:aSlope);
       var yMid=(yLo+yHi)*0.5, zMid=(z0+z1)*0.5;
-      STATIC.box(cx,yMid-0.35,zMid,RWd,0.7,L,0,0.60,0.61,0.63,0.20,rx,TEXID.asphalt);
+      STATIC.box(cx,yMid-0.35,zMid,RWd,0.7,L,0,0.34,0.35,0.38,0.20,rx,TEXID.asphalt);
       var lo=Math.min(z0,z1), hi=Math.max(z0,z1);
       DECKS.push({x0:cx-hw,x1:cx+hw,z0:lo,z1:hi,y0:0.2,y1:RY,ramp:dir<0?'-z':'+z'});
       /* rails along the ramp */
@@ -774,7 +777,7 @@ function* buildCity(){
     addBox(52,0.55,SPAN-0.4,RWd+1.6,1.0,1.2,0.72,0.73,0.75,0.12);
     /* bridge out over the water on the east side, with two towers and cables */
     var bx0=R+hw, bx1=R+hw+240, bmid=(bx0+bx1)/2;
-    addBox(bmid,RY-0.40,0,bx1-bx0,0.80,RWd,0.58,0.59,0.62,0.22,0,TEXID.asphalt);
+    addBox(bmid,RY-0.40,0,bx1-bx0,0.80,RWd,0.34,0.35,0.38,0.22,0,TEXID.asphalt);
     DECKS.push({x0:bx0,x1:bx1,z0:-hw,z1:hw,y:RY});
     parapets(bmid,0,bx1-bx0,RWd);
     for(var tw=0;tw<2;tw++){
