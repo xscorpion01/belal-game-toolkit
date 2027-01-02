@@ -348,11 +348,17 @@ function drawCar(c){
        sits 0.193 m outboard of the hub, so the studs go just proud of that face. */
     if(Math.hypot(c.x-cam.ex,c.z-cam.ez)<40){
       var cyc=Math.cos(c.yaw), syc=Math.sin(c.yaw);
-      /* two wipers lying at the foot of the windscreen. the glass hull in models.js reaches
-         down to y 0.925 at z 1.12, so the bars sit a shade above and behind that line. */
-      DYN.box(c.x+cyc*(-0.22)+syc*1.05, y+0.955, c.z-syc*(-0.22)+cyc*1.05, 0.50,0.024,0.032, c.yaw, 0.05,0.05,0.06, 0.30);
-      DYN.box(c.x+cyc*(0.24)+syc*1.05, y+0.955, c.z-syc*(0.24)+cyc*1.05, 0.44,0.024,0.032, c.yaw, 0.05,0.05,0.06, 0.30);
-      if(_me)_DB.nuts++;
+      /* two wipers parked on the windscreen: a blade lying across the lower glass, angled a
+         little, with a short arm at its pivot, and one parked higher than the other. stacked
+         segments read as a ladder, so each wiper is one blade and one arm. */
+      for(var wp=0;wp<2;wp++){
+        var wA=(wp?0.075:-0.075), wY=(wp?1.012:0.982), wZ=(wp?0.995:1.035), wL=(wp?0.42:0.46);
+        var wcx=wA+syc*wZ, wcz=-0+cyc*wZ;
+        DYN.box(c.x+cyc*wA+syc*wZ, y+wY, c.z-syc*wA+cyc*wZ, wL, 0.026, 0.034, c.yaw+(wp?-0.09:0.11), 0.09,0.09,0.11, 0.60);
+        /* the arm at the outer end of the blade, standing up the glass */
+        var armX=wA+(wp?-wL*0.45:wL*0.45);
+        DYN.box(c.x+cyc*armX+syc*(wZ-0.055), y+wY+0.045, c.z-syc*armX+cyc*(wZ-0.055), 0.030, 0.105, 0.030, c.yaw, 0.09,0.09,0.11, 0.60);
+      }
       for(var ws=-1;ws<=1;ws+=2)for(var wz2=0;wz2<2;wz2++){
         var wlz=wz2?1.40:-1.44;
         var wbx=c.x+cyc*(0.965*ws)+syc*wlz, wbz=c.z-syc*(0.965*ws)+cyc*wlz;
