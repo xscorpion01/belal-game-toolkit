@@ -593,7 +593,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
     </div>
   </div>
   <button id="transferBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4m4 12H4l4 4"/></svg><span id="transferText">نقل الحفظ</span></button>
-  <div class="tiny" id="startVer">v124</div>
+  <div class="tiny" id="startVer">v125</div>
 </div>
 <div id="driveMeter" class="hide"><b>0</b><span>KM/H</span><i><em></em></i></div>
 <button id="rideAction" class="hide"></button>
@@ -2144,6 +2144,16 @@ function renderShadow(){
   gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);
   gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(3.0,14.0);
   cityTiles.draw(SHADOW.vp,cx,cz,true);
+  /* the cars and the people cast too. they live in the dynamic buffer, which is filled later in
+     the frame than this pass runs, so the shadow map sees the dynamic geometry as it stood on the
+     frame before - one frame behind, and the map is re-rendered every frame whenever anything
+     movable is near, so a moving car drags its shadow with it instead of leaving a car-shaped
+     ghost on the road. */
+  if(typeof DYN!=='undefined'&&DYN.n>0&&typeof dynBuf!=='undefined'){
+    gl.bindBuffer(gl.ARRAY_BUFFER,dynBuf);
+    gl.vertexAttribPointer(AD.aPos,3,gl.FLOAT,false,STRIDE*4,0);
+    gl.drawArrays(gl.TRIANGLES,0,DYN.n/STRIDE);
+  }
   gl.disable(gl.POLYGON_OFFSET_FILL);
   gl.cullFace(gl.BACK);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -2155,7 +2165,19 @@ function shadowMaybe(){
      night cut killed them after dark as well - which is why there was nothing under the cars. */
   if(!SHADOW.on||NOSHADOW_QA||INDOOR)return;
   var dx=P.x-SHADOW.cx, dz=P.z-SHADOW.cz;
-  if(dx*dx+dz*dz>29*29)renderShadow();
+  /* 29 m of travel used to be the only trigger, which is fine for buildings and useless for
+     cars: a car-shadow baked into a map that is 29 m old is a shadow left behind. when anything
+     with wheels is within 34 m the map is rebuilt every frame, so the car's shadow is one frame
+     old at most. */
+  var near=0;
+  if(typeof cars!=='undefined'){
+    for(var i=0;i<cars.length;i++){
+      var cc=cars[i]; if(!cc||cc.dead)continue;
+      var ax=cc.x-P.x, az=cc.z-P.z;
+      if(ax*ax+az*az<1156){near=1;break;}
+    }
+  }
+  if(near||dx*dx+dz*dz>29*29)renderShadow();
 }
 
 /* ---------- decode ---------- */
