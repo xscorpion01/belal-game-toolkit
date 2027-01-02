@@ -143,6 +143,11 @@ function render(){
   if(typeof DRVB!=='undefined')DRVB.reset();   /* the driver's own buffer clears with the frame */
   if(typeof DRVF!=='undefined')DRVF.reset();
   if(typeof STORY!=='undefined'&&STORY.probe){DYN.box(STORY.bx+0.45,1.35,STORY.bz+0.55,0.35,0.35,0.35,0,1,0,0,0.2);DYN.box(STORY.bx+0.45,0.95,STORY.bz+0.55,0.35,0.35,0.35,0,0,1,0,0.2);DYN.box(STORY.bx+0.45,0.55,STORY.bz+0.55,0.35,0.35,0.35,0,1,1,1,0.2);}
+  /* the car being sprayed in the paint shop's booth: the real coupe model, in the colour the gun
+     is spraying, drawn only while he is in that room so it costs nothing outdoors. */
+  var inPaint=INDOOR&&(INDOOR.kind==='paint'||(INDOOR.kind==='shop'&&INDOOR.src&&INDOOR.src.key==='paint'));
+  if(inPaint&&typeof BOOTH_CARS!=='undefined'&&typeof BelalModels!=='undefined')
+    for(var bci=0;bci<BOOTH_CARS.length;bci++)BelalModels.drawCar(DYN,BOOTH_CARS[bci],0,false,NIGHT);
   if(!INDOOR){
     /* only what the player can actually see: keeps the dynamic upload small on phones */
     var cx0=cam.ex, cz0=cam.ez, R2=110*110, R3=72*72;

@@ -1,6 +1,6 @@
 /* ============================ interiors ============================ */
 var LIFT={mode:'idle',open:0,carY:0,t:0,target:0,cur:0}, LIFTS=[];
-var INDOOR=null, RETURN_POS=null, roomProps=[], APT_PEOPLE=[], CART={}, CART_SHOP=null, doorCool=0, APTDOORS=[];
+var INDOOR=null, RETURN_POS=null, roomProps=[], APT_PEOPLE=[], CART={}, CART_SHOP=null, doorCool=0, APTDOORS=[], BOOTH_CARS=[];
 var ROOM_AT={shop:{x:0,z:1300},mosque:{x:320,z:1300},house:{x:620,z:1300},apartment:{x:940,z:1300},gym:{x:0,z:1700},
   restaurant:{x:0,z:2100},decor:{x:0,z:2500},house2:{x:620,z:1700},
   clothes:{x:320,z:1700},electronics:{x:320,z:2100},pharmacy:{x:320,z:2500},
@@ -1176,12 +1176,11 @@ function buildPaintRoom(o){
   addBox(bx,2.76,bz,7.9,0.18,7.6,0.44,0.46,0.52,0.18);
   addBox(bx,2.62,bz,6.6,0.10,6.4,1.0,0.99,0.92,0.35);      /* the light that shows the paint up */
   addBox(bx,0.05,bz,6.8,0.10,6.6,0.18,0.19,0.22,0.10);     /* drain tray */
-  /* the car in the bay, in the colour it is being sprayed */
-  addBox(bx,0.68,bz,1.95,0.62,4.3,0.62,0.16,0.72,0.55);
-  addBox(bx,1.14,bz,1.72,0.46,2.5,0.66,0.20,0.78,0.45);
-  addBox(bx,1.42,bz,1.52,0.16,2.1,0.18,0.22,0.28,0.55);    /* windscreen band */
-  for(var wl=0;wl<4;wl++)
-    addBox(bx+((wl%2)?-0.98:0.98),0.33,bz+((wl<2)?-1.5:1.5),0.46,0.60,0.58,0.12,0.13,0.15,0.20);
+  /* the car in the bay, in the colour it is being sprayed. it is the real coupe model now, not a
+     stack of boxes: the renderer draws it in the bay every frame while he is in this room (see the
+     paint-room hook in 033-render.js). the collider stays exactly where the box car's was, so
+     nothing about walking round the booth changes. */
+  BOOTH_CARS.push({x:bx,z:bz,yaw:0,col:[0.62,0.16,0.72]});
   addCol(bx,bz,2.0,4.4);
   /* plastic sheeting across the top of the opening, short enough that the car shows underneath:
      as one full-height curtain the booth read as a plain white wall */
