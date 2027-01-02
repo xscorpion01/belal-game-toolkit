@@ -1048,11 +1048,24 @@ function makeShop(pk,lotx,lotz,lx2,lz2,key){
      corner of the facade, and the service cable crosses the front above the sign, so the shop
      has something running over it instead of a clean edge. */
   sbx(O+0.18,0.07,w-0.9,base+3.34,0.07,0.26,0.26,0.27,0.20,TEXID.metal);
+  /* the pipe was 14 cm of 0.44 grey on a wall of 0.86 plaster: from the street that is a
+     seven-pixel line of the same tone as what is behind it, so the layer existed in the code and
+     not on the screen. it is a dark zinc pipe now, wider, with a collar at each floor and a
+     shadow it throws on the wall, so it reads as a pipe from the corner of the street. */
   (function(){
     var side=(f.nx!==0)?(dz-(w/2-0.35)):(dx-(w/2-0.35));
     var yh=(h-0.7);
-    if(f.nx!==0) addBox(dx+f.nx*(O+0.14),base+yh*0.5,side,0.14,yh,0.14,0.44,0.45,0.47,0.35,0,TEXID.metal);
-    else addBox(side,base+yh*0.5,dz+f.nz*(O+0.14),0.14,yh,0.14,0.44,0.45,0.47,0.35,0,TEXID.metal);
+    var pc=[0.235,0.245,0.270];
+    if(f.nx!==0) addBox(dx+f.nx*(O+0.15),base+yh*0.5,side,0.19,yh,0.19,pc[0],pc[1],pc[2],0.45,0,TEXID.metal);
+    else addBox(side,base+yh*0.5,dz+f.nz*(O+0.15),0.19,yh,0.19,pc[0],pc[1],pc[2],0.45,0,TEXID.metal);
+    /* collars: one at each floor line, and the shoe where it meets the ground */
+    for(var ci=0;ci<4;ci++){
+      var cy=base+0.55+ci*(yh-1.0)/3;
+      if(f.nx!==0) addBox(dx+f.nx*(O+0.15),cy,side,0.25,0.11,0.25,0.165,0.175,0.195,0.55,0,TEXID.metal);
+      else addBox(side,cy,dz+f.nz*(O+0.15),0.25,0.11,0.25,0.165,0.175,0.195,0.55,0,TEXID.metal);
+    }
+    if(f.nx!==0) addBox(dx+f.nx*(O+0.15),base+0.14,side,0.30,0.28,0.30,0.155,0.165,0.185,0.50,0,TEXID.metal);
+    else addBox(side,base+0.14,dz+f.nz*(O+0.15),0.30,0.28,0.30,0.155,0.165,0.185,0.50,0,TEXID.metal);
   })();
   /* layer 8: puddles. flat slabs lying on the ground in front of the shopfront, dark and glossy.
      the height is READ from groundY() rather than assumed: the first two attempts placed them at
