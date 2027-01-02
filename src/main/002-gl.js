@@ -579,6 +579,74 @@ var TEX=gl.createTexture();
     /* brick: mortar staining */
     streaks(5,10,'rgba(110,90,72,0.16)','rgba(130,110,90,0.10)','rgba(100,84,68,0.02)',0,TS*0.4,TS*0.6);
   })();
+  /* ---------- layer 6: old concrete and asphalt ----------
+     a road that has been driven on: tar patches where it was cut and repaired, seams between
+     the paving runs, cracks working out from the kerb, and oil where cars have stood. every
+     shape is drawn wrapped nine times so it runs off one edge of the tile and back on the
+     other, and the road has no visible repeat line. */
+  (function(){
+    var sd=60613;
+    function rr(){sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff;}
+    function wrap(fn){for(var ox=-TS;ox<=TS;ox+=TS)for(var oy=-TS;oy<=TS;oy+=TS)fn(ox,oy);}
+    function crack(id,count,col,w){
+      var c=cell(id);
+      for(var i=0;i<count;i++){
+        var px=c[0]+rr()*TS, py=c[1]+rr()*TS, a=rr()*6.283, len=TS*(0.30+rr()*0.80);
+        var pts=[[px,py]], steps=4+Math.floor(rr()*4);
+        for(var k=0;k<steps;k++){a+=(rr()-0.5)*1.15;px+=Math.cos(a)*len/steps;py+=Math.sin(a)*len/steps;pts.push([px,py]);}
+        var lw=w*(0.7+rr()*0.7);
+        wrap(function(ox,oy){
+          x.strokeStyle=col;x.lineWidth=lw;x.lineCap='round';
+          x.beginPath();x.moveTo(pts[0][0]+ox,pts[0][1]+oy);
+          for(var j=1;j<pts.length;j++)x.lineTo(pts[j][0]+ox,pts[j][1]+oy);
+          x.stroke();
+        });
+      }
+    }
+    function patch(id,count,fill){
+      var c=cell(id);
+      for(var i=0;i<count;i++){
+        var w=TS*(0.20+rr()*0.34), h=TS*(0.15+rr()*0.28);
+        var px=c[0]+rr()*(TS-w), py=c[1]+rr()*(TS-h);
+        var jag=[];for(var a2=0;a2<12;a2++)jag.push(0.84+rr()*0.30);
+        wrap(function(ox,oy){
+          x.fillStyle=fill;
+          x.beginPath();
+          for(var a3=0;a3<12;a3++){var th=a3/12*6.283;
+            var vx=px+ox+w/2+Math.cos(th)*w/2*jag[a3], vy=py+oy+h/2+Math.sin(th)*h/2*jag[a3];
+            if(a3===0)x.moveTo(vx,vy);else x.lineTo(vx,vy);}
+          x.closePath();x.fill();
+        });
+      }
+    }
+    function stain(id,count,col,rmin,rmax){
+      var c=cell(id);
+      for(var i=0;i<count;i++){
+        var px=c[0]+rr()*TS, py=c[1]+rr()*TS, r=rmin+rr()*(rmax-rmin);
+        wrap(function(ox,oy){
+          var g=x.createRadialGradient(px+ox,py+oy,r*0.1,px+ox,py+oy,r);
+          g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');
+          x.fillStyle=g;x.beginPath();x.arc(px+ox,py+oy,r,0,6.283);x.fill();
+        });
+      }
+    }
+    /* asphalt: cut and repaired in patches, cracks, oil, and the polish of the wheel tracks */
+    /* only two repairs, both dark: a light patch every tile turns the road into a chequerboard
+       because the tile repeats every 2.94 m and the eye finds the grid at once. */
+    patch(1,2,'rgba(50,52,56,0.40)');
+    crack(1,6,'rgba(34,36,40,0.55)',1.7);
+    /* stains stay small: a big soft circle repeats every tile and the road turns into dots */
+    stain(1,3,'rgba(26,28,32,0.24)',4,10);
+    stain(1,2,'rgba(120,122,128,0.06)',7,14);
+    /* pavement: slabs cracked and stained, one replaced slab lighter than its neighbours */
+    patch(2,1,'rgba(196,192,184,0.55)');
+    crack(2,4,'rgba(126,122,114,0.55)',1.4);
+    stain(2,5,'rgba(122,116,106,0.16)',6,17);
+    /* concrete panels: a crack running down the panel, not a grid change */
+    crack(6,2,'rgba(150,146,138,0.50)',1.2);
+    /* kerb stone and sand shoulder: oil where cars pull in */
+    stain(4,4,'rgba(96,86,66,0.14)',8,22);
+  })();
   gl.bindTexture(gl.TEXTURE_2D,TEX);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);
   /* no mipmaps on the atlas: the tiled uv wraps inside the shader, and at the wrap the
