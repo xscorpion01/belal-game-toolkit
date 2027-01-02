@@ -61,12 +61,27 @@ function hudBoxes(){
     hudRects.push({x0:r.left-5,x1:r.right+5,y0:r.top-5,y1:r.bottom+5});
   }
 }
+/* the top strip belongs to the HUD: the mission line and the navigate chip live there, and a
+   shop sign that renders behind them shows up as a pill with its text cut off by the chip. the
+   band is measured from the chips themselves, so it follows whatever is on screen. */
+function hudTopBand(){
+  var b=0;
+  var ids=['task','navArrow'];
+  for(var i=0;i<ids.length;i++){
+    var e=document.getElementById(ids[i]);
+    if(!e||e.classList.contains('hide'))continue;
+    var r=e.getBoundingClientRect();
+    if(r.height>0&&r.bottom>b)b=r.bottom;
+  }
+  return b+6;
+}
 function updateLabels(){
   /* Screen-space label placement. Labels used to pile up on top of each other into one
      unreadable blob of pills, so now they are placed nearest-first and any label whose box
      would touch one already placed this frame is dropped (it comes back when it clears).
      Four at a time, fading out with distance, and never stacked. */
   var MAXL=P.car?2:4;
+  var band=hudTopBand();
   var list=[];
   var i,L;
   for(i=0;i<lbls.length;i++){
@@ -106,7 +121,7 @@ function updateLabels(){
     var hw2=L.w*0.5+4, hh2=L.h*0.5+3;
     var x0=L._sx-hw2,x1=L._sx+hw2,y0=L._sy-hh2,y1=L._sy+hh2;
     /* a pill that hangs off the screen edge is as unreadable as one under another pill */
-    if((x0<4||x1>cssW-4||y0<4||y1>cssH-4)){
+    if((x0<4||x1>cssW-4||y0<4||y1>cssH-4||y0<band)){
       if(L.el.style.display!=='none')L.el.style.display='none';continue;
     }
     var clash=false,b2,B;
