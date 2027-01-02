@@ -241,8 +241,8 @@ var MESH={};
 var VS_MESH=[
 'attribute vec3 aPos;attribute vec3 aNrm;attribute vec3 aCol;',
 'uniform mat4 uVP;uniform mat4 uModel;uniform mat4 uLightVP;uniform vec3 uSunDir;uniform vec3 uCam;',
-'uniform float uDmg;',
-'varying vec3 vCol;varying vec3 vW;varying vec3 vL;varying float vSpec;varying vec3 vAp;varying float vDmg;varying float vGlass;',
+'uniform float uDmg;uniform float uGloss;',
+'varying vec3 vCol;varying vec3 vW;varying vec3 vL;varying float vSpec;varying vec3 vAp;varying float vDmg;varying float vGlass;varying vec3 vPaint;',
 'void main(){',
 '  vec3 ap=aPos;',
 '  if(uDmg>0.001){',
@@ -294,7 +294,17 @@ var VS_MESH=[
 '  vAp=ap;vDmg=uDmg;vGlass=1.0-smoothstep(0.10,0.30,dot(aCol,vec3(0.333)));',
 '  vec3 vd=normalize(uCam-wp.xyz);',
 '  vec3 hv=normalize(uSunDir+vd);',
-'  vSpec=pow(max(dot(n,hv),0.0),26.0)*d;',
+'  /* layer 3: a car body is painted metal with a clearcoat, and the models these bodies come',
+'     from carry no gloss at all: every panel was lit by one flat lambert term, which is why a',
+'     car read as coloured plastic. gloss arrives as a uniform per model - the highlight gets',
+'     tight and hot on paint and broad and dull on a person - and paint also mirrors the sky it',
+'     stands under, sharpened at grazing angles. */',
+'  float ndh=max(dot(n,hv),0.0);',
+'  float fresM=0.25+0.75*pow(1.0-max(dot(n,normalize(uCam-vW)),0.0),3.0);',
+'  vSpec=pow(ndh,mix(14.0,170.0,uGloss))*mix(0.40,2.10,uGloss)*d;',
+'  vec3 Rm=reflect(-normalize(uCam-vW),n);',
+'  float skyT=clamp(Rm.y*0.5+0.5,0.0,1.0);',
+'  vPaint=mix(vec3(0.20,0.19,0.18),vec3(0.52,0.62,0.84),skyT)*fresM*uGloss*0.85;',
 '  vW=wp.xyz;vL=(uLightVP*wp).xyz;',
 '}'].join('\n');
 var FS_MESH=[
@@ -302,13 +312,13 @@ var FS_MESH=[
 'uniform vec3 uFogColor;uniform float uFogMul;uniform highp vec3 uCam;uniform highp vec2 uFog;',
 'uniform vec3 uTint;uniform float uTintAmt;',
 'uniform sampler2D uShadow;uniform float uShadowOn;uniform vec2 uShTexel;',
-'varying vec3 vCol;varying vec3 vW;varying vec3 vL;varying float vSpec;varying vec3 vAp;varying float vDmg;varying float vGlass;',
+'varying vec3 vCol;varying vec3 vW;varying vec3 vL;varying float vSpec;varying vec3 vAp;varying float vDmg;varying float vGlass;varying vec3 vPaint;',
 'void main(){',
 '  vec3 base=vCol;',
 '  float lum=clamp(dot(base,vec3(0.30,0.59,0.11)),0.0,1.0);',
 '  float mk=uTintAmt*smoothstep(0.14,0.46,lum);',
 '  vec3 tc=uTint*(0.44+0.80*lum);',
-'  vec3 c=mix(base,tc,mk)+vec3(1.0,0.96,0.88)*vSpec*0.38;',
+'  vec3 c=mix(base,tc,mk)+vec3(1.0,0.97,0.90)*vSpec*0.55+vPaint;',
 '  if(uShadowOn>0.5){',
 '    vec3 p=vL*0.5+0.5;',
 '    if(p.x>0.003&&p.x<0.997&&p.y>0.003&&p.y<0.997&&p.z<0.999){',
@@ -333,7 +343,7 @@ var FS_MESH=[
 '  gl_FragColor=vec4(c,1.0);',
 '}'].join('\n');
 var progMesh=mkProg(VS_MESH,FS_MESH);
-var UM={};['uVP','uModel','uLightVP','uSunDir','uFogColor','uFogMul','uCam','uFog','uTint','uTintAmt','uShadow','uShadowOn','uShTexel','uDmg']
+var UM={};['uVP','uModel','uLightVP','uSunDir','uFogColor','uFogMul','uCam','uFog','uTint','uTintAmt','uShadow','uShadowOn','uShTexel','uDmg','uGloss']
   .forEach(function(k){UM[k]=gl.getUniformLocation(progMesh,k);});
 var AM={aPos:gl.getAttribLocation(progMesh,'aPos'),aNrm:gl.getAttribLocation(progMesh,'aNrm'),aCol:gl.getAttribLocation(progMesh,'aCol')};
 
@@ -488,6 +498,9 @@ function drawMeshModel(name,x,y,z,yaw,sc,tint,tintAmt,frame,dmg,sy){
   gl.uniform3f(UM.uTint,tint?tint[0]:1,tint?tint[1]:1,tint?tint[2]:1);
   gl.uniform1f(UM.uTintAmt,tintAmt||0);
   if(UM.uDmg)gl.uniform1f(UM.uDmg,dmg>0?(dmg>0.85?0.85:dmg):0);
+  /* paint gloss by model: a car body is glossy, a person is not, and a bike sits between. the
+     name is the model key, so nothing has to be threaded through the call sites. */
+  if(UM.uGloss)gl.uniform1f(UM.uGloss,/^car_/.test(name)?0.88:(/bike|motor/.test(name)?0.55:0.14));
   gl.bindBuffer(gl.ARRAY_BUFFER,M.pb[frame]);
   gl.enableVertexAttribArray(AM.aPos);gl.vertexAttribPointer(AM.aPos,3,gl.FLOAT,false,0,0);
   gl.bindBuffer(gl.ARRAY_BUFFER,M.nb);
