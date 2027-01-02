@@ -1044,6 +1044,25 @@ function makeShop(pk,lotx,lotz,lx2,lz2,key){
     if(f.nx!==0) addBox(dx+f.nx*(O+0.14),base+yh*0.5,side,0.14,yh,0.14,0.44,0.45,0.47,0.35,0,TEXID.metal);
     else addBox(side,base+yh*0.5,dz+f.nz*(O+0.14),0.14,yh,0.14,0.44,0.45,0.47,0.35,0,TEXID.metal);
   })();
+  /* layer 8: puddles. flat slabs lying on the ground in front of the shopfront, dark and glossy.
+     the height is READ from groundY() rather than assumed: the first two attempts placed them at
+     a guessed height and nothing showed in the frame, because a slab a few centimetres under the
+     pavement is invisible. */
+  (function(){
+    var pud=[[2.4,-2.8,2.8,1.7],[4.0,1.6,2.2,1.3],[1.9,3.4,1.7,1.1]];
+    for(var pi=0;pi<pud.length;pi++){
+      var pu=pud[pi];
+      var out=O+pu[0];
+      var px=(f.nx!==0)?(dx+f.nx*out):(dx+pu[1]);
+      var pz2=(f.nx!==0)?(dz+pu[1]):(dz+f.nz*out);
+      var gy=groundY(px,pz2,base);
+      /* each one is turned a little off the grid, so a row of them does not read as mats laid
+         out square along the shopfront */
+      var pa=0.18+((hv+pi*37)%100)/100*0.9;
+      if(f.nx!==0) addBox(px,gy+0.015,pz2,pu[2],0.012,pu[3],0.19,0.23,0.29,0.95,pa);
+      else addBox(px,gy+0.015,pz2,pu[3],0.012,pu[2],0.19,0.23,0.29,0.95,pa);
+    }
+  })();
   /* sloped striped awning above the entrance */
   addAwning(dx+f.nx*(O+0.05),base+3.72,dz+f.nz*(O+0.05),f.nx,f.nz,5.0,1.85,col);
   addColOpen(lotx,lotz,w+0.6,d+0.6,f.nx,f.nz,3.6);
