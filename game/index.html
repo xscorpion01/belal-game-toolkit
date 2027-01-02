@@ -3830,7 +3830,7 @@ var WH_CAR={sedan:[0.74,1.22,-1.28,0.381], small:[0.775,1.18,-1.07,0.33],
   sport:[0.775,1.18,-1.07,0.33],
   /* the corniche coupe's own wheels, read out of game/models.js: x +-0.965, y 0.37,
      z +1.40 front / -1.44 rear, tyre radius 0.365 */
-  coupe:[0.965,1.40,-1.44,0.365]};
+  coupe:[0.965,1.40,-1.44,0.365,0.20]};
 function makeTraffic(){
   for(var i=0;i<84;i++){
     var ax=Math.random()<0.5?'x':'z';
@@ -4623,44 +4623,23 @@ function drawCar(c){
   if(c.coastTaxi){
     BelalModels.place(DYN,'taxi',c.x,y,c.z,c.yaw);
     shadowAt(c.x,c.z,1.92,4.42);
-  }else if(c.corniche){if(_me)_DB.corniche++;
+  }else{
+  /* one path for every body. the corniche coupe used to draw itself and return, so the car he
+     drives was the only one on screen that never reached the detail pass below - no drawn glass,
+     no drawn rim, and none of the parts added in later layers. body first, aids after. */
+  if(c.corniche){if(_me)_DB.corniche++;
     BelalModels.drawCar(DYN,c,y,c===P.car&&(IN.brake||KEYS[' ']),NIGHT);
     shadowAt(c.x,c.z,2.12,4.45);
-    /* this body is the coupe, and it keeps its own detailed wheel, so it needs no drawn rim -
-       only the nuts. the numbers are the coupe's own, read out of game/models.js: wheels at
-       x +-0.965, y 0.37, z +1.40 front / -1.44 rear, tyre radius 0.365, and the alloy face
-       sits 0.193 m outboard of the hub, so the studs go just proud of that face. */
-    if(Math.hypot(c.x-cam.ex,c.z-cam.ez)<40){
-      var cyc=Math.cos(c.yaw), syc=Math.sin(c.yaw);
-      /* two wipers parked on the windscreen: a blade lying across the lower glass, angled a
-         little, with a short arm at its pivot, and one parked higher than the other. stacked
-         segments read as a ladder, so each wiper is one blade and one arm. */
-      for(var wp=0;wp<2;wp++){
-        var wA=(wp?0.075:-0.075), wY=(wp?1.012:0.982), wZ=(wp?0.995:1.035), wL=(wp?0.42:0.46);
-        var wcx=wA+syc*wZ, wcz=-0+cyc*wZ;
-        DYN.box(c.x+cyc*wA+syc*wZ, y+wY, c.z-syc*wA+cyc*wZ, wL, 0.026, 0.034, c.yaw+(wp?-0.09:0.11), 0.09,0.09,0.11, 0.60);
-        /* the arm at the outer end of the blade, standing up the glass */
-        var armX=wA+(wp?-wL*0.45:wL*0.45);
-        DYN.box(c.x+cyc*armX+syc*(wZ-0.055), y+wY+0.045, c.z-syc*armX+cyc*(wZ-0.055), 0.030, 0.105, 0.030, c.yaw, 0.09,0.09,0.11, 0.60);
-      }
-      for(var ws=-1;ws<=1;ws+=2)for(var wz2=0;wz2<2;wz2++){
-        var wlz=wz2?1.40:-1.44;
-        var wbx=c.x+cyc*(0.965*ws)+syc*wlz, wbz=c.z-syc*(0.965*ws)+cyc*wlz;
-        for(var nj2=0;nj2<5;nj2++){
-          var na2=nj2*1.2566+0.31, c2=Math.cos(na2), s2=Math.sin(na2);
-          DYN.box(wbx+syc*c2*0.105+ws*0.205*cyc, y+0.37+s2*0.105, wbz+cyc*c2*0.105-ws*0.205*syc,
-                  0.042,0.042,0.030, c.yaw, 0.62,0.64,0.68, 0.35);
-        }
-      }
-    }
   }else{if(_me)_DB.plain++;
   var nm=CAR_MODEL[vv]||'car_sedan';
   pushMesh(nm,c.x,y,c.z,c.yaw,1,c.col,0.86,0,crashDmg(c.dmg||0),BODYH[vv]||1.35);
   shadowAt(c.x,c.z,1.72,4.10);
+  }
+
   /* glass and wheels drawn as geometry: at 10 m on a phone the model's own windows and
      tyres vanish into the body colour. a dark band round the cabin and a light hub in the
      middle of each black tyre read at that distance. */
-  var WH2=WH_CAR[vv];
+  var WH2=WH_CAR[c.corniche?'coupe':vv];
   if(WH2&&Math.hypot(c.x-cam.ex,c.z-cam.ez)<55){if(_me)_DB.aids++;
     var cy2=Math.cos(c.yaw), sy2=Math.sin(c.yaw);
     /* the glass sits inside each cabin at that model's own roof height, never on top of it */
@@ -4673,7 +4652,7 @@ function drawCar(c){
        it is drawn at every distance now, except on the car he is sitting in or the booked car he
        is about to get into, where an opaque band would cover the driver drawn in the window. */
     var mineCar=(typeof P!=='undefined'&&c===P.car)||(typeof SUPER!=='undefined'&&SUPER&&SUPER.car===c);
-    if(dCam>9.0||!mineCar){
+    if((dCam>9.0||!mineCar)&&!c.corniche){
     /* pulled in from the cabin's own skin on every side: sitting flush with the roof edge made
        its top face z-fight with the model's window trim, which is the jagged dark line he saw
        running along the roof and the top of the windscreen. */
@@ -4689,13 +4668,47 @@ function drawCar(c){
       var lx=(wi%2)?WH2[0]:-WH2[0];
       var lz=(wi<2)?WH2[1]:WH2[2];
       var sgn=lx>0?1:-1;
-      var hx=c.x+cy2*lx+sy2*lz+sgn*0.03*cy2, hz=c.z-sy2*lx+cy2*lz-sgn*0.03*sy2;
+      var face=WH2[4]||0.03;
+      var hx=c.x+cy2*lx+sy2*lz+sgn*face*cy2, hz=c.z-sy2*lx+cy2*lz-sgn*face*sy2;
       /* the body is stretched taller, and the model's baked tyre stretches with it. a round
          tyre drawn over the corner covers it at the wheel's own radius, so the wheel stays round
          and the tyre keeps the size it always had. */
-      DYN.disc(hx, y+WH2[3], hz, WH2[3]*1.00, c.yaw, 12, 0.075,0.075,0.085, 0.10, 0, sgn);
-      DYN.disc(hx+sgn*0.012*cy2, y+WH2[3], hz-sgn*0.012*sy2, WH2[3]*0.58, c.yaw, 10,
-               RIMC[0],RIMC[1],RIMC[2], 0.35, 0, sgn);
+      if(!c.corniche){
+        DYN.disc(hx, y+WH2[3], hz, WH2[3]*1.00, c.yaw, 12, 0.075,0.075,0.085, 0.10, 0, sgn);
+        DYN.disc(hx+sgn*0.012*cy2, y+WH2[3], hz-sgn*0.012*sy2, WH2[3]*0.58, c.yaw, 10,
+                 RIMC[0],RIMC[1],RIMC[2], 0.35, 0, sgn);
+      }
+      /* the nuts that hold the wheel on: five studs round the face, just proud of it */
+      if(dCam<40){
+        var NR=WH2[3]*0.30;
+        for(var nj=0;nj<5;nj++){
+          var na=nj*1.2566+0.31, c3=Math.cos(na), s3=Math.sin(na);
+          DYN.box(hx+sgn*0.012*cy2+sy2*c3*NR, y+WH2[3]+s3*NR, hz-sgn*0.012*sy2+cy2*c3*NR,
+                  0.042,0.042,0.030, c.yaw, 0.62,0.64,0.68, 0.35);
+        }
+      }
+      /* the coupe's flank: a chrome handle on each door, and three vents behind each front wheel.
+         the coupe's own handle is a charcoal bar at y 0.76, z -0.496, x +-1.05; chrome on top of
+         it catches light at distance, where charcoal on a teal door is just a smudge. */
+      if(c.corniche&&dCam<34){
+        for(var sd=-1;sd<=1;sd+=2){
+          DYN.box(c.x+cy2*(sd*1.062)+sy2*(-0.50), y+0.762, c.z-sy2*(sd*1.062)+cy2*(-0.50),
+                  0.022,0.034,0.21, c.yaw, 0.72,0.74,0.78, 0.75);
+          for(var vj=0;vj<3;vj++)
+            DYN.box(c.x+cy2*(sd*1.058)+sy2*(0.90-vj*0.075), y+0.735, c.z-sy2*(sd*1.058)+cy2*(0.90-vj*0.075),
+                    0.018,0.030,0.055, c.yaw, 0.07,0.07,0.08, 0.30);
+        }
+      }
+      /* the coupe's wipers: two blades parked on the windscreen, one higher than the other,
+         each with a short arm. only the coupe's screen has been measured. */
+      if(c.corniche&&dCam<34){
+        for(var wp=0;wp<2;wp++){
+          var wA=(wp?0.075:-0.075), wY=(wp?1.012:0.982), wZ=(wp?0.995:1.035), wL=(wp?0.42:0.46);
+          DYN.box(c.x+cy2*wA+sy2*wZ, y+wY, c.z-sy2*wA+cy2*wZ, wL, 0.026, 0.034, c.yaw+(wp?-0.09:0.11), 0.09,0.09,0.11, 0.60);
+          var armX=wA+(wp?-wL*0.45:wL*0.45);
+          DYN.box(c.x+cy2*armX+sy2*(wZ-0.055), y+wY+0.045, c.z-sy2*armX+cy2*(wZ-0.055), 0.030, 0.105, 0.030, c.yaw, 0.09,0.09,0.11, 0.60);
+        }
+      }
     }
   }
   }

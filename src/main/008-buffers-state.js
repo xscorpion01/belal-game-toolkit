@@ -146,7 +146,7 @@ var WH_CAR={sedan:[0.74,1.22,-1.28,0.381], small:[0.775,1.18,-1.07,0.33],
   sport:[0.775,1.18,-1.07,0.33],
   /* the corniche coupe's own wheels, read out of game/models.js: x +-0.965, y 0.37,
      z +1.40 front / -1.44 rear, tyre radius 0.365 */
-  coupe:[0.965,1.40,-1.44,0.365]};
+  coupe:[0.965,1.40,-1.44,0.365,0.20]};
 function makeTraffic(){
   for(var i=0;i<84;i++){
     var ax=Math.random()<0.5?'x':'z';
