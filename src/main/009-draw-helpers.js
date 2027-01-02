@@ -441,9 +441,19 @@ function drawCar(c){
        shape reads as a cone from the front instead of a flat rectangle */
     /* three tapering segments rather than one rectangle: one wide box read as a white slab
        with hard edges. each is dimmer than the one before it, so the beam fades with distance. */
-    DYN.box(c.x+fx*3.2, y+0.062, c.z+fz*3.2, 2.1,0.02,2.4, c.yaw, 2.2,1.75,1.10, 0.05);
-    DYN.box(c.x+fx*5.6, y+0.059, c.z+fz*5.6, 3.2,0.02,2.4, c.yaw, 1.55,1.22,0.78, 0.05);
-    DYN.box(c.x+fx*8.0, y+0.056, c.z+fz*8.0, 4.4,0.02,2.4, c.yaw, 1.10,0.86,0.55, 0.05);
+    /* layer 4: three rectangles of light read as a painted slab, because each one has a hard
+       edge and a flat fill and the steps between them are visible. the beam is now a ladder of
+       short segments that widen and fade with distance - ten steps instead of three, each one
+       dimmer and wider than the last, so the falloff is smooth and the far end has no square
+       cut. the near end starts at the bumper, not a metre out in the road. */
+    var BSEG=26;
+    for(var bs=0;bs<BSEG;bs++){
+      var bt=bs/(BSEG-1), bd=2.0+bt*9.2;
+      var bw=1.35+bt*3.0, bl=0.75+bt*0.6;
+      var bf=Math.pow(1.0-bt,1.7);
+      DYN.box(c.x+fx*bd, y+0.062-bt*0.006, c.z+fz*bd, bw,0.02,bl, c.yaw,
+              (0.30+2.35*bf), (0.24+1.86*bf), (0.15+1.18*bf), 0.05);
+    }
   }   /* inside the tyres: at 2.3 it stuck out past the wheel and read as a black flap */
 }
 /* ==========================================================================================
