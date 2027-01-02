@@ -4,7 +4,7 @@ var STR={
 ar:{
  play:'العب',cont:'استمر',sub:'عالم مفتوح 3D في المتصفح · امشي، اسوق، اشتري، اشتغل',
  lang:'English',ver:'نسخة ٢',menu:'القائمة',close:'إغلاق',back:'رجوع',
- music:'موسيقى',musicSub:'اختار ازاي تسمع',musicApp:'افتح تطبيق يوتيوب ميوزيك',musicWeb:'افتح music.youtube.com في كروم',musicNote:'الموسيقى بتشتغل بره اللعبة، واللعبة مش بتوقفها لما تنزل من العربية',room_gym:'جو الجيم',room_restaurant:'جو المطعم',room_decor:'جو محل الديكور',room_clothes:'جو محل الملابس',room_electronics:'جو الموبايلات',room_pharmacy:'جو الصيدلية',room_cafe:'جو القهوة',room_sport:'جو محل الرياضة',room_grocery:'جو البقالة',
+ music:'موسيقى',musicSub:'اختار ازاي تسمع',musicApp:'افتح تطبيق يوتيوب ميوزيك',musicWeb:'افتح music.youtube.com في كروم',musicNote:'الموسيقى بتشتغل بره اللعبة، واللعبة مش بتوقفها لما تنزل من العربية',room_gym:'جو الجيم',room_restaurant:'جو المطعم',room_decor:'جو محل الديكور',room_clothes:'جو محل الملابس',room_electronics:'جو الموبايلات',room_pharmacy:'جو الصيدلية',room_cafe:'جو القهوة',room_sport:'جو محل الرياضة',room_grocery:'جو البقالة',room_paint:'جو الدوكو',
  gas:'بنزين',brake:'فرامل',drift:'دريفت',nitro:'السرعة القصوى',reverse:'رجوع',exitShort:'خروج',inspect:'عاين',
  ride:'اركب · تفاعل',bikeFall:'وقعت من الموتوسيكل',carStolen:'نزّلت السواق وخدت العربية',exit:'انزل · تفاعل',enter:'ادخل · تفاعل',work:'اشتغل هنا · تفاعل',
  buyHouse:'اشتري البيت · تفاعل',yourHouse:'ادخل بيتك · تفاعل',
@@ -55,7 +55,7 @@ ar:{
 en:{
  play:'Play',cont:'Continue',sub:'Open world 3D in your browser · walk, drive, buy, work',
  lang:'العربية',ver:'v2',menu:'Menu',close:'Close',back:'Back',
- music:'Music',musicSub:'Choose how to listen',musicApp:'Open the YouTube Music app',musicWeb:'Open music.youtube.com in Chrome',musicNote:'The music plays outside the game and the game cannot stop it when you leave the car',room_gym:'Inside the gym',room_restaurant:'Inside the restaurant',room_decor:'Inside the decor shop',room_clothes:'Inside the clothes shop',room_electronics:'Inside the electronics shop',room_pharmacy:'Inside the pharmacy',room_cafe:'Inside the cafe',room_sport:'Inside the sports shop',room_grocery:'Inside the grocery',
+ music:'Music',musicSub:'Choose how to listen',musicApp:'Open the YouTube Music app',musicWeb:'Open music.youtube.com in Chrome',musicNote:'The music plays outside the game and the game cannot stop it when you leave the car',room_gym:'Inside the gym',room_restaurant:'Inside the restaurant',room_decor:'Inside the decor shop',room_clothes:'Inside the clothes shop',room_electronics:'Inside the electronics shop',room_pharmacy:'Inside the pharmacy',room_cafe:'Inside the cafe',room_sport:'Inside the sports shop',room_grocery:'Inside the grocery',room_paint:'Inside the paint shop',
  gas:'Gas',brake:'Brake',drift:'Drift',nitro:'Max speed',reverse:'Reverse',exitShort:'Exit',inspect:'Look inside',
  ride:'Tap Use to ride',bikeFall:'You came off the bike',carStolen:'Driver out - the car is yours',exit:'Tap Use to get out',enter:'Tap Use to enter',work:'Tap Use to work here',
  buyHouse:'Tap Use to buy this house',yourHouse:'Tap Use to enter your house',
@@ -114,20 +114,22 @@ var APPVER='v113';
 /* --- map / stick strings (assigned after the STR literal) --- */
 STR.ar.dressTry='غيّر التيشيرت · تفاعل';STR.ar.dressDone='لبست تيشيرت جديد';STR.ar.dressNo='معاكش فلوس كفاية';
 STR.ar.restMeal='اتعشى · تفاعل';STR.ar.restDone='اكلت وارتاحيت · الشرطة بتنسى';STR.ar.restNo='معاكش فلوس كفاية';STR.ar.restPrice='الأكلة بـ';STR.ar.gymTrain='اتمرن · تفاعل';STR.ar.gymBusy='بتتمرن…';STR.ar.gymFit='بقيت في الفورمة · جري أسرع ٣ دقايق';STR.ar.gymAlready='انت لسه في الفورمة';
+STR.ar.paintSpray='ارشّ العربية لون جديد';STR.ar.paintFoot='دوكو سيارات · الرشّ بالعربية بس';STR.ar.paintNo='معاكش فلوس كفاية';STR.ar.paintDone='العربية اتلونت';
 STR.ar.shopShut='المحل قافل لحد ما الدنيا تهدى';
 STR.ar.map='الخريطة';STR.ar.goHere='روح هنا';STR.ar.tapPlace='اضغط على أي مكان في الخريطة تحدد مسار';
 STR.ar.pointOnMap='نقطة على الخريطة';STR.ar.routeSet='المسار اشتغل';STR.ar.routeClear='المسار اتلغى';
 STR.ar.clearRoute='إلغاء المسار';STR.ar.youHere='أنت هنا';STR.ar.route='المسار';STR.ar.arrived3='وصلت';
 STR.ar.stickInv='اتجاه الدراع';STR.ar.stickNow='اتجاه الدراع اتغير';STR.ar.stickOn='معكوس';
 STR.ar.stickOff='عادي';STR.ar.stickHud='الدراع';
-STR.ar.hypermarket='هايبر ماركت';STR.ar.decor='محل ديكورات';STR.ar.gym='جيم';STR.ar.workshop='ورشة سيارات';STR.ar.bookshop='مكتبة';
-STR.en.hypermarket='Hypermarket';STR.en.decor='Decor shop';STR.en.gym='Gym';STR.en.workshop='Car workshop';STR.en.bookshop='Bookshop';
+STR.ar.hypermarket='هايبر ماركت';STR.ar.decor='محل ديكورات';STR.ar.gym='جيم';STR.ar.workshop='ورشة سيارات';STR.ar.bookshop='مكتبة';STR.ar.paint='دوكو';
+STR.en.hypermarket='Hypermarket';STR.en.decor='Decor shop';STR.en.gym='Gym';STR.en.workshop='Car workshop';STR.en.bookshop='Bookshop';STR.en.paint='Paint shop';
 STR.ar.restaurantjob='شغل في المطعم';STR.ar.restaurantjobD='خد 5 أوردرات صح للزباين وخد 130 جنيه';
 STR.ar.job4='شغل: ويتر في المطعم';STR.ar.workHere='اشتغل شفت · تفاعل';
 STR.en.restaurantjob='Restaurant shift';STR.en.restaurantjobD='Serve 5 orders correctly and take $130';
 STR.en.job4='Job: restaurant waiter';STR.en.workHere='Tap Use to work a shift';
 STR.en.dressTry='Change shirt · Use';STR.en.dressDone='New shirt on';STR.en.dressNo='Not enough money';
 STR.en.restMeal='Eat · Use';STR.en.restDone='Fed and rested · the police lose interest';STR.en.restNo='Not enough money';STR.en.restPrice='Meal';STR.en.gymTrain='Train · Use';STR.en.gymBusy='Training…';STR.en.gymFit='In shape · faster running for 3 minutes';STR.en.gymAlready='Still in shape';
+STR.en.paintSpray='Spray the car a new colour';STR.en.paintFoot='Car paint shop · drive in to spray';STR.en.paintNo='Not enough money';STR.en.paintDone='Car repainted';
 STR.en.shopShut='Shop is shut until things calm down';
 STR.en.map='Map';STR.en.goHere='Go here';STR.en.tapPlace='Tap anywhere on the map to set a route';
 STR.en.pointOnMap='Point on the map';STR.en.routeSet='Route set';STR.en.routeClear='Route cleared';

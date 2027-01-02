@@ -50,7 +50,9 @@ var SHOP_KEYS={
  '6,1,0,0':'cafe','7,3,1,0':'clothes','5,6,0,1':'restaurant','2,6,1,1':'grocery',
  '6,6,0,0':'pharmacy','1,5,0,1':'sport','7,0,1,1':'electronics','4,7,1,0':'supermarket',
  '3,7,0,1':'clothes','6,3,1,1':'supermarket','0,6,0,0':'restaurant','5,2,1,0':'pharmacy',
- '9,4,0,0':'decor'
+ '9,4,0,0':'decor',
+ /* دوكو واحد بس في المدينة كلها، وفي الجنوب: سبب حقيقي إنه يسوق للحي البعيد غير الفلوس */
+ '9,10,0,0':'paint'
 };
 /* المستشفى: قطعة ثابتة جنب مكان البداية */
 var HOSPITAL_PLAN={'6,5,1,1':1};
@@ -63,13 +65,16 @@ var APT_PLAN={'1,4,1,0':0,'6,1,0,1':0,'8,8,1,1':0,'2,6,0,0':0};
 var SHOP_SIGN={supermarket:22,cafe:23,pharmacy:24,clothes:26,restaurant:27,electronics:22,grocery:22,sport:26};
 var SHOP_COLORS={supermarket:[0.95,0.72,0.24],restaurant:[0.92,0.36,0.30],clothes:[0.55,0.45,0.92],
  electronics:[0.24,0.62,0.90],pharmacy:[0.30,0.80,0.55],cafe:[0.72,0.50,0.34],sport:[0.90,0.55,0.20],grocery:[0.60,0.78,0.30],
- hypermarket:[0.98,0.62,0.14],decor:[0.66,0.44,0.86],gym:[0.22,0.34,0.46],workshop:[0.44,0.48,0.52],bookshop:[0.26,0.52,0.42]};
+ hypermarket:[0.98,0.62,0.14],decor:[0.66,0.44,0.86],gym:[0.22,0.34,0.46],workshop:[0.44,0.48,0.52],bookshop:[0.26,0.52,0.42],paint:[0.55,0.16,0.62]};
 /* a shop keeps the same type on every visit: the lot key decides it */
+/* the kinds that get handed out to random lots. الدوكو مش منهم: هو موجود في حي واحد بس،
+   والترتيب هنا هو نفسه ترتيب المفاتيح القديم، فالبيوت والمحلات اللي في المدينة ما بتتغيرش */
+var SHOP_RANDOM_KEYS=['supermarket','restaurant','clothes','electronics','pharmacy','cafe',
+  'sport','grocery','hypermarket','decor','gym','workshop','bookshop'];
 function shopKeyFor(pk){
   var h=7;
   for(var i=0;i<pk.length;i++)h=(h*31+pk.charCodeAt(i))%99991;
-  var ks=Object.keys(SHOP_COLORS);
-  return ks[h%ks.length];
+  return SHOP_RANDOM_KEYS[h%SHOP_RANDOM_KEYS.length];
 }
 
 var ROADBOX=[];

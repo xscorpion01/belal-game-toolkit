@@ -4,7 +4,7 @@ var INDOOR=null, RETURN_POS=null, roomProps=[], APT_PEOPLE=[], CART={}, CART_SHO
 var ROOM_AT={shop:{x:0,z:1300},mosque:{x:320,z:1300},house:{x:620,z:1300},apartment:{x:940,z:1300},gym:{x:0,z:1700},
   restaurant:{x:0,z:2100},decor:{x:0,z:2500},house2:{x:620,z:1700},
   clothes:{x:320,z:1700},electronics:{x:320,z:2100},pharmacy:{x:320,z:2500},
-  cafe:{x:620,z:2100},sport:{x:620,z:2500},grocery:{x:940,z:1700}};
+  cafe:{x:620,z:2100},sport:{x:620,z:2500},grocery:{x:940,z:1700},paint:{x:940,z:2100}};
 var APT_N=6, APT_STEP=240, APT_BASE={x:940,z:1300}, APT_PRICE=[2000,2600,3200,4000,5200,6800];
 function aptAt(f){return {x:APT_BASE.x+f*APT_STEP,z:APT_BASE.z};}
 
@@ -1159,6 +1159,60 @@ function buildHouseUpper(o){
   for(var st=0;st<8;st++)addBox(sx,0.16+st*0.22,sz-st*0.42,2.2,0.22,0.42,0.72,0.68,0.60,0.05);
   addProp('stairsDown',sx,sz+1.5,2.8);
 }
+/* ---------------- the paint shop: one booth, one wall of colours ----------------
+   the only shop of its kind in the city, and it is in the south. the street button is where the
+   work happens - he is in the car there - so this room is what he sees when he walks in on foot:
+   the booth, the car being sprayed, and every colour the gun can do, on the wall. */
+function buildPaintRoom(o){
+  var w=26,d=20,h=4.6;
+  roomShell(o,w,d,h,[0.26,0.27,0.30],[0.74,0.75,0.79],[0.86,0.87,0.90],TEXID.tiles);
+  /* the booth: three walls and a roof, open towards the door, so walking in he sees the lit bay
+     with a car in it instead of the outside of a wall */
+  var bx=o.x-5.0, bz=o.z-3.2;
+  addBox(bx-3.8,1.35,bz,0.18,2.70,7.2,0.52,0.54,0.60,0.14);
+  addBox(bx+3.8,1.35,bz,0.18,2.70,7.2,0.52,0.54,0.60,0.14);
+  addBox(bx,1.35,bz-3.6,7.6,2.70,0.18,0.52,0.54,0.60,0.14);
+  addCol(bx-3.8,bz,0.18,7.2); addCol(bx+3.8,bz,0.18,7.2); addCol(bx,bz-3.6,7.6,0.18);
+  addBox(bx,2.76,bz,7.9,0.18,7.6,0.44,0.46,0.52,0.18);
+  addBox(bx,2.62,bz,6.6,0.10,6.4,1.0,0.99,0.92,0.35);      /* the light that shows the paint up */
+  addBox(bx,0.05,bz,6.8,0.10,6.6,0.18,0.19,0.22,0.10);     /* drain tray */
+  /* the car in the bay, in the colour it is being sprayed */
+  addBox(bx,0.68,bz,1.95,0.62,4.3,0.62,0.16,0.72,0.55);
+  addBox(bx,1.14,bz,1.72,0.46,2.5,0.66,0.20,0.78,0.45);
+  addBox(bx,1.42,bz,1.52,0.16,2.1,0.18,0.22,0.28,0.55);    /* windscreen band */
+  for(var wl=0;wl<4;wl++)
+    addBox(bx+((wl%2)?-0.98:0.98),0.33,bz+((wl<2)?-1.5:1.5),0.46,0.60,0.58,0.12,0.13,0.15,0.20);
+  addCol(bx,bz,2.0,4.4);
+  /* plastic sheeting across the top of the opening, short enough that the car shows underneath:
+     as one full-height curtain the booth read as a plain white wall */
+  for(var sh=0;sh<7;sh++)addBox(bx-3.3+sh*1.1,2.02,bz+3.62,0.94,1.10,0.07,0.90,0.92,0.96,0.55);
+  /* the colour wall on the back wall, facing the door: every colour the gun can do, in the
+     same order it cycles, so he can see what the next press will give him */
+  for(var p2=0;p2<PAINTS.length;p2++){
+    var c2=PAINTS[p2].c, px=o.x+3.2+(p2%4)*2.35, py=1.40+Math.floor(p2/4)*1.45;
+    addBox(px,py,o.z-9.55,1.74,1.18,0.12,c2[0],c2[1],c2[2],0.45);
+    addBox(px,py,o.z-9.60,1.90,1.32,0.08,c2[0]*0.45,c2[1]*0.45,c2[2]*0.45,0.20);
+  }
+  /* bay lines on the floor, running from the door into the booth */
+  addBox(bx-3.2,0.05,o.z-0.4,0.16,0.06,11.6,0.86,0.72,0.16,0.10);
+  addBox(bx+3.2,0.05,o.z-0.4,0.16,0.06,11.6,0.86,0.72,0.16,0.10);
+  /* compressor with a hose running to the booth, and a bench of spray cans */
+  addBox(o.x+1.9,0.44,o.z-7.4,1.4,0.88,1.0,0.30,0.32,0.36,0.20);
+  addBox(o.x+1.9,0.94,o.z-7.4,1.0,0.22,0.7,0.62,0.20,0.22,0.30);
+  addBox(o.x+1.0,0.30,o.z-6.9,2.0,0.10,0.10,0.12,0.13,0.15,0.10);
+  addBox(o.x+5.2,0.52,o.z-6.9,4.6,0.10,1.5,0.52,0.42,0.30,0.12);
+  addBox(o.x+5.2,0.24,o.z-6.9,4.6,0.50,1.4,0.40,0.32,0.24,0.12);
+  addCol(o.x+5.2,o.z-6.9,4.6,1.5);
+  for(var cn=0;cn<9;cn++){
+    var cc3=PAINTS[cn%PAINTS.length].c;
+    addBox(o.x+3.3+cn*0.48,0.72,o.z-6.9,0.22,0.30,0.22,cc3[0],cc3[1],cc3[2],0.45);
+  }
+  /* spare panels leaning on the wall, and the counter by the door */
+  addBox(o.x+10.4,1.10,o.z-8.6,0.10,2.20,1.6,0.70,0.72,0.76,0.30);
+  addBox(o.x+8.9,1.10,o.z-8.6,0.10,2.20,1.6,0.62,0.20,0.72,0.30);
+  addCounter(o.x+6.4,o.z+6.6,5.0,1.5,0.58,0.20,0.62,0.92,0.86,0.74);
+  addCol(o.x+6.4,o.z+6.6,5.0,1.4);
+}
 function buildRooms(){
   __INROOM=true;
   buildShopRoom(ROOM_AT.shop);
@@ -1171,6 +1225,7 @@ function buildRooms(){
   buildCafeRoom(ROOM_AT.cafe);
   buildSportRoom(ROOM_AT.sport);
   buildGroceryRoom(ROOM_AT.grocery);
+  buildPaintRoom(ROOM_AT.paint);
   buildMosqueRoom(ROOM_AT.mosque);
   buildHouseRoom(ROOM_AT.house,false);
   buildHouseRoom(ROOM_AT.house2,true);
