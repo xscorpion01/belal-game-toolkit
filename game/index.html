@@ -593,7 +593,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
     </div>
   </div>
   <button id="transferBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4m4 12H4l4 4"/></svg><span id="transferText">نقل الحفظ</span></button>
-  <div class="tiny" id="startVer">v126</div>
+  <div class="tiny" id="startVer">v127</div>
 </div>
 <div id="driveMeter" class="hide"><b>0</b><span>KM/H</span><i><em></em></i></div>
 <button id="rideAction" class="hide"></button>
@@ -861,7 +861,17 @@ var VS_MAIN=[
 '  /* the tile id rides in the integer part of aSpec so the buffers stay unchanged */',
 '  vTile=floor(aSpec/8.0);',
 '  float sp=aSpec-vTile*8.0;',
-'  vSpec=pow(max(dot(n,h),0.0),36.0)*sp;',
+'  /* layer 3: one exponent for the whole city made every surface the same plastic. gloss now',
+'     comes from what the surface already is - its tile id - so glass and metal throw a tight',
+'     highlight and mirror the sky, concrete and pavement stay dull, asphalt throws almost none. */',
+'  float mGloss=0.34;',
+'  if(vTile<1.5)mGloss=0.04;',
+'  else if(vTile<2.5)mGloss=0.16;',
+'  else if(vTile>5.5&&vTile<6.5)mGloss=0.22;',
+'  else if(vTile>6.5&&vTile<7.5)mGloss=0.92;',
+'  else if(vTile>17.5&&vTile<18.5)mGloss=0.88;',
+'  else if(vTile>30.5&&vTile<31.5)mGloss=0.90;',
+'  vSpec=pow(max(dot(n,h),0.0),mix(10.0,180.0,mGloss))*mix(0.30,1.60,mGloss);',
   /* layer 3: a metal does not only catch the sun, it mirrors the world around it. the reflected
      ray is followed to the sky gradient (warm ground below the horizon, cool sky above) and the
      reflection is sharpened at grazing angles, which is the cue that separates metal from paint.
@@ -870,7 +880,7 @@ var VS_MAIN=[
 '  float skyT=clamp(Rf.y*0.5+0.5,0.0,1.0);',
 '  float fres=0.28+0.72*pow(1.0-max(dot(n,vd),0.0),3.0);',
 '  vec3 skyC=mix(vec3(0.20,0.18,0.16),vec3(0.50,0.60,0.80),skyT);',
-'  vMetal=skyC*fres*sp*0.55*mix(1.0,0.35,uNight);',
+'  vMetal=skyC*fres*mGloss*mGloss*1.25*mix(1.0,0.45,uNight);',
 '  vec3 an=abs(n);',
 '  if(an.y>0.6)vUV=vec2(aPos.x,aPos.z);',
 '  else if(an.x>0.6)vUV=vec2(aPos.z,aPos.y);',
@@ -887,6 +897,13 @@ var FS_MAIN=[
 'uniform vec3 uFogColor;uniform float uAlpha;uniform float uFogMul;uniform vec3 uTint;uniform float uTintAmt;',
 'uniform highp vec3 uCam;uniform highp vec2 uFog;',
 'varying vec3 vCol;varying float vFog;varying float vSpec;varying vec3 vW;',
+'  /* value noise, two octaves: material variation has to look like the surface, not like a',
+'     screen pattern, so the gloss is modulated by noise in world space rather than by a sine',
+'     grid that would read as a texture fault. */',
+'  float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+'  float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);',
+'    float a=h21(i),b=h21(i+vec2(1.0,0.0)),c=h21(i+vec2(0.0,1.0)),d=h21(i+vec2(1.0,1.0));',
+'    return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}',
 'varying vec2 vUV;varying float vTile;varying vec3 vL;varying float vNy;varying vec3 vMetal;',
 'uniform sampler2D uTex;uniform float uMirror;uniform float uDbg;',
 'uniform sampler2D uShadow;uniform float uShadowOn;uniform vec2 uShTexel;',
@@ -918,6 +935,13 @@ var FS_MAIN=[
 '    ao*=mix(0.78,1.0,smoothstep(0.02,0.55,4.40-vW.y));',
 '  }',
 '  vec3 c=mix(vCol*tex,uTint,uTintAmt)*ao+vec3(1.0,0.97,0.9)*vSpec+vMetal;',
+'  /* layer 3: a material is not uniform across a whole street. the gloss varies inside each',
+'     surface - polished and dull patches in the asphalt, streaks on glass, grime in the pavement',
+'     joints - so the highlight and the sky reflection wander instead of holding one value for the',
+'     whole tile. driven by world position, so the pattern stays put on the surface as the camera',
+'     moves, which is what separates a material from a moving screen effect. */',
+'  float pn=0.55+0.90*(0.62*vn2(vW.xz*0.75)+0.38*vn2(vW.xz*2.30));',
+'  if(isPud<0.5)c+=(vec3(1.0,0.97,0.9)*vSpec+vMetal)*(pn-1.0);',
 '  float cs=0.0;',
 '  if(vNy>0.45){',
 '    for(int ci=0;ci<8;ci++){',
