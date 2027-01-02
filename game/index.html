@@ -239,6 +239,7 @@ body.busted #drvL,body.busted #drvR,body.busted #acts,body.busted #dpad{pointer-
 .lbl.house{background:rgba(90,225,160,.9);color:#04220f;border-color:rgba(255,255,255,.5)}
 .lbl.job{background:rgba(120,170,255,.92);color:#05132e;border-color:rgba(255,255,255,.5)}
 .lbl.hosp{background:rgba(60,220,140,.94);color:#04220f;border-color:rgba(255,255,255,.55)}
+.lbl.police{background:rgba(74,140,235,.94);color:#04101f;border-color:rgba(255,255,255,.55)}
 .lbl.you{background:rgba(255,255,255,.92);color:#111}
 #stickZone{position:fixed;left:0;bottom:0;width:46%;height:78%;z-index:12;touch-action:none;pointer-events:auto}
 #stickBase{position:fixed;width:120px;height:120px;border-radius:50%;z-index:7;
@@ -2014,6 +2015,10 @@ var SHOP_KEYS={
 };
 /* المستشفى: قطعة ثابتة جنب مكان البداية */
 var HOSPITAL_PLAN={'6,5,1,1':1};
+/* one police station, in the west district: a landmark for that quarter and where an arrest ends */
+/* several candidate lots in the west, because a block can be a park and then its lots are never
+   built: the first candidate that actually gets built becomes the station, the rest are ignored */
+var POLICE_PLAN={'3,5,1,0':1,'3,5,0,0':1,'2,5,0,1':1,'3,6,0,0':1,'3,6,1,0':1};
 var MOSQUE_PLAN={'2,0,1,1':1,'4,2,0,0':1,'0,3,1,0':1,'5,2,1,1':1,'6,7,0,0':1,'1,6,1,1':1};
 /* tier 0 = بيت عادي (7-10 آلاف) · tier 1 = فيلا متوسطة (20-50 ألف) · tier 2 = قصر (حوالي 100 ألف) */
 var HOUSE_PLAN={'0,0,0,0':0,'5,5,1,1':0,'5,0,0,1':2,'0,5,1,0':1,'4,4,1,1':3,'2,2,0,0':1,
@@ -2330,6 +2335,7 @@ function* buildCity(){
       var lotx=cx+(lx2-0.5)*(BLK/2), lotz=cz+(lz2-0.5)*(BLK/2);
       var pk=bx+','+bz+','+lx2+','+lz2;
       if(HOSPITAL_PLAN[pk]){makeHospital(pk,lotx,lotz,lx2,lz2);continue;}
+      if(POLICE_PLAN[pk]&&!POLICE_AT){makePoliceStation(pk,lotx,lotz,lx2,lz2);continue;}
       if(MOSQUE_PLAN[pk]){makeMosque(pk,lotx,lotz,lx2,lz2);continue;}
       if(SHOP_KEYS[pk]){makeShop(pk,lotx,lotz,lx2,lz2,SHOP_KEYS[pk]);continue;}
       if(HOUSE_PLAN[pk]!==undefined){makeHouse(pk,lotx,lotz,lx2,lz2,HOUSE_PLAN[pk]);continue;}
@@ -3030,6 +3036,59 @@ function makeHospital(pk,lotx,lotz,lx2,lz2){
   CUR_TEX=prevTex;
 }
 
+/* ============================ police station ============================ */
+/* one station in the west district: a landmark for that quarter, and the place he comes out of
+   when the police take him in. before this an arrest dropped him in the middle of town with no
+   reason for being there. */
+var POLICE_AT=null;
+/* named makePoliceStation on purpose: 027 already has makePolice(), which spawns a cruiser,
+   and a second function of that name is silently shadowed by it. */
+function makePoliceStation(pk,lotx,lotz,lx2,lz2){
+  var prevTex=CUR_TEX; CUR_TEX=TEXID.plain;
+  var f=faceOut(lx2,lz2);
+  var w=20,d=16,h=11,base=0.16;
+  var dx=lotx+f.nx*(w/2), dz=lotz+f.nz*(d/2);
+  function pbx(off,thick,width,yy,hh,r,g,bb,sp){
+    if(f.nx!==0) addBox(dx+f.nx*off,yy,dz,thick,hh,width,r,g,bb,sp);
+    else addBox(dx,yy,dz+f.nz*off,width,hh,thick,r,g,bb,sp);
+  }
+  /* forecourt, kerbed, with a painted bay line either side of the door */
+  addBox(lotx,base+0.02,lotz,w+3.0,0.06,d+3.0,0.30,0.31,0.34,0.05);
+  /* the block: pale stone with a dark blue band, so it does not read as the hospital */
+  addBox(lotx,base+h/2+0.9,lotz,w,h-1.8,d,0.93,0.94,0.95,0.10,0,TEXID.plain);
+  addBox(lotx,base+3.2,lotz,w+0.55,1.15,d+0.55,0.13,0.24,0.46,0.20);
+  addBox(lotx,base+1.5,lotz,w+0.7,2.2,d+0.7,0.22,0.30,0.44,0.80);
+  addBox(lotx,base+h+0.3,lotz,w+0.7,0.62,d+0.7,0.80,0.82,0.86,0.05);
+  /* door surround and glass */
+  pbx(0.56,0.30,5.2,base+1.70,3.4,0.30,0.34,0.40,0.45);
+  pbx(0.72,0.10,4.0,base+1.58,2.8,0.52,0.66,0.72,0.60);
+  pbx(0.80,0.10,0.10,base+1.58,2.8,0.24,0.28,0.32,0.20);
+  addAwning(dx+f.nx*0.40,base+3.95,dz+f.nz*0.05,f.nx,f.nz,7.0,2.2,[0.14,0.26,0.52]);
+  /* backlit sign: pale board with the blue band across it, readable from across the street */
+  pbx(0.68,0.26,8.2,base+5.10,1.9,0.97,0.98,0.99,0.55);
+  pbx(0.84,0.08,8.2,base+5.10,0.42,0.13,0.26,0.55,0.45);
+  pbx(0.84,0.08,1.15,base+5.10,1.10,0.90,0.94,1.0,0.50);
+  /* window bands and a flag pole on the roof */
+  pbx(0.10,0.12,w*0.78,base+6.6,1.4,0.42,0.56,0.62,0.85);
+  pbx(0.10,0.12,w*0.78,base+8.4,1.2,0.42,0.56,0.62,0.85);
+  addBox(lotx+w*0.30,base+h+3.4,lotz+d*0.20,0.14,6.4,0.14,0.86,0.88,0.90,0.20);
+  addBox(lotx+w*0.30+1.1,base+h+5.9,lotz+d*0.20,2.2,1.3,0.10,0.20,0.42,0.80,0.35);
+  /* a cruiser on the forecourt, dark blue with the light bar on top */
+  var cx=dx+f.nx*5.6+(f.nx!==0?0:6.4), cz=dz+f.nz*5.6+(f.nx!==0?6.4:0);
+  function cb(along,yy,ac,len,hgt,wid,r,g,bb,sp){
+    if(f.nx!==0) addBox(cx+ac,yy,cz+along,wid,hgt,len,r,g,bb,sp);
+    else addBox(cx+along,yy,cz+ac,len,hgt,wid,r,g,bb,sp);
+  }
+  cb(0,base+0.58,0,4.6,0.40,1.9,0.12,0.13,0.15,0.20);
+  cb(0.2,base+1.12,0,3.0,0.72,1.85,0.92,0.94,0.96,0.55);
+  cb(-1.6,base+1.18,0,1.5,0.62,1.80,0.92,0.94,0.96,0.45);
+  for(var wi=-1;wi<=1;wi+=2)for(var wj=-1;wj<=1;wj+=2)
+    cb(wi*1.4,base+0.42,wj*0.95,0.8,0.8,0.40,0.10,0.11,0.13,0.15);
+  cb(-0.9,base+1.55,0,0.9,0.20,1.1,0.86,0.14,0.16,0.60);
+  cb(0.4,base+1.55,0,0.9,0.20,1.1,0.16,0.30,0.86,0.60);
+  addColOpen(lotx,lotz,w+0.6,d+0.6,f.nx,f.nz,3.6);
+  POLICE_AT={x:dx+f.nx*2.4,z:dz+f.nz*2.4,nx:f.nx,nz:f.nz};
+}
 /* ============================ mosque ============================ */
 function makeMosque(pk,lotx,lotz,lx2,lz2){
   var f=faceOut(lx2,lz2);
@@ -5156,8 +5215,8 @@ STR.ar.pointOnMap='نقطة على الخريطة';STR.ar.routeSet='المسار
 STR.ar.clearRoute='إلغاء المسار';STR.ar.youHere='أنت هنا';STR.ar.route='المسار';STR.ar.arrived3='وصلت';
 STR.ar.stickInv='اتجاه الدراع';STR.ar.stickNow='اتجاه الدراع اتغير';STR.ar.stickOn='معكوس';
 STR.ar.stickOff='عادي';STR.ar.stickHud='الدراع';
-STR.ar.hypermarket='هايبر ماركت';STR.ar.decor='محل ديكورات';STR.ar.gym='جيم';STR.ar.workshop='ورشة سيارات';STR.ar.bookshop='مكتبة';STR.ar.paint='دوكو';
-STR.en.hypermarket='Hypermarket';STR.en.decor='Decor shop';STR.en.gym='Gym';STR.en.workshop='Car workshop';STR.en.bookshop='Bookshop';STR.en.paint='Paint shop';
+STR.ar.hypermarket='هايبر ماركت';STR.ar.decor='محل ديكورات';STR.ar.gym='جيم';STR.ar.workshop='ورشة سيارات';STR.ar.bookshop='مكتبة';STR.ar.paint='دوكو';STR.ar.policeStation='قسم الشرطة';
+STR.en.hypermarket='Hypermarket';STR.en.decor='Decor shop';STR.en.gym='Gym';STR.en.workshop='Car workshop';STR.en.bookshop='Bookshop';STR.en.paint='Paint shop';STR.en.policeStation='Police station';
 STR.ar.restaurantjob='شغل في المطعم';STR.ar.restaurantjobD='خد 5 أوردرات صح للزباين وخد 130 جنيه';
 STR.ar.job4='شغل: ويتر في المطعم';STR.ar.workHere='اشتغل شفت · تفاعل';
 STR.en.restaurantjob='Restaurant shift';STR.en.restaurantjobD='Serve 5 orders correctly and take $130';
@@ -15761,6 +15820,7 @@ function buildLabels(){
     return e;
   }
   if(typeof hospital!=='undefined'&&hospital)mk('hosp',t('hospital'),hospital);
+  if(typeof POLICE_AT!=='undefined'&&POLICE_AT)mk('police',t('policeStation'),{x:POLICE_AT.x,z:POLICE_AT.z,lx:POLICE_AT.x,ly:6.4,lz:POLICE_AT.z});
   /* the label over a shop follows its dot: pink for a shop, pale yellow for a hypermarket, so the
      sign and the map never disagree about what a building is */
   for(var i=0;i<shops.length;i++)mk('shop',t(shops[i].key),shops[i],null,shops[i].key==='hypermarket'?'hyper':'shop');
@@ -15782,6 +15842,7 @@ function refreshLabels(){
     else if(L.kind==='house')L.el.textContent=t('forSale')+' $'+houses[hi++].price;
     else if(L.kind==='job')L.el.textContent=t(JOB_INFO[jobs[ji++].key].name);
     else if(L.kind==='hosp')L.el.textContent=t('hospital');
+    else if(L.kind==='police')L.el.textContent=t('policeStation');
     else if(L.kind==='mosque')L.el.innerHTML=SVG.mosque+t('mosque');
     else if(L.kind==='apt')L.el.textContent=t('apartment')+' · $2,000+';
     else if(L.kind==='pt'){var ppx=PT[pi++];L.el.textContent=ptName(ppx.pt)+' · $'+ppx.fare;L.x=ppx.x;L.y=3.0;L.z=ppx.z;}
@@ -17956,6 +18017,7 @@ window.GTA={
   jobsTo:function(n){G.jobs=Math.max(0,n|0);return G.jobs;},
   jobsNow:function(){return {jobs:G.jobs||0};},
   dressNow:function(){doDress();return {shirt:G.shirt,money:G.money};},
+  policeAt:function(){return (typeof POLICE_AT!=='undefined'&&POLICE_AT)?{x:Math.round(POLICE_AT.x),z:Math.round(POLICE_AT.z),nx:POLICE_AT.nx,nz:POLICE_AT.nz}:null;},
   paintShop:function(){for(var i=0;i<shops.length;i++)if(shops[i].key==='paint')return {x:shops[i].x,z:shops[i].z,nx:shops[i].nx,nz:shops[i].nz};return null;},
   paintShops:function(){var a=[];for(var i=0;i<shops.length;i++)if(shops[i].key==='paint')a.push({x:Math.round(shops[i].x),z:Math.round(shops[i].z)});return a;},
   paintNow:function(){doPaint();return {money:G.money,col:P.car?(P.car.col||null):null,at:!!atPaint(),inside:inPaint()};},
@@ -18785,7 +18847,9 @@ function bustRelease(){
   if(DRV.on)drvToggle();
   xtAftermath();
   WANT.heat=0;WANT.stars=0;WANT.quiet=0;WANT.searching=false;showStars();clearPolice();xtDropCalls();
-  var s=downtownSpot();
+  /* out of the station he was taken to, on the pavement in front of it, and only if there is no
+     station at all does he fall back to the old downtown spot */
+  var s=(typeof POLICE_AT!=='undefined'&&POLICE_AT)?{x:POLICE_AT.x+POLICE_AT.nx*1.4,z:POLICE_AT.z+POLICE_AT.nz*1.4,ry:Math.atan2(-POLICE_AT.nx,-POLICE_AT.nz)}:downtownSpot();
   P.x=s.x;P.z=s.z;P.ry=s.ry;P.y=groundY(P.x,P.z);P.baseY=P.y;P.jy=0;P.air=false;P.sp=0;
   cam.yaw=P.ry+Math.PI;cam.init=false;
   if(car){

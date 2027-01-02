@@ -1013,6 +1013,7 @@ window.GTA={
   jobsTo:function(n){G.jobs=Math.max(0,n|0);return G.jobs;},
   jobsNow:function(){return {jobs:G.jobs||0};},
   dressNow:function(){doDress();return {shirt:G.shirt,money:G.money};},
+  policeAt:function(){return (typeof POLICE_AT!=='undefined'&&POLICE_AT)?{x:Math.round(POLICE_AT.x),z:Math.round(POLICE_AT.z),nx:POLICE_AT.nx,nz:POLICE_AT.nz}:null;},
   paintShop:function(){for(var i=0;i<shops.length;i++)if(shops[i].key==='paint')return {x:shops[i].x,z:shops[i].z,nx:shops[i].nx,nz:shops[i].nz};return null;},
   paintShops:function(){var a=[];for(var i=0;i<shops.length;i++)if(shops[i].key==='paint')a.push({x:Math.round(shops[i].x),z:Math.round(shops[i].z)});return a;},
   paintNow:function(){doPaint();return {money:G.money,col:P.car?(P.car.col||null):null,at:!!atPaint(),inside:inPaint()};},

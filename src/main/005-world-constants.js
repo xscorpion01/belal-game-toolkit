@@ -56,6 +56,10 @@ var SHOP_KEYS={
 };
 /* المستشفى: قطعة ثابتة جنب مكان البداية */
 var HOSPITAL_PLAN={'6,5,1,1':1};
+/* one police station, in the west district: a landmark for that quarter and where an arrest ends */
+/* several candidate lots in the west, because a block can be a park and then its lots are never
+   built: the first candidate that actually gets built becomes the station, the rest are ignored */
+var POLICE_PLAN={'3,5,1,0':1,'3,5,0,0':1,'2,5,0,1':1,'3,6,0,0':1,'3,6,1,0':1};
 var MOSQUE_PLAN={'2,0,1,1':1,'4,2,0,0':1,'0,3,1,0':1,'5,2,1,1':1,'6,7,0,0':1,'1,6,1,1':1};
 /* tier 0 = بيت عادي (7-10 آلاف) · tier 1 = فيلا متوسطة (20-50 ألف) · tier 2 = قصر (حوالي 100 ألف) */
 var HOUSE_PLAN={'0,0,0,0':0,'5,5,1,1':0,'5,0,0,1':2,'0,5,1,0':1,'4,4,1,1':3,'2,2,0,0':1,
@@ -372,6 +376,7 @@ function* buildCity(){
       var lotx=cx+(lx2-0.5)*(BLK/2), lotz=cz+(lz2-0.5)*(BLK/2);
       var pk=bx+','+bz+','+lx2+','+lz2;
       if(HOSPITAL_PLAN[pk]){makeHospital(pk,lotx,lotz,lx2,lz2);continue;}
+      if(POLICE_PLAN[pk]&&!POLICE_AT){makePoliceStation(pk,lotx,lotz,lx2,lz2);continue;}
       if(MOSQUE_PLAN[pk]){makeMosque(pk,lotx,lotz,lx2,lz2);continue;}
       if(SHOP_KEYS[pk]){makeShop(pk,lotx,lotz,lx2,lz2,SHOP_KEYS[pk]);continue;}
       if(HOUSE_PLAN[pk]!==undefined){makeHouse(pk,lotx,lotz,lx2,lz2,HOUSE_PLAN[pk]);continue;}

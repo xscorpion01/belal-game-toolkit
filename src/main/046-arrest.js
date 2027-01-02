@@ -85,7 +85,9 @@ function bustRelease(){
   if(DRV.on)drvToggle();
   xtAftermath();
   WANT.heat=0;WANT.stars=0;WANT.quiet=0;WANT.searching=false;showStars();clearPolice();xtDropCalls();
-  var s=downtownSpot();
+  /* out of the station he was taken to, on the pavement in front of it, and only if there is no
+     station at all does he fall back to the old downtown spot */
+  var s=(typeof POLICE_AT!=='undefined'&&POLICE_AT)?{x:POLICE_AT.x+POLICE_AT.nx*1.4,z:POLICE_AT.z+POLICE_AT.nz*1.4,ry:Math.atan2(-POLICE_AT.nx,-POLICE_AT.nz)}:downtownSpot();
   P.x=s.x;P.z=s.z;P.ry=s.ry;P.y=groundY(P.x,P.z);P.baseY=P.y;P.jy=0;P.air=false;P.sp=0;
   cam.yaw=P.ry+Math.PI;cam.init=false;
   if(car){
