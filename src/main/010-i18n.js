@@ -121,8 +121,8 @@ STR.ar.pointOnMap='نقطة على الخريطة';STR.ar.routeSet='المسار
 STR.ar.clearRoute='إلغاء المسار';STR.ar.youHere='أنت هنا';STR.ar.route='المسار';STR.ar.arrived3='وصلت';
 STR.ar.stickInv='اتجاه الدراع';STR.ar.stickNow='اتجاه الدراع اتغير';STR.ar.stickOn='معكوس';
 STR.ar.stickOff='عادي';STR.ar.stickHud='الدراع';
-STR.ar.hypermarket='هايبر ماركت';STR.ar.decor='محل ديكورات';STR.ar.gym='جيم';STR.ar.workshop='ورشة سيارات';STR.ar.bookshop='مكتبة';STR.ar.paint='دوكو';STR.ar.policeStation='قسم الشرطة';
-STR.en.hypermarket='Hypermarket';STR.en.decor='Decor shop';STR.en.gym='Gym';STR.en.workshop='Car workshop';STR.en.bookshop='Bookshop';STR.en.paint='Paint shop';STR.en.policeStation='Police station';
+STR.ar.hypermarket='هايبر ماركت';STR.ar.decor='محل ديكورات';STR.ar.gym='جيم';STR.ar.workshop='ورشة سيارات';STR.ar.bookshop='مكتبة';STR.ar.paint='دوكو';STR.ar.policeStation='قسم الشرطة';STR.ar.waterTower='برج مياه';
+STR.en.hypermarket='Hypermarket';STR.en.decor='Decor shop';STR.en.gym='Gym';STR.en.workshop='Car workshop';STR.en.bookshop='Bookshop';STR.en.paint='Paint shop';STR.en.policeStation='Police station';STR.en.waterTower='Water tower';
 STR.ar.restaurantjob='شغل في المطعم';STR.ar.restaurantjobD='خد 5 أوردرات صح للزباين وخد 130 جنيه';
 STR.ar.job4='شغل: ويتر في المطعم';STR.ar.workHere='اشتغل شفت · تفاعل';
 STR.en.restaurantjob='Restaurant shift';STR.en.restaurantjobD='Serve 5 orders correctly and take $130';

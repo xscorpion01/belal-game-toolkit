@@ -9,6 +9,7 @@ function buildLabels(){
   }
   if(typeof hospital!=='undefined'&&hospital)mk('hosp',t('hospital'),hospital);
   if(typeof POLICE_AT!=='undefined'&&POLICE_AT)mk('police',t('policeStation'),{x:POLICE_AT.x,z:POLICE_AT.z,lx:POLICE_AT.x,ly:6.4,lz:POLICE_AT.z});
+  if(typeof WATER_AT!=='undefined'&&WATER_AT)mk('water',t('waterTower'),{x:WATER_AT.x,z:WATER_AT.z,lx:WATER_AT.x,ly:23.6,lz:WATER_AT.z});
   /* the label over a shop follows its dot: pink for a shop, pale yellow for a hypermarket, so the
      sign and the map never disagree about what a building is */
   for(var i=0;i<shops.length;i++)mk('shop',t(shops[i].key),shops[i],null,shops[i].key==='hypermarket'?'hyper':'shop');
@@ -31,6 +32,7 @@ function refreshLabels(){
     else if(L.kind==='job')L.el.textContent=t(JOB_INFO[jobs[ji++].key].name);
     else if(L.kind==='hosp')L.el.textContent=t('hospital');
     else if(L.kind==='police')L.el.textContent=t('policeStation');
+    else if(L.kind==='water')L.el.textContent=t('waterTower');
     else if(L.kind==='mosque')L.el.innerHTML=SVG.mosque+t('mosque');
     else if(L.kind==='apt')L.el.textContent=t('apartment')+' · $2,000+';
     else if(L.kind==='pt'){var ppx=PT[pi++];L.el.textContent=ptName(ppx.pt)+' · $'+ppx.fare;L.x=ppx.x;L.y=3.0;L.z=ppx.z;}

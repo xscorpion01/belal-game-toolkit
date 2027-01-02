@@ -30,6 +30,7 @@ function* worldSteps(){
   yield [1,0];
   for(var part of buildCity())yield [1,part];
   if(typeof buildDistrictProps==='function')buildDistrictProps();
+  if(typeof buildWaterTower==='function')buildWaterTower();
   yield [2,0];
   for(var part of buildDesert())yield [2,part*.91];
   if(freeMode)BelalCoast.build(STATIC,BelalModels,addBox,addCol,TEXID);
@@ -1014,6 +1015,7 @@ window.GTA={
   jobsTo:function(n){G.jobs=Math.max(0,n|0);return G.jobs;},
   jobsNow:function(){return {jobs:G.jobs||0};},
   dressNow:function(){doDress();return {shirt:G.shirt,money:G.money};},
+  waterAt:function(){return (typeof WATER_AT!=='undefined'&&WATER_AT)?{x:WATER_AT.x,z:WATER_AT.z}:null;},
   policeAt:function(){return (typeof POLICE_AT!=='undefined'&&POLICE_AT)?{x:Math.round(POLICE_AT.x),z:Math.round(POLICE_AT.z),nx:POLICE_AT.nx,nz:POLICE_AT.nz}:null;},
   paintShop:function(){for(var i=0;i<shops.length;i++)if(shops[i].key==='paint')return {x:shops[i].x,z:shops[i].z,nx:shops[i].nx,nz:shops[i].nz};return null;},
   paintShops:function(){var a=[];for(var i=0;i<shops.length;i++)if(shops[i].key==='paint')a.push({x:Math.round(shops[i].x),z:Math.round(shops[i].z)});return a;},
