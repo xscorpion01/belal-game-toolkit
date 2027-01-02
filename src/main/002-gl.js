@@ -79,7 +79,7 @@ var FS_MAIN=[
 'uniform sampler2D uTex;uniform float uMirror;uniform float uDbg;',
 'uniform sampler2D uShadow;uniform float uShadowOn;uniform vec2 uShTexel;',
 'uniform highp float uNight;uniform highp vec4 uLamp[4];uniform float uPool;uniform float uIndoor;',
-'uniform sampler2D uRefl;uniform float uReflOn;uniform vec2 uRes;uniform float uReflHz;uniform float uGTime;',
+'uniform sampler2D uRefl;uniform float uReflOn;uniform vec2 uRes;uniform float uReflHz;uniform float uGTime;uniform float uWet;',
 'void main(){',
 '  vec2 to=vec2(mod(vTile,8.0),floor(vTile/8.0))*vec2(0.125,0.25);',
   /* a vertical face tiles its V in world METRES, and fract() jumps at every wrap: the GPU sees a
@@ -125,6 +125,28 @@ var FS_MAIN=[
 '    float rip=sin(vW.x*2.3+uGTime*1.1)*sin(vW.z*2.9-uGTime*0.9);',
 '    water+=vec3(0.90,0.95,1.0)*pow(max(0.0,rip),6.0)*0.12;',
 '    c=mix(c,water,uReflOn);',
+'  }',
+'  /* the street itself is wet: at a grazing angle the asphalt shows the buildings, the signs and',
+'     the cars above it, the way a wet road does. it reads the same frame the puddles read, so it',
+'     costs one extra texture fetch on road pixels and no second pass. it fades out as the camera',
+'     looks straight down, because a dry-looking road under the wheels and a wet one at the',
+'     horizon is exactly how a wet street reads. */',
+'  else if(uReflOn>0.5&&vTile>0.5&&vTile<1.5){',
+'    vec2 suv=gl_FragCoord.xy/uRes;',
+'    vec3 vdp=normalize(uCam-vW);',
+'    float fr=pow(1.0-clamp(vdp.y,0.0,1.0),2.0);',
+'    float wp=0.62+0.38*smoothstep(0.10,0.90,fract(sin(dot(floor(vW.xz*0.24),vec2(12.9898,78.233)))*43758.5453));',
+'    vec2 rp=vec2(sin(vW.x*2.9+uGTime*1.3)+sin(vW.z*3.7-uGTime*1.7),0.0)*0.0016;',
+'    vec3 refl=vec3(0.0);float ws=0.0;',
+'    for(int i=0;i<3;i++){',
+'      float t=float(i)*0.006;float wgt=1.0-float(i)*0.28;',
+'      refl+=texture2D(uRefl,clamp(vec2(suv.x,2.0*uReflHz-suv.y+t)+rp,vec2(0.002),vec2(0.998))).rgb*wgt;',
+'      ws+=wgt;',
+'    }',
+'    refl/=ws;',
+'    c*=mix(1.0,0.58,uWet);',
+'    c=mix(c,refl*vec3(0.86,0.91,1.0),clamp(fr*mix(0.40,0.95,uWet)*wp,0.0,0.94));',
+'    c+=refl*refl*mix(0.10,0.45,uWet)*fr;',
 '  }',
 '  if(uNight>0.02){',
 '    float win=smoothstep(0.015,0.09,tex.b-tex.r)*step(0.30,tex.b)*(1.0-step(0.35,abs(vNy)));',
@@ -250,7 +272,7 @@ var progSky=mkProg(VS_SKY,FS_SKY);
 if(!prog||!progSky){document.body.innerHTML='<div style="padding:24px;font-size:16px">حصل خطأ في تشغيل الرسومات (shader). جرّب متصفح تاني.</div>';return;}
 
 var U={};
-['uVP','uCam','uSunDir','uFog','uFogColor','uAlpha','uFogMul','uTint','uTintAmt','uTex','uMirror','uDbg','uShadow','uShadowOn','uShTexel','uLightVP','uAmbBoost','uNight','uLamp','uPool','uIndoor','uRefl','uReflOn','uRes','uReflHz','uGTime'].forEach(function(k){U[k]=gl.getUniformLocation(prog,k);});
+['uVP','uCam','uSunDir','uFog','uFogColor','uAlpha','uFogMul','uTint','uTintAmt','uTex','uMirror','uDbg','uShadow','uShadowOn','uShTexel','uLightVP','uAmbBoost','uNight','uLamp','uPool','uIndoor','uRefl','uReflOn','uRes','uReflHz','uGTime','uWet'].forEach(function(k){U[k]=gl.getUniformLocation(prog,k);});
 
 /* ---------- surface atlas: 4x4 tiles drawn once at startup ---------- */
 var TEX=gl.createTexture();

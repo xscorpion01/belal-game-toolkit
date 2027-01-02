@@ -593,7 +593,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && loca
     </div>
   </div>
   <button id="transferBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-4-4m4 12H4l4 4"/></svg><span id="transferText">نقل الحفظ</span></button>
-  <div class="tiny" id="startVer">v122</div>
+  <div class="tiny" id="startVer">v123</div>
 </div>
 <div id="driveMeter" class="hide"><b>0</b><span>KM/H</span><i><em></em></i></div>
 <button id="rideAction" class="hide"></button>
@@ -889,7 +889,7 @@ var FS_MAIN=[
 'uniform sampler2D uTex;uniform float uMirror;uniform float uDbg;',
 'uniform sampler2D uShadow;uniform float uShadowOn;uniform vec2 uShTexel;',
 'uniform highp float uNight;uniform highp vec4 uLamp[4];uniform float uPool;uniform float uIndoor;',
-'uniform sampler2D uRefl;uniform float uReflOn;uniform vec2 uRes;uniform float uReflHz;uniform float uGTime;',
+'uniform sampler2D uRefl;uniform float uReflOn;uniform vec2 uRes;uniform float uReflHz;uniform float uGTime;uniform float uWet;',
 'void main(){',
 '  vec2 to=vec2(mod(vTile,8.0),floor(vTile/8.0))*vec2(0.125,0.25);',
   /* a vertical face tiles its V in world METRES, and fract() jumps at every wrap: the GPU sees a
@@ -935,6 +935,28 @@ var FS_MAIN=[
 '    float rip=sin(vW.x*2.3+uGTime*1.1)*sin(vW.z*2.9-uGTime*0.9);',
 '    water+=vec3(0.90,0.95,1.0)*pow(max(0.0,rip),6.0)*0.12;',
 '    c=mix(c,water,uReflOn);',
+'  }',
+'  /* the street itself is wet: at a grazing angle the asphalt shows the buildings, the signs and',
+'     the cars above it, the way a wet road does. it reads the same frame the puddles read, so it',
+'     costs one extra texture fetch on road pixels and no second pass. it fades out as the camera',
+'     looks straight down, because a dry-looking road under the wheels and a wet one at the',
+'     horizon is exactly how a wet street reads. */',
+'  else if(uReflOn>0.5&&vTile>0.5&&vTile<1.5){',
+'    vec2 suv=gl_FragCoord.xy/uRes;',
+'    vec3 vdp=normalize(uCam-vW);',
+'    float fr=pow(1.0-clamp(vdp.y,0.0,1.0),2.0);',
+'    float wp=0.62+0.38*smoothstep(0.10,0.90,fract(sin(dot(floor(vW.xz*0.24),vec2(12.9898,78.233)))*43758.5453));',
+'    vec2 rp=vec2(sin(vW.x*2.9+uGTime*1.3)+sin(vW.z*3.7-uGTime*1.7),0.0)*0.0016;',
+'    vec3 refl=vec3(0.0);float ws=0.0;',
+'    for(int i=0;i<3;i++){',
+'      float t=float(i)*0.006;float wgt=1.0-float(i)*0.28;',
+'      refl+=texture2D(uRefl,clamp(vec2(suv.x,2.0*uReflHz-suv.y+t)+rp,vec2(0.002),vec2(0.998))).rgb*wgt;',
+'      ws+=wgt;',
+'    }',
+'    refl/=ws;',
+'    c*=mix(1.0,0.58,uWet);',
+'    c=mix(c,refl*vec3(0.86,0.91,1.0),clamp(fr*mix(0.40,0.95,uWet)*wp,0.0,0.94));',
+'    c+=refl*refl*mix(0.10,0.45,uWet)*fr;',
 '  }',
 '  if(uNight>0.02){',
 '    float win=smoothstep(0.015,0.09,tex.b-tex.r)*step(0.30,tex.b)*(1.0-step(0.35,abs(vNy)));',
@@ -1060,7 +1082,7 @@ var progSky=mkProg(VS_SKY,FS_SKY);
 if(!prog||!progSky){document.body.innerHTML='<div style="padding:24px;font-size:16px">حصل خطأ في تشغيل الرسومات (shader). جرّب متصفح تاني.</div>';return;}
 
 var U={};
-['uVP','uCam','uSunDir','uFog','uFogColor','uAlpha','uFogMul','uTint','uTintAmt','uTex','uMirror','uDbg','uShadow','uShadowOn','uShTexel','uLightVP','uAmbBoost','uNight','uLamp','uPool','uIndoor','uRefl','uReflOn','uRes','uReflHz','uGTime'].forEach(function(k){U[k]=gl.getUniformLocation(prog,k);});
+['uVP','uCam','uSunDir','uFog','uFogColor','uAlpha','uFogMul','uTint','uTintAmt','uTex','uMirror','uDbg','uShadow','uShadowOn','uShTexel','uLightVP','uAmbBoost','uNight','uLamp','uPool','uIndoor','uRefl','uReflOn','uRes','uReflHz','uGTime','uWet'].forEach(function(k){U[k]=gl.getUniformLocation(prog,k);});
 
 /* ---------- surface atlas: 4x4 tiles drawn once at startup ---------- */
 var TEX=gl.createTexture();
@@ -3305,6 +3327,28 @@ function makeShop(pk,lotx,lotz,lx2,lz2,key){
       if(f.nx!==0) addBox(px,gy+0.015,pz2,pu[2],0.012,pu[3],0.11,0.14,0.20,320.95,pa);
       else addBox(px,gy+0.015,pz2,pu[3],0.012,pu[2],0.11,0.14,0.20,320.95,pa);
       PUDDLES.push([px,pz2]);
+    }
+    /* the shopfront puddles were two metres from the door, so a man driving the street never
+       passed one and reported the reflection as missing. these two sit at the kerb and in the
+       near lane where the car actually goes, so the first puddle is met within a minute of
+       driving, not by hunting for it. */
+    /* the shopfront puddles sat two metres from the door, so a man driving the street never
+       passed one - which is why Ali reported the reflection as missing. this walks out from the
+       facade until the ground is the ROAD, and puts a puddle in the lane where the car goes, so
+       the first one is met within a minute of driving rather than by hunting for it. */
+    var sideA=[-1.9,2.6];
+    for(var ki=0;ki<sideA.length;ki++){
+      var kt=-1, kkx=0, kkz=0;
+      for(var t=5;t<=20;t+=0.5){
+        var tx2=(f.nx!==0)?(dx+f.nx*(O+t)):(dx+sideA[ki]);
+        var tz2=(f.nx!==0)?(dz+sideA[ki]):(dz+f.nz*(O+t));
+        if(onRoad(tx2,tz2)){kt=t;kkx=tx2;kkz=tz2;break;}
+      }
+      if(kt<0)continue;
+      var kw=(f.nx!==0)?[2.6,1.7]:[1.7,2.6];
+      var ka=0.13+((hv+ki*53)%100)/100*1.2;
+      addBox(kkx,0.015,kkz,kw[0],0.012,kw[1],0.11,0.14,0.20,320.95,ka);
+      PUDDLES.push([kkx,kkz]);
     }
   })();
   /* sloped striped awning above the entrance */
@@ -8737,7 +8781,7 @@ function bmLayout(){
   bmCv.style.width=w+'px';bmCv.style.height=h+'px';
   var pad=18, ext=2*SPAN+RW*2;
   BMM.sc=Math.min((w-pad*2)/(ext+(freeMode?88:0)),(h-pad*2-64)/ext);
-  BMM.ox=w/2-(freeMode?30*BMM.sc:0);BMM.oy=h/2+5;BMM.w=w;BMM.h=h;
+  BMM.ox=w/2-(freeMode?30*BMM.sc:0);BMM.oy=h/2+5;BMM.w=w;BMM.h=h;BMM.dpr=dpr;
   bmCtx.setTransform(dpr,0,0,dpr,0,0);
 }
 function bX(x){return BMM.ox+x*BMM.sc;}
@@ -8745,11 +8789,12 @@ function bZ(z){return BMM.oy+z*BMM.sc;}
 function bmDraw(){
   if(!bmCtx||!BMO.open)return;
   var c=bmCtx,w=BMM.w,h=BMM.h,s=BMM.sc;
-  /* clearRect obeys the current transform, so a transform left behind by an earlier draw meant
-     the clear only covered part of the canvas and the previous frame stayed on it: the home name
-     came out drawn twice, one copy a few pixels off the other, and no amount of redrawing shifted
-     it. the transform is reset before the clear, so the whole canvas is cleared every time. */
-  c.setTransform(1,0,0,1,0,0);
+  /* the canvas is backed at device pixels and drawn in CSS units through this transform, so the
+     reset has to put back the SAME transform, not the identity: resetting to the identity drew
+     the whole map at half size on a two-times phone screen. clearRect obeys the transform too, so
+     the clear has to happen after it. */
+  var dp=BMM.dpr||1;
+  c.setTransform(dp,0,0,dp,0,0);
   c.clearRect(0,0,w,h);
   c.fillStyle='#0b1120';c.fillRect(0,0,w,h);
   /* ground */
@@ -15898,7 +15943,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER,skyQuad);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 
 /* the frame the puddles read: created on first use, re-made when the canvas resizes */
-var REFL={tex:null,w:0,h:0};
+var REFL={tex:null,w:0,h:0},REFL_READY=0,FRAME_N=0;
 function reflTexture(){
   if(!REFL.tex)REFL.tex=gl.createTexture();
   if(REFL.w!==cvs.width||REFL.h!==cvs.height){
@@ -16007,13 +16052,20 @@ function render(){
      a ripple over it, so the shopfronts, the street and the sky are in the water. the copy is
      skipped unless a puddle is within 46 m and the tier is not battery saver, so a phone in the
      street pays nothing for it. */
+  FRAME_N++;
   var reflOn=0, reflHz=0.5;
-  if(typeof PUDDLES!=='undefined'&&PUDDLES.length&&BelalMobile.mode.shadows&&!INDOOR){
-    for(var qi=0;qi<PUDDLES.length;qi++){
-      var qdx=PUDDLES[qi][0]-cam.ex, qdz=PUDDLES[qi][1]-cam.ez;
-      if(qdx*qdx+qdz*qdz<2116){reflOn=1;break;}
-    }
-  }
+  /* the tier is NOT the gate any more. it was gated on BelalMobile.mode.shadows, so every phone
+     the quality table puts on battery saver - and every phone whose renderer string says ANGLE -
+     got no reflection at all, and Ali found none on his. the cost is one copy of the frame and it
+     only happens when a puddle is close, so it runs on every tier; battery saver updates the copy
+     on alternate frames and keeps the last one in between. */
+  var reflAlt=0;   /* the copy runs every frame on every tier: a reflection that is a frame old
+                      freezes into a still image once you drive away from a puddle, and Ali's rule
+                      is the default shows the good version. the quality menu can still drop it. */
+  /* the road reflects too now, so the copy is not gated on a puddle being near: outdoors is
+     enough, and being indoors is the only reason to skip it. */
+  if(!INDOOR) reflOn=1;
+  var reflCopy=reflOn&&(!reflAlt||(FRAME_N&1)===0);
   if(reflOn){
     var ffx=cam.tx-cam.ex, ffy=cam.ty-cam.ey, ffz=cam.tz-cam.ez;
     var ffl=Math.sqrt(ffx*ffx+ffy*ffy+ffz*ffz)||1; ffx/=ffl;ffy/=ffl;ffz/=ffl;
@@ -16064,7 +16116,8 @@ function render(){
   gl.uniform4fv(U.uLamp,LAMPU);
   gl.uniform1f(U.uPool,NOPOOL?0:1);
   gl.uniform1f(U.uIndoor,INDOOR?1:0);
-  gl.uniform1f(U.uReflOn,reflOn);
+  gl.uniform1f(U.uReflOn,(reflOn||REFL_READY)?1:0);
+  gl.uniform1f(U.uWet,(typeof WX!=='undefined'&&WX&&WX.kind==='rain')?1.0:0.35);
   gl.uniform2f(U.uRes,cssW,cssH);
   gl.uniform1f(U.uReflHz,reflHz);
   gl.uniform1f(U.uGTime,GAME_T);
@@ -16372,10 +16425,14 @@ function render(){
     gl.uniform1f(U.uAlpha,1);gl.uniform1f(U.uFogMul,1);
   }
   SHAD.reset();
-  if(reflOn){
+  if(reflCopy){
+    /* once the texture exists it keeps its last frame, so a tier that skips the copy on alternate
+       frames still shows a reflection, a frame old - and a reflection that is a frame old is
+       invisible while driving. */
     gl.bindTexture(gl.TEXTURE_2D,reflTexture());
     gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGB,0,0,cvs.width,cvs.height,0);
     gl.bindTexture(gl.TEXTURE_2D,TEX);
+    REFL_READY=1;
   }
 }
 /* ---- static geometry near the shot ------------------------------------------------------------

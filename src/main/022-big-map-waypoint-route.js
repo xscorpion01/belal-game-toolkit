@@ -124,7 +124,7 @@ function bmLayout(){
   bmCv.style.width=w+'px';bmCv.style.height=h+'px';
   var pad=18, ext=2*SPAN+RW*2;
   BMM.sc=Math.min((w-pad*2)/(ext+(freeMode?88:0)),(h-pad*2-64)/ext);
-  BMM.ox=w/2-(freeMode?30*BMM.sc:0);BMM.oy=h/2+5;BMM.w=w;BMM.h=h;
+  BMM.ox=w/2-(freeMode?30*BMM.sc:0);BMM.oy=h/2+5;BMM.w=w;BMM.h=h;BMM.dpr=dpr;
   bmCtx.setTransform(dpr,0,0,dpr,0,0);
 }
 function bX(x){return BMM.ox+x*BMM.sc;}
@@ -132,11 +132,12 @@ function bZ(z){return BMM.oy+z*BMM.sc;}
 function bmDraw(){
   if(!bmCtx||!BMO.open)return;
   var c=bmCtx,w=BMM.w,h=BMM.h,s=BMM.sc;
-  /* clearRect obeys the current transform, so a transform left behind by an earlier draw meant
-     the clear only covered part of the canvas and the previous frame stayed on it: the home name
-     came out drawn twice, one copy a few pixels off the other, and no amount of redrawing shifted
-     it. the transform is reset before the clear, so the whole canvas is cleared every time. */
-  c.setTransform(1,0,0,1,0,0);
+  /* the canvas is backed at device pixels and drawn in CSS units through this transform, so the
+     reset has to put back the SAME transform, not the identity: resetting to the identity drew
+     the whole map at half size on a two-times phone screen. clearRect obeys the transform too, so
+     the clear has to happen after it. */
+  var dp=BMM.dpr||1;
+  c.setTransform(dp,0,0,dp,0,0);
   c.clearRect(0,0,w,h);
   c.fillStyle='#0b1120';c.fillRect(0,0,w,h);
   /* ground */

@@ -6,7 +6,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER,skyQuad);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 
 /* the frame the puddles read: created on first use, re-made when the canvas resizes */
-var REFL={tex:null,w:0,h:0};
+var REFL={tex:null,w:0,h:0},REFL_READY=0,FRAME_N=0;
 function reflTexture(){
   if(!REFL.tex)REFL.tex=gl.createTexture();
   if(REFL.w!==cvs.width||REFL.h!==cvs.height){
@@ -115,13 +115,20 @@ function render(){
      a ripple over it, so the shopfronts, the street and the sky are in the water. the copy is
      skipped unless a puddle is within 46 m and the tier is not battery saver, so a phone in the
      street pays nothing for it. */
+  FRAME_N++;
   var reflOn=0, reflHz=0.5;
-  if(typeof PUDDLES!=='undefined'&&PUDDLES.length&&BelalMobile.mode.shadows&&!INDOOR){
-    for(var qi=0;qi<PUDDLES.length;qi++){
-      var qdx=PUDDLES[qi][0]-cam.ex, qdz=PUDDLES[qi][1]-cam.ez;
-      if(qdx*qdx+qdz*qdz<2116){reflOn=1;break;}
-    }
-  }
+  /* the tier is NOT the gate any more. it was gated on BelalMobile.mode.shadows, so every phone
+     the quality table puts on battery saver - and every phone whose renderer string says ANGLE -
+     got no reflection at all, and Ali found none on his. the cost is one copy of the frame and it
+     only happens when a puddle is close, so it runs on every tier; battery saver updates the copy
+     on alternate frames and keeps the last one in between. */
+  var reflAlt=0;   /* the copy runs every frame on every tier: a reflection that is a frame old
+                      freezes into a still image once you drive away from a puddle, and Ali's rule
+                      is the default shows the good version. the quality menu can still drop it. */
+  /* the road reflects too now, so the copy is not gated on a puddle being near: outdoors is
+     enough, and being indoors is the only reason to skip it. */
+  if(!INDOOR) reflOn=1;
+  var reflCopy=reflOn&&(!reflAlt||(FRAME_N&1)===0);
   if(reflOn){
     var ffx=cam.tx-cam.ex, ffy=cam.ty-cam.ey, ffz=cam.tz-cam.ez;
     var ffl=Math.sqrt(ffx*ffx+ffy*ffy+ffz*ffz)||1; ffx/=ffl;ffy/=ffl;ffz/=ffl;
@@ -172,7 +179,8 @@ function render(){
   gl.uniform4fv(U.uLamp,LAMPU);
   gl.uniform1f(U.uPool,NOPOOL?0:1);
   gl.uniform1f(U.uIndoor,INDOOR?1:0);
-  gl.uniform1f(U.uReflOn,reflOn);
+  gl.uniform1f(U.uReflOn,(reflOn||REFL_READY)?1:0);
+  gl.uniform1f(U.uWet,(typeof WX!=='undefined'&&WX&&WX.kind==='rain')?1.0:0.35);
   gl.uniform2f(U.uRes,cssW,cssH);
   gl.uniform1f(U.uReflHz,reflHz);
   gl.uniform1f(U.uGTime,GAME_T);
@@ -480,10 +488,14 @@ function render(){
     gl.uniform1f(U.uAlpha,1);gl.uniform1f(U.uFogMul,1);
   }
   SHAD.reset();
-  if(reflOn){
+  if(reflCopy){
+    /* once the texture exists it keeps its last frame, so a tier that skips the copy on alternate
+       frames still shows a reflection, a frame old - and a reflection that is a frame old is
+       invisible while driving. */
     gl.bindTexture(gl.TEXTURE_2D,reflTexture());
     gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGB,0,0,cvs.width,cvs.height,0);
     gl.bindTexture(gl.TEXTURE_2D,TEX);
+    REFL_READY=1;
   }
 }
 /* ---- static geometry near the shot ------------------------------------------------------------

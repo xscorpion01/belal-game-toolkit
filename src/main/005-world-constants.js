@@ -1092,6 +1092,28 @@ function makeShop(pk,lotx,lotz,lx2,lz2,key){
       else addBox(px,gy+0.015,pz2,pu[3],0.012,pu[2],0.11,0.14,0.20,320.95,pa);
       PUDDLES.push([px,pz2]);
     }
+    /* the shopfront puddles were two metres from the door, so a man driving the street never
+       passed one and reported the reflection as missing. these two sit at the kerb and in the
+       near lane where the car actually goes, so the first puddle is met within a minute of
+       driving, not by hunting for it. */
+    /* the shopfront puddles sat two metres from the door, so a man driving the street never
+       passed one - which is why Ali reported the reflection as missing. this walks out from the
+       facade until the ground is the ROAD, and puts a puddle in the lane where the car goes, so
+       the first one is met within a minute of driving rather than by hunting for it. */
+    var sideA=[-1.9,2.6];
+    for(var ki=0;ki<sideA.length;ki++){
+      var kt=-1, kkx=0, kkz=0;
+      for(var t=5;t<=20;t+=0.5){
+        var tx2=(f.nx!==0)?(dx+f.nx*(O+t)):(dx+sideA[ki]);
+        var tz2=(f.nx!==0)?(dz+sideA[ki]):(dz+f.nz*(O+t));
+        if(onRoad(tx2,tz2)){kt=t;kkx=tx2;kkz=tz2;break;}
+      }
+      if(kt<0)continue;
+      var kw=(f.nx!==0)?[2.6,1.7]:[1.7,2.6];
+      var ka=0.13+((hv+ki*53)%100)/100*1.2;
+      addBox(kkx,0.015,kkz,kw[0],0.012,kw[1],0.11,0.14,0.20,320.95,ka);
+      PUDDLES.push([kkx,kkz]);
+    }
   })();
   /* sloped striped awning above the entrance */
   addAwning(dx+f.nx*(O+0.05),base+3.72,dz+f.nz*(O+0.05),f.nx,f.nz,5.0,1.85,col);
